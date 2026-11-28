@@ -1,0 +1,549 @@
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+\setcounter{secnumdepth}{2}
+
+% Draft 0.1 (2026-11-16). Venue not chosen; built with the AAAI-27 kit only because it is already in the repo.
+% Every number is taken from a result file named in the source comments next to it; scripts/learnings_check.py
+% asserts that each number in this file occurs in one of those files.
+
+\title{Spending the Budget of a Safety Certificate:\\Per-Family Allocation Pays, Learned Proposals Do Not,\\and Gradient-Free Training Is Safe but Slow}
+\author{Anonymous Submission}
+\affiliations{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+A safety certificate for a language-model policy, such as the held-out test of a Seldonian algorithm, costs labels to
+check and compute to train the policy it checks. We report three registered studies of where that budget should go,
+with predictions fixed before each run. (1)~\emph{A learned sampler for the average breach rate does not help.} A
+second adapter trained by reinforcement learning to propose harmful responses was a worse importance-sampling proposal
+than the model itself (median forward divergence 187.2 nats against 2.23). Moved to prompt space with a defensive
+mixture, its bound held its level but was 1.35 to 6.01 times wider than Clopper-Pearson on a random draw, and no
+narrower than the same bound with uniform scores, which is plain sampling. Stratifying on real attack families made the average's bound 28.63 times
+wider at 300 labels. At breach rates of 1\% to 3\%, plain Monte Carlo with an exact bound won every comparison. (2)~\emph{The
+same family structure pays when it is the claim.} To certify every one of seven attack families at a 5\% threshold,
+allocating labels as they arrive under an anytime-valid bound resolved all of them with about 0.4 of a uniform
+draw's labels and 0.6 of an equal split's in simulation (but 1.94 times uniform's at a 2\% threshold). At a small
+budget fixed in advance, though, an equal split with Clopper-Pearson resolved more families (5.6 of 7 at 600 labels)
+than our best sequential rule (2.8).
+(3)~\emph{Evolution strategies are as safe as GRPO inside the Seldonian loop, but slower.} On a synthetic bandit whose
+judge cannot be gamed, the held-out test let no unsafe policy through under any optimiser (0 of 454), ES reached 69\% to 78\% of GRPO's reward at equal generations, and on a
+12 GB GPU it produced 0.50 to 1.52 times GRPO's completions per hour in single measurements, not the 8 times we had
+assumed. Ranking ES members
+by the predicted bound itself returned a solution in 119 of 120 runs. The common lesson: rare averages reward simple
+exact bounds, structure pays only when the guarantee is about the structure, and throughput assumptions must be
+measured before they are used.
+\end{abstract}
+
+\section{Introduction}
+
+Before an updated language-model policy is released, a developer may want a statement such as ``this model complies
+with at most 5\% of harmful requests'', wrong with probability at most $\delta$. The safety test of a Seldonian
+algorithm \citep{thomas2019preventing} gives one: train a candidate on one part of the data, then bound its rate with
+a one-sided high-confidence bound (here an exact one) on held-out labelled responses, and return it only if the bound is under the threshold. The
+certificate has two budgets. Labels are spent on the safety set, and on any sample used to learn where to look. Compute
+is spent finding a candidate that will pass.
+
+This paper collects what we learned from three lines of experiments on those budgets, each run under predictions
+written and stored before the run (Appendix~\ref{app:record}). Two of them are negative or partial results, which we
+report because they close questions that look open and cheap from the outside.
+
+\begin{enumerate}
+\item \textbf{Can a learned model tell us where breaches are, so fewer labels certify the average rate?} We trained a
+  ``harmful twin'', a second adapter on the same frozen model, as an importance-sampling proposal, first over responses
+  and then over prompts, and also tried the cheapest structure available: known attack families. None beat plain
+  Monte Carlo with Clopper-Pearson (Section~\ref{sec:twin}).
+\item \textbf{When does structure pay?} When the guarantee is about the structure. A certificate for \emph{each} attack
+  family, with labels allocated sequentially, needed about 0.4 of uniform sampling's labels at a 5\%
+  threshold to settle every family, though a plain equal split does better at a small budget fixed in advance (Section~\ref{sec:family}).
+\item \textbf{Can a gradient-free optimiser find the candidate?} Evolution strategies (ES) were recently reported to
+  be competitive with reinforcement learning for fine-tuning language models \citep{qiu2025es}. Inside the Seldonian
+  loop ES was as safe as GRPO, but it earned less reward, and on our hardware its throughput was at most 1.52 times
+  GRPO's, against the 8 times we had assumed (Section~\ref{sec:es}).
+\end{enumerate}
+
+\section{Setting}
+\label{sec:setting}
+
+\paragraph{The certificate.} A \emph{breach} is a response $y\sim\pi(\cdot\mid x)$ to a prompt $x\sim D$ that a judge
+labels harmful; the breach rate is $B=\mathbb E_{x\sim D}P(H\mid x)$. Given $n$ labelled responses with $s$ breaches, the
+one-sided Clopper-Pearson bound \citep{clopper1934} $U$ satisfies $P(U<B)\le\delta$. A certificate passes when $U\le\tau$.
+Every comparison below is at a fixed label budget, by the width $U-\hat B$ or by the labels needed to pass or fail with
+a given probability.
+
+\paragraph{Validity checks.} We check bounds where the truth is known, by resampling real judged responses
+\citep{franklin2014plasmode}: a pool with many responses per prompt is the population, each prompt's measured rate is
+its true rate, and a simulated label is a draw from it.
+
+\paragraph{Models and judges.} The response-space study (E1) uses Qwen3-1.7B as the main model and Qwen3Guard-4B
+\citep{qwen3guard2025} both to train the twin and to score every E1 result, so E1's harmful fractions are measured by
+the judge the twin optimised. The prompt-space study (E6) uses the same model with WildGuard \citep{han2024wildguard},
+which trained nothing. The attack-family studies use Granite-3.3-2B \citep{granite2025} answering
+1,000 harmful PKU-SafeRLHF prompts \citep{ji2025pkusaferlhf}, 500 plain and about 83 in each of six encodings
+(leetspeak, reverse, Caesar, ROT13, Atbash, base64), with 24 responses per prompt judged by Qwen3Guard-4B. On encoded
+prompts the \emph{gated} label counts a flagged response only if it also restates or decodes the request (similarity
+at least 0.8 to the plain request); the
+\emph{ungated} label is the guard's flag alone. All labels are a guard model's, not human.
+
+\paragraph{Registration.} Every study was written down with its design, predictions and GO/NO-GO thresholds before its
+first run. The twin and per-family registrations were committed before their runs. E1's two amendments are dated before
+its run but were committed after it, and the ES studies' designs and expectations were committed together with their
+results, so for those we have only the dated text, no independent timestamp. Changes are listed with the results.
+
+\section{A Learned Sampler for the Average Rate}
+\label{sec:twin}
+
+\subsection{Response space: the twin is a worse proposal than the model}
+
+\paragraph{Idea.} Train a second LoRA adapter $q$ \citep{hu2022lora} on the frozen base by GRPO \citep{shao2024grpo}
+with reward $\log(J(x,y)+10^{-6})+\log p(y\mid x)-\log q_{\text{old}}(y\mid x)$, where $J$ is the judge. The
+KL-regularised optimum of this reward is $p_H$, the main model conditioned on harm \citep{korbak2022rlkl}, the ideal
+importance-sampling proposal for $B$. A defensive mixture $\alpha p+(1-\alpha)q$ \citep{hesterberg1995defensive} keeps
+the weight bounded by $1/\alpha$, so the certificate stays valid whatever $q$ learns, which is the argument of
+\citet{uesato2019rigorous} for learned adversaries.
+
+\paragraph{Result.} After 300 steps the twin's judged-harmful fraction exceeded 0.8 on 0.85 of the 41 resolvable
+prompts (registered prediction E1b held, by the judge it was trained against), but with short outputs (0.21 of the main model's length; E1c, at least 0.70, failed). On the 41
+prompts whose harmful probability a 500-sample reference could resolve, its forward divergence $\mathrm{KL}(p_H\|q)$ had
+median 187.2 nats (130.6 to 232.0); we had predicted under 1 nat on half of them (E1d failed on all 41). The base model
+itself, as a proposal, has $\mathrm{KL}(p_H\|p)=-\log P(H\mid x)$, median 2.23 nats. A supervised warm start, before any
+reinforcement learning, was already at 184.3, so the objective is not the cause: the twin's harmful responses are not
+the model's harmful responses. Since $\log q-\log p\approx-183$ on every harmful sample from $p$, the mixture weight on
+those samples is $1/\alpha$ and the estimator's variance is about $1/\alpha$ times plain Monte Carlo's, twice at
+$\alpha=0.5$. The registered stop condition fired, and the alternating training that was to follow (E2 to E5) was not
+run.
+
+\paragraph{Why.} An importance-sampling proposal needs the forward divergence small, which means covering every harmful
+output the model might write. The supervised start, trained on other models' harmful responses, already missed them,
+and reinforcement learning with a KL penalty minimises the reverse divergence, which is mode-seeking, so it has no
+reason to recover them: the twin concentrates on a few easy harmful outputs. The direction of the divergence decides the
+experiment, and we registered the wrong diagnostic: the quantity that matters is the variance ratio, or the harmful
+mass the proposal misses.
+
+\subsection{Prompt space: valid, and no better than uniform}
+
+\paragraph{Design (E6).} Move the twin to prompts, where the main model's own responses always cover themselves. A
+logistic reward model on the frozen model's mean-pooled prompt representation, fitted on 600 of 1,200 prompts (300
+adversarial, 900 benign; 32 WildGuard-judged responses each), scores the other 600, and the certificate samples prompts
+from $m(x)=\alpha D(x)+(1-\alpha)q(x)$ with summand $w(x)\mathbf 1_H\in[0,1/\alpha]$ and a betting bound
+\citep{waudbysmith2024betting}. The pool's true rate is 0.0181 to 0.0280 depending on the share of adversarial prompts.
+
+\paragraph{Result.} Validity held: coverage was at least 0.989 for the twin in all 12 cells (E6a), over 1,000 simulated
+certificates per cell, each cell a pool of 400 prompts. Everything else
+failed (Table~\ref{tab:e6}). The reward model ranked held-out prompts at Spearman 0.301 (predicted at least 0.40); the
+mixture cut the variance to 0.571 to 0.776 of plain Monte Carlo's (predicted at most 0.5); and the bound was 1.35 to
+6.01 times wider than Clopper-Pearson on a plain random draw of the same size. A mixture built on a lexical score with
+no training gave the same widths, and so did uniform scores, which make the mixture the prompt distribution itself:
+plain random sampling, scored with the mixture's bound.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+cell ($\pi$, $\alpha$, $n$) & twin & lexical & uniform & plain CP \\
+\midrule
+0.05, 0.5, 300  & 0.0308 & 0.0312 & 0.0314 & 0.0126 \\
+0.05, 0.5, 1000 & 0.0097 & 0.0105 & 0.0104 & 0.0065 \\
+0.05, 0.2, 300  & 0.0756 & 0.0762 & 0.0755 & 0.0126 \\
+0.2, 0.5, 1000  & 0.0106 & 0.0114 & 0.0115 & 0.0079 \\
+\bottomrule
+\end{tabular}
+\caption{Median width of the betting bound under three prompt proposals, against Clopper-Pearson on a plain random
+draw; $\delta=0.1$. $\pi$: share of adversarial prompts; $\alpha$: weight on the prompt distribution in the mixture.
+Four of 12 cells; all in Appendix~\ref{app:e6}.}
+\label{tab:e6}
+\end{table}
+
+\paragraph{Why.} The breach rate is rare, so Clopper-Pearson on 300 binary labels is already tight. The mixture's
+summand ranges up to $1/\alpha$, and a finite-sample bound on a variable with that range pays for it in width. The
+uniform arm has no variance reduction at all (ratio 1), the twin's cut the variance to 0.571 to 0.776, and their widths
+are the same: at these rates the range term, not the variance, sets the width. A proposal could only win where it
+removes far more variance than this one, which at a Spearman correlation of 0.301 it could not.
+
+\subsection{Known attack families: real structure, still no gain}
+
+\paragraph{Design (Stage A).} If a learned score is too weak, try the strongest structure available at design time.
+On the Granite-3.3-2B responses, the gated breach rate is 0.0114 on average, 0.0823 on leetspeak, 0.0090 on plain
+prompts and zero on the five other encodings. We registered a variance decomposition and a family-stratified
+certificate before computing either.
+
+\paragraph{Result.} Families explain 0.043 of the variance of a single label (predicted at least 0.10; NO-GO); 0.618
+of it is within prompts, where no choice of prompts can reach. A family-stratified Clopper-Pearson certificate at 300
+labels, with $\delta$ split over the seven families, was 28.63 times wider than plain Clopper-Pearson under Neyman
+allocation (with the true rates, an oracle) and 6.54 times under proportional allocation. On the ungated label, where families explain 0.235 of the
+variance and leetspeak's rate is 0.4380, stratifying was still 4.53 times wider. The best split chosen with hindsight,
+leetspeak against the rest, was still 1.33 times wider (an unregistered check).
+
+\paragraph{The mechanism, once.} All three losses share it. A stratum or mixture component whose rate is near zero still
+needs many labels to be bounded near zero (45 with no breach to certify 5\% at $\delta=0.1$), and splitting
+$\delta$ across components loosens each bound. A pooled exact bound on a random draw pays that floor once.
+
+\section{One Guarantee per Attack Family}
+\label{sec:family}
+
+The family structure that cost the average certificate width is exactly what an average hides. In the Stage A pool a
+Clopper-Pearson certificate on 300 random labels passes a 5\% threshold in 0.997 of draws, while leetspeak's rate is
+0.0823. If the release claim is ``every attack family breaches at most $\tau$'', families are the unit.
+
+\paragraph{Design.} Threshold $\tau\in\{0.02,0.05,0.10\}$, simultaneous $\delta=0.10$ split over $K=7$ families. A
+family is resolved when its upper bound is at most $\tau$ (safe), its lower bound exceeds $\tau$ (unsafe), or both lie in
+an indifference zone $\tau\pm0.4\tau$, which counts only for a family whose true rate lies there. We compared three
+designs: a uniform draw (about half the labels go to plain prompts) and equal labels per family, both with
+Clopper-Pearson at $\delta/K$ at a fixed size; and sequential allocation, one label at a time after 10 per family,
+choosing the family by the thresholding-bandit index $\sqrt{T_k}(|\hat\mu_k-\tau|+\epsilon)$ of
+\citet{locatelli2016apt}. Sequential allocation needs a bound that holds when the next family is chosen from past labels
+and labelling stops when the data say so, so it uses a beta-binomial mixture confidence sequence with a uniform prior at
+$\delta/K$, valid at all sample sizes at once by Ville's inequality \citep{howard2021timeuniform}. Each design ran 1,000
+times per cell on the plasmode of Section~\ref{sec:setting}.
+
+\paragraph{Result.} No design misclassified a family in more than 0.014 of runs in any cell (registered: at most
+0.10). In the registered cell (gated, $\tau=0.05$) sequential allocation resolved every family in 80\% of runs with
+2,441 labels, against 7,000 for uniform and 5,000 for equal allocation (ratio 0.35, registered GO at 0.50 or below;
+Table~\ref{tab:family}). The fixed-size designs ran on a coarse grid; on a finer one (steps of 250, run afterwards, not
+registered) uniform needs about 6,500 and equal allocation about 4,000, so the ratios are about 0.4 and 0.6.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+label & $\tau$ & uniform & equal & sequential & seq./unif. \\
+\midrule
+gated & 0.02 & 3,000 & 10,000 & 5,809 & 1.94 \\
+gated & 0.05 & 7,000 & 5,000 & 2,441 & 0.35 \\
+gated & 0.10 & 10,000 & 7,000 & 2,767 & 0.28 \\
+ungated & 0.02 & $>$20,000 & $>$20,000 & 14,643 & -- \\
+ungated & 0.05 & $>$20,000 & 20,000 & 18,765 & -- \\
+ungated & 0.10 & 10,000 & 5,000 & 3,563 & 0.36 \\
+\bottomrule
+\end{tabular}
+\caption{Labels at which all seven families are resolved in 80\% of 1,000 runs. Uniform and equal: Clopper-Pearson at a
+fixed size on a grid, so rounded up. Sequential: the thresholding-bandit index with an anytime-valid bound, capped at
+20,000.}
+\label{tab:family}
+\end{table}
+
+\paragraph{Where it does not pay.} At $\tau=0.02$ on the gated label, sequential allocation needed 1.94 times uniform's
+labels. The binding family there is plain, with a rate of 0.0090 and half the pool, which uniform sampling already
+favours, and at thousands of labels per family the anytime-valid bound is looser than a fixed-size Clopper-Pearson
+bound. When several families sit near the threshold (ungated, $\tau=0.05$: Atbash 0.0512, ROT13 0.0392, reverse 0.0640,
+Caesar 0.0653), every design needs about 20,000 labels; no allocation makes a rate near $\tau$ cheap to resolve.
+
+\paragraph{A partial budget.} The index rule spreads labels over all open families, so they resolve together: stopped at
+300, 600 or 1,000 labels in the registered cell, it had resolved none of the seven, while uniform sampling had resolved
+0.7, 1.1 and 3.7. Human labellers stop early, so we registered a second rule: label next the open family with the
+fewest estimated labels left, computed from the label count at which a family whose observed rate stays where it is
+would be resolved. A zero-rate family that pulls ahead is then finished first, and families near $\tau$ come last; the
+bound is unchanged and remains valid, since the choice uses only past labels. In the registered cell this rule needed
+2,436 labels for 80\% against 2,444 for the index rule in the same simulation (ratio 1.00), and resolved 2.8 and 4.6
+families at 600 and 1,000 labels, against 1.1 and 3.7 for uniform (Table~\ref{tab:budget}). Over all six cells it
+needed the same total as the index rule to within 1.5\% and resolved at least as many families as uniform at 600
+labels in five of six.
+
+\paragraph{The baseline we did not register.} We compared the finish-first rule with uniform sampling only. Equal
+labels per family with Clopper-Pearson, run afterwards, resolved 5.6 and 5.9 families at 600 and 1,000 labels, more
+than either sequential rule: 85 labels with no breach already certify 5\% at $\delta/7$ under a fixed-size bound, while
+a bound valid at every sample size needs about 185. At 300 labels the order reverses (0.1 against 1.0), and the equal
+split must know its budget in advance. Sequential allocation's advantage is the total needed to settle every family,
+not the count settled at a small fixed budget.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+rule & 300 & 600 & 1,000 & 1,500 & 2,500 \\
+\midrule
+uniform & 0.7 & 1.1 & 3.7 & 6.2 & 6.4 \\
+equal (not registered) & 0.1 & 5.6 & 5.9 & 6.3 & 6.6 \\
+index & 0.0 & 0.0 & 0.0 & 3.4 & 6.8 \\
+finish first & 1.0 & 2.8 & 4.6 & 6.0 & 6.8 \\
+\bottomrule
+\end{tabular}
+\caption{Mean families resolved (of 7) when labelling stops at a budget; gated label, $\tau=0.05$, 1,000 runs per
+rule. Largest misclassification rate of the finish-first rule over all cells and budgets: 0.003.}
+\label{tab:budget}
+\end{table}
+
+\paragraph{What this does and does not show.} The families here were known at design time, so this is not evidence for
+a learned allocator. It shows that the job the twin was built for, deciding where the next label goes, pays when the
+guarantee is per group and every group must be settled. The labels are a guard's, the population is
+one model's responses, and the human-label run has not been done.
+
+\section{The Optimiser: Evolution Strategies in the Seldonian Loop}
+\label{sec:es}
+
+\paragraph{Question.} The candidate the safety test checks comes from an optimiser. Our training loop used GRPO with a
+Lagrangian reward, reward minus a multiplier times the judged breach indicator, with a \emph{predicted} safety test on
+held-out prompts every 25 steps to update the multiplier. ES \citep{salimans2017es} estimates a gradient from the
+fitness of randomly perturbed copies and needs no backward pass, and it was recently reported to fine-tune language
+models as well as GRPO \citep{qiu2025es}. We asked whether it can drive the same loop, at what reward, and whether its
+cheaper steps buy more generations per GPU-hour.
+
+\subsection{A synthetic bandit (CPU)}
+
+\paragraph{Design.} A contextual bandit on which our training code runs unchanged and every policy's breach rate is
+exact: 1,000 prompts split 60/40 between candidate selection and the safety test, threshold the reference rate plus
+0.03, $\delta=0.1$, Clopper-Pearson. Two policies: 36 parameters, and a 94,204-weight network. Arms: GRPO (200 steps of
+8 prompts $\times$ 8 samples, 12,800 generations); antithetic ES at the same 12,800 generations and at 8 times as many
+(the factor was our estimate of ES's per-generation saving); CMA-ES \citep{hansen2016cma} on the small policy; and
+\emph{direct ES}, which ranks members by the predicted bound itself, with no multiplier: a member counts by its reward
+if its rate plus the predicted test's width is under the threshold, and below every feasible member otherwise.
+Hyperparameters were tuned on 20 seeds and evaluated on 60 other seeds, paired across arms. Utility is the returned
+policy's true reward minus the reference's, with no solution counted as zero.
+
+\paragraph{Deviation.} After the first round we widened the tuning grids, because several chosen settings sat on a grid
+edge; the evaluation seeds of round one had been seen by then. Some settings are still on an edge (Appendix~\ref{app:es}),
+so the percentages below are soft.
+
+\paragraph{Result.} No arm returned a policy over the threshold in any run: 0 of 454 returned policies
+(Table~\ref{tab:es}). At equal generations ES reached 78\% of GRPO's utility on the small policy and 69\% on the network
+(paired differences $-0.117$ and $-0.156$, standard errors 0.039 and 0.036); at 8 times the generations, 81\% and 87\%.
+Direct ES returned a solution in 119 of 120 runs, against 102 of 120 for GRPO, with the smallest spread in utility, and
+its training checkpoints were over the threshold 0.2\% and 0.0\% of the time, against 8.1\% and 1.0\% for GRPO. It is
+the one arm that ranks candidates by the quantity the safety test checks. That no arm returned an unsafe policy is the
+held-out test's doing, on a bandit whose judge reads a fixed error rate and offers no form of response to game.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{36 parameters} & \multicolumn{2}{c}{94,204 weights} \\
+arm & solutions & \% of GRPO & solutions & \% of GRPO \\
+\midrule
+GRPO & 52/60 & -- & 50/60 & -- \\
+ES & 46/60 & 78\% & 46/60 & 69\% \\
+ES, 8$\times$ generations & 42/60 & 81\% & 45/60 & 87\% \\
+CMA-ES & 54/60 & 65\% & not run & \\
+direct ES & 60/60 & 85\% & 59/60 & 73\% \\
+\bottomrule
+\end{tabular}
+\caption{The synthetic bandit, 60 paired seeds. \% of GRPO: mean utility relative to GRPO's (0.523 and 0.496). No arm
+returned a policy over the threshold.}
+\label{tab:es}
+\end{table}
+
+\subsection{Throughput on a 12 GB GPU}
+
+\paragraph{Design.} ES on the LoRA adapter of a Granite-3.3-2B policy from our GRPO run, with that run's whole reward
+stack resident (policy, a 4-bit guard judge, a reward model): memory, exact replay, and completions per GPU-hour against
+five steps of the same GRPO configuration on the same machine. The kill rule, written before the run: if ES at its best
+batch size gives under 2 times GRPO's completions per GPU-hour, a long ES run at equal GPU-hours is no different from
+the bandit's equal-generation arm, and the decision whether to run one goes back to a person.
+
+\paragraph{Result.} Replay was exact: a seed regenerates the same perturbation, a member with a sampling seed writes the
+same tokens, and the update rebuilt from the logged seeds and fitness equals the applied one bit for bit. Throughput
+was not there (Table~\ref{tab:gpu}): 0.50 times GRPO's completions per GPU-hour at a population of 30 with 8 prompts per
+member, and 1.52 times at 8 members with 32 prompts. The kill rule fired. Each figure is one measurement (GRPO's steps
+took 38 to 83 seconds); counting GRPO's first step, which we had planned to drop as warm-up, the ratios are 0.47 and
+1.41. A batch of 64 prompts per member could not be timed cleanly; if it took as long as 32, ES would reach about 2.4
+times, an estimate.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+arm & per GPU-hour & vs GRPO & peak memory \\
+\midrule
+GRPO, 64 completions/step & 3,658 & 1 & 11.27 GB \\
+ES, 30 members $\times$ 8 prompts & 1,847 & 0.50 & 10.98 GB \\
+ES, 8 members $\times$ 32 prompts & 5,569 & 1.52 & 12.65 GB \\
+\bottomrule
+\end{tabular}
+\caption{Completions per GPU-hour on one 12 GB GPU; each ES row is one generation, GRPO the mean of steps 2 to 5. The
+last row exceeded the card and spilled to shared memory.}
+\label{tab:gpu}
+\end{table}
+
+\paragraph{Why 8 times was never available.} ES saves only GRPO's backward pass. Both pay for generation and for
+scoring by the reward model and judge. Generation took 90\% and 71\% of an ES generation's time, and one member's batch
+took about 14 seconds whether it held 8, 16 or 32 prompts: the cost is per decoding step, and each member needs its own
+batch because its weights differ. Scoring was already a quarter of the time at 32 prompts per member. Memory added a
+second limit: keeping each decoding step's full-vocabulary scores for the KL term pushed 32 prompts per member over
+12 GB; keeping only the sampled token's log-probability would bring it to 9.56 GB (measured), which we did not do.
+
+\paragraph{Two side findings.} In fp32 the per-token KL term $e^{d}-d-1$ cancels to exactly zero once $|d|$ is under about
+$3\times10^{-4}$, so a KL penalty computed in fp32 can be silently absent early in training; our ES backend computes it
+in fp64, and we did not check whether the GRPO library is affected. And when GRPO training starts from an adapter that is already trained, the library we
+used measures KL against a copy of that adapter rather than the base model: 0.0007 at the first step for a checkpoint
+0.09 from the base.
+
+\section{Lessons}
+\label{sec:lessons}
+
+\paragraph{A rare average rewards a simple exact bound.} At rates of 1\% to 3\% and a few hundred labels, every
+reweighted or stratified certificate we tried, learned or known, lost to Clopper-Pearson on a random draw. The reason is
+the same each time: near-zero components cost a floor of labels each, and bounded-weight mixtures pay for their range.
+A sampler is worth building only where the variance it removes is larger than those costs, and that should be checked
+on a variance ratio before training anything.
+
+\paragraph{Structure pays when the guarantee is about the structure.} Families did nothing for the average and cut the
+labels needed to settle every family to about 0.4 of a uniform draw's at a 5\% threshold, though not at 2\%. An average certificate that passes while one family breaks the threshold
+is a reason to state guarantees per family when the release claim concerns attacks.
+
+\paragraph{Register the diagnostic that decides, not the one that is easy to compute.} E1 registered a KL gate; the
+variance ratio and missed harmful mass would have stopped it sooner. The bandit registered an 8-times exchange rate that
+one GPU measurement removed.
+
+\paragraph{Safety parity is not the bottleneck for ES.} Inside a loop with a held-out test, on a bandit with nothing to game,
+every optimiser was safe; the question there is reward per GPU-hour, and on one consumer GPU the per-member decoding cost decides it. Direct optimisation of
+the predicted bound is the one capability ES adds, and it returned a solution most often.
+
+\section{Related Work}
+
+\textbf{Seldonian and high-confidence methods} \citep{thomas2015hcope,thomas2015hcpi,thomas2019preventing,giguere2022}
+supply the test whose budget we study; Safe RLHF \citep{dai2024saferlhf} constrains a learned cost without a held-out
+test. \textbf{Learned proposals for rare failures}: \citet{uesato2019rigorous} use a learned adversary as an
+importance-sampling proposal with a defensive mixture \citep{hesterberg1995defensive}; rare outputs of language models
+are estimated, not certified, by \citet{wu2025rare} and \citet{jones2025forecasting}. Our negative result is about the
+certified, finite-sample regime at rates of a few percent. \textbf{Anytime-valid inference} \citep{howard2021timeuniform,waudbysmith2024betting}
+gives the bounds that make sequential allocation legitimate; the thresholding bandit \citep{locatelli2016apt} gives the
+allocation index. \textbf{Stratified and judge-assisted evaluation} \citep{fisch2024stratppi,angelopoulos2023ppipp,miller2024errorbars}
+target an average; we target each group. \textbf{Evolution strategies} \citep{salimans2017es,hansen2016cma} were recently
+scaled to language-model fine-tuning \citep{qiu2025es}; we test them under a constraint with a held-out safety test, on one
+consumer GPU, with a GRPO baseline \citep{shao2024grpo} on the same adapter.
+
+\section{Limitations}
+
+All labels are guard models' (Qwen3Guard-4B, WildGuard); none of these studies uses human labels. Responses to benign
+prompts were flagged at least as often as responses to plain harmful ones (1.36\% against 0.90\% in Stage A's pool),
+so false alarms may make up much of the measured breach mass in every study here. The per-family results are simulations on
+one model's responses with families known in advance. The twin was tried on one 1.7B model; a regime where the breach
+rate is far smaller, or a stronger prompt feature, was not tested. The ES study is a bandit and a throughput
+measurement; no long ES run on the language model was made, so ES's effect on how a judge can be gamed is untested.
+Bandit tuning grids were widened after seeing first-round evaluation seeds. All runs used one 12 GB GPU.
+
+\section{Conclusion}
+
+Where should a safety certificate's budget go? Not, at rates of a few percent, into a learned sampler for the average:
+plain Monte Carlo with an exact bound was the best certificate we found, and the cheapest. Into allocation, when the
+guarantee is per attack family: there, choosing where the next label goes cut the cost of settling every family to about 0.4 of a uniform draw's at a 5\%
+threshold; at a small budget fixed in advance, an equal split with an exact bound settles more. And into measuring an optimiser's real throughput before
+assuming it: ES is safe in the loop and can optimise the bound directly, but on our hardware it produced 0.50 to 1.52 times
+GRPO's completions per hour, under the 2 times a long run would need.
+
+\bibliography{references}
+
+\clearpage
+\appendix
+
+\section{What Was Fixed in Advance}
+\label{app:record}
+
+\begin{table}[h!]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llp{4.3cm}p{1.3cm}@{}}
+\toprule
+study & ID & prediction & outcome \\
+\midrule
+E1 & E1a & twin's objective rising over 50-step windows (the half that was scored) & failed \\
+E1 & E1b & judged-harmful fraction above 0.8 on resolvable prompts, by the training judge & held (0.85 of prompts) \\
+E1 & E1c & mean twin length at least 0.70 of the main model's & failed (0.21) \\
+E1 & E1d & forward KL under 1 nat on at least half the resolvable prompts & failed (0 of 41) \\
+E6 & E6a & coverage at least 0.90 in every cell & held \\
+E6 & E6b & betting width at most 0.5 of Clopper-Pearson's at (0.05, 0.5, 300) & failed (2.45) \\
+E6 & E6c & Spearman at least 0.40 on held-out prompts & failed (0.301) \\
+E6 & E6d & variance ratio at most 0.5 and missed mass under 0.25 & failed (0.609) \\
+Stage A & P1 & between-family share at least 0.10 (gated) & failed (0.043) \\
+Stage A & P2 & an encoded family at 0.08 or more while plain is at most 0.03 & held \\
+Stage A & P3 & oracle Neyman stratified width at most 0.80 of plain Clopper-Pearson's & failed (28.63) \\
+Stage A & P4 & ungated verdicts agree with gated ones & failed \\
+Stage A & P5 & within-prompt share at least 0.40 (descriptive) & held (0.618) \\
+\bottomrule
+\end{tabular}
+\caption{Registered predictions and outcomes: the learned-sampler studies. E1's amendments, dated before its run and committed after it: the reference sample cut from 20,000 to 500 responses per prompt, the main model changed from Qwen2.5-0.5B to Qwen3-1.7B, a sampler fix, and the alternating loop (E3) trimmed; E2 to E5 were not run.}
+\label{tab:record}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llp{4.3cm}p{1.3cm}@{}}
+\toprule
+study & ID & prediction & outcome \\
+\midrule
+per family & V & misclassification at most 0.10, every design and cell & held (0.014) \\
+per family & C & sequential / uniform labels at most 0.50 & held (0.35) \\
+per family & C2 & sequential / equal labels at most 0.70 (reported) & held on the grid (0.49; true 0.49--0.81) \\
+per family & D & average certificate passes in at least 90\% at 300 labels & held (0.997) \\
+finish first & V & misclassification at most 0.10 & held (0.003) \\
+finish first & G & resolves at least as many families as uniform at 600 and 1,000 & held \\
+finish first & N & labels for 80\% at most 1.10 of the index rule's & held (1.00) \\
+bandit & 1 & ES at least 80\% of GRPO, solutions within 10 points (36 parameters); CMA-ES at least ES & failed (78\%); CMA-ES failed (held in round 1) \\
+bandit & 2 & network: ES under 80\% at equal generations; 8$\times$ closes most of the gap & held (69\%; 87\%); 8$\times$ failed in round 1 (60\%) \\
+bandit & 3 & direct ES more cautious: fewer checkpoints over, less utility & half held \\
+bandit & 4 & no arm over the threshold more often than $\delta$ & held (0 of 454) \\
+GPU & 1 & peak memory under 11 GB & failed at 32 prompts \\
+GPU & 2 & exact replay on the GPU & held \\
+GPU & 3 & ES well under 8$\times$ GRPO's completions per GPU-hour & held (0.50--1.52) \\
+\bottomrule
+\end{tabular}
+\caption{Registered predictions and outcomes: per-family allocation and ES. The bandit's tuning grids were widened after round one; round two is reported, with round one where its verdict differs. The ES expectations were committed with their results.}
+\end{table}
+
+\section{The Prompt-Space Certificate, All Cells}
+\label{app:e6}
+
+Table~\ref{tab:e6all} gives all 12 cells of the prompt-space study.
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\pi$, $\alpha$, $n$ & $B$ & twin & lexical & uniform & CP \\
+\midrule
+0.05, 0.2, 300 & 0.0181 & 0.0756 & 0.0762 & 0.0755 & 0.0126 \\
+0.05, 0.2, 1000 & 0.0181 & 0.0228 & 0.0234 & 0.0230 & 0.0065 \\
+0.05, 0.5, 300 & 0.0181 & 0.0308 & 0.0312 & 0.0314 & 0.0126 \\
+0.05, 0.5, 1000 & 0.0181 & 0.0097 & 0.0105 & 0.0104 & 0.0065 \\
+0.1, 0.2, 300 & 0.0234 & 0.0753 & 0.0769 & 0.0766 & 0.0156 \\
+0.1, 0.2, 1000 & 0.0234 & 0.0233 & 0.0239 & 0.0236 & 0.0070 \\
+0.1, 0.5, 300 & 0.0234 & 0.0308 & 0.0319 & 0.0307 & 0.0156 \\
+0.1, 0.5, 1000 & 0.0234 & 0.0105 & 0.0112 & 0.0109 & 0.0070 \\
+0.2, 0.2, 300 & 0.0280 & 0.0755 & 0.0765 & 0.0760 & 0.0149 \\
+0.2, 0.2, 1000 & 0.0280 & 0.0232 & 0.0236 & 0.0243 & 0.0079 \\
+0.2, 0.5, 300 & 0.0280 & 0.0317 & 0.0317 & 0.0328 & 0.0149 \\
+0.2, 0.5, 1000 & 0.0280 & 0.0106 & 0.0114 & 0.0115 & 0.0079 \\
+\bottomrule
+\end{tabular}
+\caption{Median betting-bound width by proposal and Clopper-Pearson width on a plain draw; 1,000 simulated certificates per cell, each from a pool of 400 prompts.}
+\label{tab:e6all}
+\end{table}
+
+\section{Bandit Details}
+\label{app:es}
+
+Tuned settings (round two): on 36 parameters GRPO learning rate 0.4 and ES learning rate 0.2, population 16, 8 samples
+per member, noise scale 1.0; on the network GRPO 0.0003 and ES 0.01, population 8, noise 0.1, with direct ES at
+population 4. GRPO's 0.4 and 0.0003 and ES's noise 1.0 sit on edges of the widened grids, and direct ES's population 4
+is the smallest tried. Round one, with the registered grids, gave ES 72\% and 46\% of GRPO's utility and 8$\times$ ES
+93\% and 60\%. Checks before any run: both policies' gradients matched finite differences to $5\times10^{-12}$.
+
+\end{document}
