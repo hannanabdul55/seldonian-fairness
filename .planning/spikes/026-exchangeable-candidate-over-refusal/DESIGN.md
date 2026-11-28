@@ -1,6 +1,6 @@
 # Spike 026 design: Lagrangian vs PI with candidate data exchangeable with the safety set
 
-Status: **DRAFT for review, nothing run.** Asked for by the user on 2026-11-28 after spike 025.
+Status: **APPROVED by the user 2026-11-28.** Nothing run yet. Asked for by the user on 2026-11-28 after spike 025.
 Needs the user's GPU, so nothing runs before the user approves this document and the budget.
 
 ## 1. The one question

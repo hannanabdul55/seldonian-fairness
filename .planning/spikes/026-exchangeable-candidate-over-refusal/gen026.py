@@ -1,5 +1,5 @@
 """Spike 026: Lagrangian vs PI steering on Granite over-refusal with candidate data exchangeable
-with the safety set (GPU). DESIGN.md (DRAFT until the user approves it).
+with the safety set (GPU). DESIGN.md, approved by the user 2026-11-28.
 
 Spike 025 found the predicted test, run on OR-Bench `ab` prompts, underestimated the safety-set
 rate on 013's C1 pool (XSTest + OR-Bench) in every run. Here the C1 pool itself is split per seed,
