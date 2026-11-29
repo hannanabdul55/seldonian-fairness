@@ -41,6 +41,10 @@ run.
    (steps 1-25) to about 107 s after the step-25 predicted test and about 150 s after step 50, the
    same jump 014 saw (62 to 165 s after step 30), probably the 12 GB GPU spilling to host memory
    (not diagnosed). PI's run never slowed down.
+6. The user chose (2026-11-29) to rerun `lagrangian` seed 0 locally with the cap raised from 7 to
+   11 h (`CAP=39600`, for every remaining run), then seeds 1-2 for both arms. A deviation from the
+   amended budget only, not from the design: the stopped run's log is kept as
+   `train_lagrangian_s0_capped.log`, and no number from it enters the scoring.
 
 ## Results
 
