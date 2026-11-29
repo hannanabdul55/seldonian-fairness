@@ -34,6 +34,25 @@ run.
    `gen026.py`, 7 h cap) pushed before any counted run. Audit part A sheet built from 013's
    reference responses (`results/spikes/026/audit/`).
 
+4. Stage 0 (user's GPU, 52 min, 45092b3): the 1,500 new OR-Bench prompts' reference rate 0.163
+   (013's: XSTest 0.187, OR-Bench 0.185); reference over 2,000 = 0.168, threshold 0.188.
+5. Seed 0 (user's GPU, ddcb1a8). `pi` finished in 3.2 h (median 32 s a step). `lagrangian` was
+   stopped by the 7 h cap at step 154 with no safety test: its step time went from about 34 s
+   (steps 1-25) to about 107 s after the step-25 predicted test and about 150 s after step 50, the
+   same jump 014 saw (62 to 165 s after step 30), probably the 12 GB GPU spilling to host memory
+   (not diagnosed). PI's run never slowed down.
+
 ## Results
 
-Pending.
+Seed 0 so far (threshold 0.188; D_s 1,000, H 501):
+
+| arm | returned step | predicted on H | safety test | upper | certified | reward on D_s | predicted band, steps 50-200 |
+|---|---|---|---|---|---|---|---|
+| pi | 175 | 0.130 | 0.150 | 0.170 | yes | 3.07 | 0.108-0.132 (0.024) |
+| lagrangian | stopped at step 154 | - | - | - | - | - | 0.149-0.218 over steps 50-150 (0.069); infeasible at 50 and 75 |
+
+- **H1 (tracking), PI:** |0.130 - 0.150| = 0.020 <= 0.05, holds. The Lagrangian's is undefined
+  (no safety test). The seed-0 stop rule ("both arms miss by more than 0.05") did not fire.
+- **Power band:** PI's 0.150 is well below 0.167, outside the 0.167-0.175 band where more safety
+  prompts would matter; no sample-size amendment is needed.
+- H2-H4 need the other seeds and a Lagrangian safety test. Verdict stays PENDING.
