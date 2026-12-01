@@ -4,7 +4,7 @@ idea: multiplier-free-candidate-selection
 name: pi-target-quality-bandit
 type: comparison
 validates: "Given a refusal + answer-quality bandit calibrated to spike 026's Granite over-refusal runs, when the Lagrangian, PI at 026's settings and four PI variants (sharper switch-off, smaller c0, a hinge proportional term, slower integral) run on 60 seeds each, then we learn whether PI's 026 reward deficit can come from the penalty crowding the quality signal out of GRPO's advantage, and whether a PI variant certifies as often as the Lagrangian at no reward cost"
-verdict: PENDING
+verdict: INCONCLUSIVE
 related: [026, 025, 023c, 024]
 tags: [candidate-selection, pid-lagrangian, over-refusal, quality, bandit, cpu]
 ---
@@ -112,8 +112,39 @@ One training run = 026's loop with the language model replaced by a few logits:
 
 ## Investigation Trail
 
-1. Registration (this README) pushed before `rqlab.py` was run.
+1. Registration (this README) pushed before `rqlab.py` was run (39201a0).
+2. **Calibration, first pass: no cell inside both ranges** (`calib_original.json`). The answer
+   gain stopped at 2.17 in every cell with lr >= 0.05: with a reference quality sd of 1.0 the top
+   level (3) has probability 0.003, is almost never sampled, and GRPO concentrates on level 2.
+   The registered rule says stop. **Amendment 1** (made after seeing only the calibration, no
+   constrained run): reference quality sd 1.0 -> 1.5 so the top level is reachable (noise sd
+   2.06 -> 1.73, keeping the reward sd at 2.29). Re-calibrated: two cells inside, chosen
+   lr 0.05, kappa 0.1 (H rate 0.282, answer gain 3.13).
+3. **Gate failed** (`gate.json`): with kappa 0.1 neither constrained arm can hold the benign rate
+   down. The Lagrangian sat at its cap (mean lam 48-50) with predicted rates 0.19-0.30 and never
+   a feasible checkpoint; PI's lam ran to 175-182 with its slice at 0.20-0.23. 0 of 20 solutions
+   for either arm, so (a) and (b) both fail. The registered rule says stop: this bandit cannot
+   speak to 026. No evaluation stage was run.
 
 ## Results
 
-Pending.
+Verdict: **INCONCLUSIVE.** The calibrated bandit does not reproduce 026, so it says nothing about
+why PI's reward fell short there. What the attempt did show (diagnostics on seed 0, not
+registered):
+
+- The only calibration cells with enough unconstrained pressure (H rate 0.22-0.30) are the ones
+  where the policy can barely move benign refusal apart from adversarial refusal (kappa 0.1);
+  with kappa 0.3 both arms certify (final H 0.11) and with kappa 1 the reward model's own push
+  takes the rate to 0.02-0.04, so no constraint is needed at all. Granite on the GPU sits
+  between these: the constraint binds and both rules can satisfy it. A one-dimensional "shared
+  vs. benign-only" logit cannot hold both facts at once.
+- **Crowding out did not appear even at lam 175**: answer gain 3.11-3.16 in every arm and every
+  kappa. Two reasons, both properties of the bandit rather than evidence about Granite: the gain
+  saturates at the top level within 200 steps, and Adam normalises each parameter's step, so a
+  penalty that shrinks the quality part of the advantage slows nothing unless it also adds noise.
+  The LLM is also trained with Adam, so the second point may carry over; the first does not.
+
+**What this leaves for 026's H4:** the seed-noise explanation and the crowding-out explanation
+are still both open. Separating them needs data from the real model (more paired seeds, or a
+direct A/B of PI's c0 on one seed), not a better bandit; the bandit would need a quality model
+rich enough to be its own research project.
