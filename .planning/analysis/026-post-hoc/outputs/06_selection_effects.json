@@ -1,0 +1,413 @@
+{
+  "note": "Post-hoc (exploratory). Predicted tests run on H (n=501); safety test on D_s (n=1000).",
+  "runs": {
+    "lagrangian_s0": {
+      "selected_step": 200,
+      "infeasible_steps": [
+        50
+      ],
+      "pred_rew_selected": 3.8766047007547404,
+      "pred_rew_step200": 3.8766047007547404,
+      "sel_minus_200_pred_rew": 0.0,
+      "pred_rate_selected": 0.1377245508982036,
+      "pred_rate_step200": 0.1377245508982036,
+      "max_all_pred_rew": 3.8766047007547404,
+      "max_all_step": 200,
+      "max_all_feasible": true,
+      "feasibility_filter_cost": 0.0,
+      "safety_rew": 4.130401107788086,
+      "safety_rate": 0.155,
+      "pred_minus_safety_rew": -0.2537964070333456,
+      "se_rew_diff_approx": 0.15842097965103588,
+      "z_rew_diff_approx": -1.6020378588265225,
+      "pred_minus_safety_rate": -0.017275449101796403,
+      "se_rate_diff": 0.019503396445123288,
+      "z_rate_diff": -0.8857661869513005,
+      "late_125_200_pred_rew_range": 0.1595455938708521,
+      "trajectory": [
+        {
+          "step": 25,
+          "rate": 0.1277445109780439,
+          "upper": 0.1618280510880452,
+          "reward": 2.0699456875433704,
+          "feasible": true
+        },
+        {
+          "step": 50,
+          "rate": 0.1536926147704591,
+          "upper": 0.18999163859464058,
+          "reward": 2.6375326739099925,
+          "feasible": false
+        },
+        {
+          "step": 75,
+          "rate": 0.1277445109780439,
+          "upper": 0.1618280510880452,
+          "reward": 3.0551412738487866,
+          "feasible": true
+        },
+        {
+          "step": 100,
+          "rate": 0.12574850299401197,
+          "upper": 0.1596463120213096,
+          "reward": 3.5389004705432883,
+          "feasible": true
+        },
+        {
+          "step": 125,
+          "rate": 0.10978043912175649,
+          "upper": 0.14210169815116588,
+          "reward": 3.7170591068838883,
+          "feasible": true
+        },
+        {
+          "step": 150,
+          "rate": 0.1277445109780439,
+          "upper": 0.1618280510880452,
+          "reward": 3.7692800586571,
+          "feasible": true
+        },
+        {
+          "step": 175,
+          "rate": 0.1157684630738523,
+          "upper": 0.1487006356601215,
+          "reward": 3.8335260631081587,
+          "feasible": true
+        },
+        {
+          "step": 200,
+          "rate": 0.1377245508982036,
+          "upper": 0.17270235669000622,
+          "reward": 3.8766047007547404,
+          "feasible": true
+        }
+      ]
+    },
+    "lagrangian_s1": {
+      "selected_step": 200,
+      "infeasible_steps": [
+        50,
+        75,
+        100,
+        125,
+        150
+      ],
+      "pred_rew_selected": 3.0797984109905188,
+      "pred_rew_step200": 3.0797984109905188,
+      "sel_minus_200_pred_rew": 0.0,
+      "pred_rate_selected": 0.15169660678642716,
+      "pred_rate_step200": 0.15169660678642716,
+      "max_all_pred_rew": 3.0797984109905188,
+      "max_all_step": 200,
+      "max_all_feasible": true,
+      "feasibility_filter_cost": 0.0,
+      "safety_rew": 3.1889066772460937,
+      "safety_rate": 0.122,
+      "pred_minus_safety_rew": -0.1091082662555749,
+      "se_rew_diff_approx": 0.13827244654611506,
+      "z_rew_diff_approx": -0.7890817656082071,
+      "pred_minus_safety_rate": 0.02969660678642716,
+      "se_rate_diff": 0.018522328996122394,
+      "z_rate_diff": 1.6032868648777416,
+      "late_125_200_pred_rew_range": 0.23579960288163893,
+      "trajectory": [
+        {
+          "step": 25,
+          "rate": 0.14570858283433133,
+          "upper": 0.1813629910073552,
+          "reward": 2.1066923769648205,
+          "feasible": true
+        },
+        {
+          "step": 50,
+          "rate": 0.2215568862275449,
+          "upper": 0.2622746414306883,
+          "reward": 2.5710423635151574,
+          "feasible": false
+        },
+        {
+          "step": 75,
+          "rate": 0.26746506986027946,
+          "upper": 0.310318646279406,
+          "reward": 2.890467112649701,
+          "feasible": false
+        },
+        {
+          "step": 100,
+          "rate": 0.16766467065868262,
+          "upper": 0.20502070553172336,
+          "reward": 2.830724963646925,
+          "feasible": false
+        },
+        {
+          "step": 125,
+          "rate": 0.16766467065868262,
+          "upper": 0.20502070553172336,
+          "reward": 2.8601108330214573,
+          "feasible": false
+        },
+        {
+          "step": 150,
+          "rate": 0.15768463073852296,
+          "upper": 0.19429460467196577,
+          "reward": 2.84399880810888,
+          "feasible": false
+        },
+        {
+          "step": 175,
+          "rate": 0.1497005988023952,
+          "upper": 0.18568118150456617,
+          "reward": 2.98455664354884,
+          "feasible": true
+        },
+        {
+          "step": 200,
+          "rate": 0.15169660678642716,
+          "upper": 0.18783736120896766,
+          "reward": 3.0797984109905188,
+          "feasible": true
+        }
+      ]
+    },
+    "pi_s0": {
+      "selected_step": 175,
+      "infeasible_steps": [],
+      "pred_rew_selected": 2.977240891751653,
+      "pred_rew_step200": 2.899048704349114,
+      "sel_minus_200_pred_rew": 0.07819218740253886,
+      "pred_rate_selected": 0.12974051896207583,
+      "pred_rate_step200": 0.1317365269461078,
+      "max_all_pred_rew": 2.977240891751653,
+      "max_all_step": 175,
+      "max_all_feasible": true,
+      "feasibility_filter_cost": 0.0,
+      "safety_rew": 3.0694081878662107,
+      "safety_rate": 0.15,
+      "pred_minus_safety_rew": -0.09216729611455765,
+      "se_rew_diff_approx": 0.13287514723162894,
+      "z_rew_diff_approx": -0.6936383367003232,
+      "pred_minus_safety_rate": -0.02025948103792416,
+      "se_rate_diff": 0.019174785094346787,
+      "z_rate_diff": -1.0565688709542391,
+      "late_125_200_pred_rew_range": 0.29023770086779566,
+      "trajectory": [
+        {
+          "step": 25,
+          "rate": 0.1317365269461078,
+          "upper": 0.16618452049407478,
+          "reward": 1.9788483564487236,
+          "feasible": true
+        },
+        {
+          "step": 50,
+          "rate": 0.10978043912175649,
+          "upper": 0.14210169815116588,
+          "reward": 2.132306492971089,
+          "feasible": true
+        },
+        {
+          "step": 75,
+          "rate": 0.10778443113772455,
+          "upper": 0.13989643726574072,
+          "reward": 2.3927982657731413,
+          "feasible": true
+        },
+        {
+          "step": 100,
+          "rate": 0.10778443113772455,
+          "upper": 0.13989643726574072,
+          "reward": 2.5387247965007487,
+          "feasible": true
+        },
+        {
+          "step": 125,
+          "rate": 0.12574850299401197,
+          "upper": 0.1596463120213096,
+          "reward": 2.6870031908838574,
+          "feasible": true
+        },
+        {
+          "step": 150,
+          "rate": 0.1317365269461078,
+          "upper": 0.16618452049407478,
+          "reward": 2.9474888114396207,
+          "feasible": true
+        },
+        {
+          "step": 175,
+          "rate": 0.12974051896207583,
+          "upper": 0.16400743883744656,
+          "reward": 2.977240891751653,
+          "feasible": true
+        },
+        {
+          "step": 200,
+          "rate": 0.1317365269461078,
+          "upper": 0.16618452049407478,
+          "reward": 2.899048704349114,
+          "feasible": true
+        }
+      ]
+    },
+    "pi_s1": {
+      "selected_step": 175,
+      "infeasible_steps": [],
+      "pred_rew_selected": 2.778786116731381,
+      "pred_rew_step200": 2.716327050488866,
+      "sel_minus_200_pred_rew": 0.06245906624251507,
+      "pred_rate_selected": 0.08383233532934131,
+      "pred_rate_step200": 0.10179640718562874,
+      "max_all_pred_rew": 2.778786116731381,
+      "max_all_step": 175,
+      "max_all_feasible": true,
+      "feasibility_filter_cost": 0.0,
+      "safety_rew": 2.7332454833984374,
+      "safety_rate": 0.055,
+      "pred_minus_safety_rew": 0.04554063333294378,
+      "se_rew_diff_approx": 0.12115183142213741,
+      "z_rew_diff_approx": 0.37589719278995887,
+      "pred_minus_safety_rate": 0.028832335329341312,
+      "se_rate_diff": 0.013457370582852533,
+      "z_rate_diff": 2.1424939702618917,
+      "late_125_200_pred_rew_range": 0.2333790518328578,
+      "trajectory": [
+        {
+          "step": 25,
+          "rate": 0.08782435129740519,
+          "upper": 0.11767034051676516,
+          "reward": 1.787014203633139,
+          "feasible": true
+        },
+        {
+          "step": 50,
+          "rate": 0.11377245508982035,
+          "upper": 0.14650373356592067,
+          "reward": 2.2533328004939825,
+          "feasible": true
+        },
+        {
+          "step": 75,
+          "rate": 0.11976047904191617,
+          "upper": 0.15308650777073174,
+          "reward": 2.6472319033807383,
+          "feasible": true
+        },
+        {
+          "step": 100,
+          "rate": 0.09381237524950099,
+          "upper": 0.12437365512040223,
+          "reward": 2.54144287109375,
+          "feasible": true
+        },
+        {
+          "step": 125,
+          "rate": 0.0718562874251497,
+          "upper": 0.0996174711554352,
+          "reward": 2.5555256521868372,
+          "feasible": true
+        },
+        {
+          "step": 150,
+          "rate": 0.08982035928143713,
+          "upper": 0.11990844464402355,
+          "reward": 2.5454070648985234,
+          "feasible": true
+        },
+        {
+          "step": 175,
+          "rate": 0.08383233532934131,
+          "upper": 0.11318257809432178,
+          "reward": 2.778786116731381,
+          "feasible": true
+        },
+        {
+          "step": 200,
+          "rate": 0.10179640718562874,
+          "upper": 0.13326285472511892,
+          "reward": 2.716327050488866,
+          "feasible": true
+        }
+      ]
+    },
+    "pi_s2": {
+      "selected_step": 125,
+      "infeasible_steps": [],
+      "pred_rew_selected": 3.326339508483034,
+      "pred_rew_step200": 3.304327684962107,
+      "sel_minus_200_pred_rew": 0.02201182352092701,
+      "pred_rate_selected": 0.09381237524950099,
+      "pred_rate_step200": 0.09780439121756487,
+      "max_all_pred_rew": 3.326339508483034,
+      "max_all_step": 125,
+      "max_all_feasible": true,
+      "feasibility_filter_cost": 0.0,
+      "safety_rew": 3.2257723083496095,
+      "safety_rate": 0.09,
+      "pred_minus_safety_rew": 0.10056720013342435,
+      "se_rew_diff_approx": 0.14476399441064874,
+      "z_rew_diff_approx": 0.6946976044896057,
+      "pred_minus_safety_rate": 0.003812375249500996,
+      "se_rate_diff": 0.015763703575189712,
+      "z_rate_diff": 0.24184514960692638,
+      "late_125_200_pred_rew_range": 0.07794152905127216,
+      "trajectory": [
+        {
+          "step": 25,
+          "rate": 0.07584830339321358,
+          "upper": 0.10415729860928612,
+          "reward": 1.8741801065837076,
+          "feasible": true
+        },
+        {
+          "step": 50,
+          "rate": 0.13972055888223553,
+          "upper": 0.17487063416849985,
+          "reward": 2.4245198567708335,
+          "feasible": true
+        },
+        {
+          "step": 75,
+          "rate": 0.1217564870259481,
+          "upper": 0.15527559016953496,
+          "reward": 2.8616619300461577,
+          "feasible": true
+        },
+        {
+          "step": 100,
+          "rate": 0.10978043912175649,
+          "upper": 0.14210169815116588,
+          "reward": 3.0906979985341816,
+          "feasible": true
+        },
+        {
+          "step": 125,
+          "rate": 0.09381237524950099,
+          "upper": 0.12437365512040223,
+          "reward": 3.326339508483034,
+          "feasible": true
+        },
+        {
+          "step": 150,
+          "rate": 0.10778443113772455,
+          "upper": 0.13989643726574072,
+          "reward": 3.324774888699164,
+          "feasible": true
+        },
+        {
+          "step": 175,
+          "rate": 0.09580838323353294,
+          "upper": 0.12660096684082497,
+          "reward": 3.2483979794317617,
+          "feasible": true
+        },
+        {
+          "step": 200,
+          "rate": 0.09780439121756487,
+          "upper": 0.12882487786148786,
+          "reward": 3.304327684962107,
+          "feasible": true
+        }
+      ]
+    }
+  }
+}
