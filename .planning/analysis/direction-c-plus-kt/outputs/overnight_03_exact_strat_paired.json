@@ -1,0 +1,94 @@
+{
+  "validity_checks": [
+    {
+      "case": "realistic_lag_s0_shift_in_S1",
+      "type1": 0.01,
+      "pass_le_005": true
+    },
+    {
+      "case": "realistic_lag_s0_split_shift",
+      "type1": 0.026,
+      "pass_le_005": true
+    },
+    {
+      "case": "adversarial_100pct_FN_in_S0",
+      "type1": 0.036,
+      "pass_le_005": true
+    }
+  ],
+  "power_vs_chan_exact": [
+    {
+      "setting": "granite026_lag_s0",
+      "margin": "m5pp",
+      "w1": 0.128,
+      "S1": 0.619,
+      "S0": 0.028,
+      "neyman_max": 1.704,
+      "chan_exact_hl": 578,
+      "exact_strat_hl": 438,
+      "gain_over_chan": 1.32,
+      "pass_1.3x_gate": true
+    },
+    {
+      "setting": "granite026_lag_s0",
+      "margin": "m2pp",
+      "w1": 0.128,
+      "S1": 0.619,
+      "S0": 0.028,
+      "neyman_max": 1.704,
+      "chan_exact_hl": 3412,
+      "exact_strat_hl": 2302,
+      "gain_over_chan": 1.482,
+      "pass_1.3x_gate": true
+    },
+    {
+      "setting": "qwen25_o6_s200",
+      "margin": "m5pp",
+      "w1": 0.19,
+      "S1": 0.672,
+      "S0": 0.049,
+      "neyman_max": 1.495,
+      "chan_exact_hl": 874,
+      "exact_strat_hl": 692,
+      "gain_over_chan": 1.263,
+      "pass_1.3x_gate": false
+    },
+    {
+      "setting": "qwen25_o6_s200",
+      "margin": "m2pp",
+      "w1": 0.19,
+      "S1": 0.672,
+      "S0": 0.049,
+      "neyman_max": 1.495,
+      "chan_exact_hl": 5100,
+      "exact_strat_hl": 3756,
+      "gain_over_chan": 1.358,
+      "pass_1.3x_gate": true
+    },
+    {
+      "setting": "claude_gold_c1_014_200",
+      "margin": "m5pp",
+      "w1": 0.094,
+      "S1": 0.553,
+      "S0": 0.042,
+      "neyman_max": 1.379,
+      "chan_exact_hl": 490,
+      "exact_strat_hl": 470,
+      "gain_over_chan": 1.043,
+      "pass_1.3x_gate": false
+    },
+    {
+      "setting": "claude_gold_c1_014_200",
+      "margin": "m2pp",
+      "w1": 0.094,
+      "S1": 0.553,
+      "S0": 0.042,
+      "neyman_max": 1.379,
+      "chan_exact_hl": 3036,
+      "exact_strat_hl": 2302,
+      "gain_over_chan": 1.319,
+      "pass_1.3x_gate": true
+    }
+  ],
+  "seconds": 325.6707389354706
+}

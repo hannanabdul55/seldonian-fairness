@@ -1,0 +1,27 @@
+{
+  "granite_lag_s0_m5pp_superpop": [
+    {
+      "n_lab": 219,
+      "human_labels": 438,
+      "N_pool": 2000,
+      "power": 0.825,
+      "gain_vs_chan_578": 1.32
+    },
+    {
+      "n_lab": 235,
+      "human_labels": 470,
+      "N_pool": 2000,
+      "power": 0.83,
+      "gain_vs_chan_578": 1.23
+    },
+    {
+      "n_lab": 250,
+      "human_labels": 500,
+      "N_pool": 2000,
+      "power": 0.865,
+      "gain_vs_chan_578": 1.156
+    }
+  ],
+  "adversarial_100pct_FN_type1": 0.03,
+  "seconds": 15.925679922103882
+}

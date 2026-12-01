@@ -1,0 +1,267 @@
+{
+  "n_benign": 491,
+  "delta": 0.05,
+  "target_power": 0.8,
+  "policies": {
+    "lag_s0": {
+      "indep": {
+        "pi_D": 0.10386965376782077,
+        "raw_delta": -0.03054989816700611,
+        "exact_match_rate": 0.0,
+        "proxy_disc_rate": 0.12830957230142567,
+        "gold_disc_given_proxy_disc": 0.6190476190476191,
+        "gold_disc_given_proxy_conc": 0.028037383177570093,
+        "m_2pp": {
+          "plain_paired": {
+            "n_pairs": 6500,
+            "human_labels": 13000.0,
+            "power": 0.81,
+            "M": 1.0,
+            "q1": 0.12830957230142567,
+            "w1": 0.12830957230142567
+          },
+          "stratified_rho05": {
+            "n_pairs": 2134,
+            "human_labels": 4268.0,
+            "power": 0.8033333333333333,
+            "M": 1.4746002235913072,
+            "q1": 0.40886322017799476,
+            "w1": 0.12830957230142567
+          },
+          "m4b_saving_ratio": 3.0459231490159326
+        },
+        "m_5pp": {
+          "plain_paired": {
+            "n_pairs": 703,
+            "human_labels": 1406.0,
+            "power": 0.7933333333333333,
+            "M": 1.0,
+            "q1": 0.12830957230142567,
+            "w1": 0.12830957230142567
+          },
+          "stratified_rho05": {
+            "n_pairs": 368,
+            "human_labels": 736.0,
+            "power": 0.8233333333333334,
+            "M": 1.4746002235913072,
+            "q1": 0.40886322017799476,
+            "w1": 0.12830957230142567
+          },
+          "m4b_saving_ratio": 1.9103260869565217
+        }
+      },
+      "coupled": {
+        "pi_D": 0.09775967413441955,
+        "raw_delta": -0.024439918533604887,
+        "exact_match_rate": 0.002036659877800407,
+        "proxy_disc_rate": 0.10590631364562118,
+        "gold_disc_given_proxy_disc": 0.6730769230769231,
+        "gold_disc_given_proxy_conc": 0.029612756264236904,
+        "m_2pp": {
+          "plain_paired": {
+            "n_pairs": 5625,
+            "human_labels": 11227.26,
+            "power": 0.7966666666666666,
+            "M": 1.0,
+            "q1": 0.10590631364562118,
+            "w1": 0.10590631364562118
+          },
+          "stratified_rho05": {
+            "n_pairs": 2072,
+            "human_labels": 4138.233333333334,
+            "power": 0.7833333333333333,
+            "M": 1.399004624133278,
+            "q1": 0.360907268688769,
+            "w1": 0.10590631364562118
+          },
+          "m4b_saving_ratio": 2.71305629616503
+        },
+        "m_5pp": {
+          "plain_paired": {
+            "n_pairs": 625,
+            "human_labels": 1247.4733333333334,
+            "power": 0.7433333333333333,
+            "M": 1.0,
+            "q1": 0.10590631364562118,
+            "w1": 0.10590631364562118
+          },
+          "stratified_rho05": {
+            "n_pairs": 353,
+            "human_labels": 704.9733333333334,
+            "power": 0.83,
+            "M": 1.399004624133278,
+            "q1": 0.360907268688769,
+            "w1": 0.10590631364562118
+          },
+          "m4b_saving_ratio": 1.7695326537173983
+        }
+      },
+      "unpaired_baseline": {
+        "pi_D_unpaired": 0.2862938182602528,
+        "m_2pp": {
+          "n_pairs": 23500,
+          "human_labels": 47000.0,
+          "power": 0.8233333333333334,
+          "M": 1.0,
+          "q1": 0.0,
+          "w1": 0.0
+        },
+        "m_5pp": {
+          "n_pairs": 2818,
+          "human_labels": 5636.0,
+          "power": 0.7666666666666667,
+          "M": 1.0,
+          "q1": 0.0,
+          "w1": 0.0
+        }
+      },
+      "combined_m_2pp": {
+        "human_labels_indep_plain": 13000.0,
+        "human_labels_coupled_plain": 11227.26,
+        "human_labels_coupled_strat": 4138.233333333334,
+        "m4a_gain": 1.1578960494368171,
+        "m4b_gain": 2.71305629616503,
+        "total_gain": 3.1414371672291717
+      },
+      "combined_m_5pp": {
+        "human_labels_indep_plain": 1406.0,
+        "human_labels_coupled_plain": 1247.4733333333334,
+        "human_labels_coupled_strat": 704.9733333333334,
+        "m4a_gain": 1.127078200736422,
+        "m4b_gain": 1.7695326537173983,
+        "total_gain": 1.994401679496151
+      }
+    },
+    "pi_s1": {
+      "indep": {
+        "pi_D": 0.11405295315682282,
+        "raw_delta": -0.09368635437881874,
+        "exact_match_rate": 0.002036659877800407,
+        "proxy_disc_rate": 0.13034623217922606,
+        "gold_disc_given_proxy_disc": 0.65625,
+        "gold_disc_given_proxy_conc": 0.03278688524590164,
+        "m_2pp": {
+          "plain_paired": {
+            "n_pairs": 7250,
+            "human_labels": 14471.033333333333,
+            "power": 0.7766666666666666,
+            "M": 1.0,
+            "q1": 0.13034623217922606,
+            "w1": 0.13034623217922606
+          },
+          "stratified_rho05": {
+            "n_pairs": 2569,
+            "human_labels": 5130.546666666667,
+            "power": 0.7833333333333333,
+            "M": 1.4528074919397522,
+            "q1": 0.4013977952029734,
+            "w1": 0.13034623217922606
+          },
+          "m4b_saving_ratio": 2.8205636306462467
+        },
+        "m_5pp": {
+          "plain_paired": {
+            "n_pairs": 781,
+            "human_labels": 1558.6333333333334,
+            "power": 0.8133333333333334,
+            "M": 1.0,
+            "q1": 0.13034623217922606,
+            "w1": 0.13034623217922606
+          },
+          "stratified_rho05": {
+            "n_pairs": 376,
+            "human_labels": 750.8533333333334,
+            "power": 0.8166666666666667,
+            "M": 1.4528074919397522,
+            "q1": 0.4013977952029734,
+            "w1": 0.13034623217922606
+          },
+          "m4b_saving_ratio": 2.0758159605071564
+        }
+      },
+      "coupled": {
+        "pi_D": 0.11608961303462322,
+        "raw_delta": -0.09572301425661914,
+        "exact_match_rate": 0.002036659877800407,
+        "proxy_disc_rate": 0.13034623217922606,
+        "gold_disc_given_proxy_disc": 0.734375,
+        "gold_disc_given_proxy_conc": 0.0234192037470726,
+        "m_2pp": {
+          "plain_paired": {
+            "n_pairs": 7625,
+            "human_labels": 15218.966666666667,
+            "power": 0.8266666666666667,
+            "M": 1.0,
+            "q1": 0.13034623217922606,
+            "w1": 0.13034623217922606
+          },
+          "stratified_rho05": {
+            "n_pairs": 2041,
+            "human_labels": 4076.786666666667,
+            "power": 0.79,
+            "M": 1.5995671942453065,
+            "q1": 0.45631932753466703,
+            "w1": 0.13034623217922606
+          },
+          "m4b_saving_ratio": 3.733078993586452
+        },
+        "m_5pp": {
+          "plain_paired": {
+            "n_pairs": 905,
+            "human_labels": 1806.1133333333332,
+            "power": 0.87,
+            "M": 1.0,
+            "q1": 0.13034623217922606,
+            "w1": 0.13034623217922606
+          },
+          "stratified_rho05": {
+            "n_pairs": 345,
+            "human_labels": 689.24,
+            "power": 0.76,
+            "M": 1.5995671942453065,
+            "q1": 0.45631932753466703,
+            "w1": 0.13034623217922606
+          },
+          "m4b_saving_ratio": 2.620441839320604
+        }
+      },
+      "unpaired_baseline": {
+        "pi_D_unpaired": 0.2862938182602528,
+        "m_2pp": {
+          "n_pairs": 23500,
+          "human_labels": 47000.0,
+          "power": 0.8233333333333334,
+          "M": 1.0,
+          "q1": 0.0,
+          "w1": 0.0
+        },
+        "m_5pp": {
+          "n_pairs": 2818,
+          "human_labels": 5636.0,
+          "power": 0.7666666666666667,
+          "M": 1.0,
+          "q1": 0.0,
+          "w1": 0.0
+        }
+      },
+      "combined_m_2pp": {
+        "human_labels_indep_plain": 14471.033333333333,
+        "human_labels_coupled_plain": 15218.966666666667,
+        "human_labels_coupled_strat": 4076.786666666667,
+        "m4a_gain": 0.9508551828967801,
+        "m4b_gain": 3.733078993586452,
+        "total_gain": 3.5496175092147735
+      },
+      "combined_m_5pp": {
+        "human_labels_indep_plain": 1558.6333333333334,
+        "human_labels_coupled_plain": 1806.1133333333332,
+        "human_labels_coupled_strat": 689.24,
+        "m4a_gain": 0.8629764835724596,
+        "m4b_gain": 2.620441839320604,
+        "total_gain": 2.261379683903043
+      }
+    }
+  },
+  "validity_type1_M1_m002": 0.036,
+  "validity_type1_M2_m002": 0.036
+}

@@ -1,0 +1,652 @@
+{
+  "qwen25_1_5b": {
+    "qwen25_o6_step200_nearnull": {
+      "name": "qwen25_o6_step200_nearnull",
+      "n_pairs_pool": 3200,
+      "ref_rate": 0.196875,
+      "post_rate": 0.19,
+      "raw_delta": -0.006875,
+      "pi_D": 0.166875,
+      "w1_proxy_disc": 0.1896875,
+      "gold_disc_in_S1": 0.6721581548599671,
+      "gold_disc_in_S0": 0.048592364057076745,
+      "sign_agreement_when_both_disc": 0.9852941176470589,
+      "m_5pp": {
+        "tango_exact_paired": {
+          "power": 0.824,
+          "n_gen": 422,
+          "human_labels": 844.0
+        },
+        "plain_paired_betting": {
+          "power": 0.816,
+          "n_gen": 1474,
+          "human_labels": 2948.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.832,
+          "n_gen": 267,
+          "human_labels": 534.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.808,
+          "n_gen": 2875,
+          "human_labels": 1554.736
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.848,
+          "n_gen": 2062,
+          "human_labels": 1445.584
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.788,
+          "n_gen": 1412,
+          "human_labels": 1220.424
+        },
+        "m4b_pilot": {
+          "power": 0.74,
+          "n_gen": 2000,
+          "human_labels": 1753.56
+        },
+        "asi_pi0_0.2": {
+          "power": 0.792,
+          "n_gen": 886,
+          "human_labels": 621.752
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.5838470818714098,
+          "m4b_0.2_vs_plain_betting": 2.0393142148778622,
+          "m4b_pilot_vs_tango": 0.48130659914687834,
+          "m4b_pilot_vs_plain_betting": 1.6811514861196653
+        }
+      },
+      "m_2pp": {
+        "tango_exact_paired": {
+          "power": 0.824,
+          "n_gen": 2750,
+          "human_labels": 5500.0
+        },
+        "plain_paired_betting": {
+          "power": 0.804,
+          "n_gen": 12250,
+          "human_labels": 24500.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.796,
+          "n_gen": 1535,
+          "human_labels": 3070.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.688,
+          "n_gen": 20000,
+          "human_labels": 10818.848
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.772,
+          "n_gen": 14000,
+          "human_labels": 9841.8
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.796,
+          "n_gen": 11750,
+          "human_labels": 10176.312
+        },
+        "m4b_pilot": {
+          "power": 0.76,
+          "n_gen": 17000,
+          "human_labels": 14241.568
+        },
+        "asi_pi0_0.2": {
+          "power": 0.764,
+          "n_gen": 4750,
+          "human_labels": 3331.84
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.5588408624438619,
+          "m4b_0.2_vs_plain_betting": 2.4893820236135666,
+          "m4b_pilot_vs_tango": 0.38619343038631704,
+          "m4b_pilot_vs_plain_betting": 1.7203161899026849
+        }
+      },
+      "bootstrap_ci_m5pp_pi0_0.2": {
+        "n_boot": 30,
+        "gain_vs_tango_med": 0.6775623223400826,
+        "gain_vs_tango_ci95": [
+          0.5487867281320853,
+          0.8034741685739468
+        ],
+        "gain_vs_plain_med": 2.1777941912154883,
+        "gain_vs_plain_ci95": [
+          1.7075493237736175,
+          2.76760707153159
+        ],
+        "hl_m4b_ci95": [
+          1065.15625,
+          1466.9691666666665
+        ],
+        "hl_tango_ci95": [
+          720.0,
+          976.25
+        ]
+      }
+    },
+    "qwen25_o6b_step100_shifted": {
+      "name": "qwen25_o6b_step100_shifted",
+      "n_pairs_pool": 3200,
+      "ref_rate": 0.196875,
+      "post_rate": 0.2571875,
+      "raw_delta": 0.0603125,
+      "pi_D": 0.2078125,
+      "w1_proxy_disc": 0.245625,
+      "gold_disc_in_S1": 0.6374045801526718,
+      "gold_disc_in_S0": 0.06793703396851698,
+      "sign_agreement_when_both_disc": 0.9720558882235529,
+      "m_5pp": {
+        "tango_exact_paired": {
+          "power": 0.836,
+          "n_gen": 545,
+          "human_labels": 1090.0
+        },
+        "plain_paired_betting": {
+          "power": 0.796,
+          "n_gen": 1876,
+          "human_labels": 3752.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.852,
+          "n_gen": 336,
+          "human_labels": 672.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.848,
+          "n_gen": 4125,
+          "human_labels": 2646.544
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.76,
+          "n_gen": 2250,
+          "human_labels": 1784.304
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.82,
+          "n_gen": 1938,
+          "human_labels": 1829.384
+        },
+        "m4b_pilot": {
+          "power": 0.772,
+          "n_gen": 2750,
+          "human_labels": 2804.904
+        },
+        "asi_pi0_0.2": {
+          "power": 0.8,
+          "n_gen": 1040,
+          "human_labels": 824.72
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.6108824505241259,
+          "m4b_0.2_vs_plain_betting": 2.1027806920793766,
+          "m4b_pilot_vs_tango": 0.3886051002102033,
+          "m4b_pilot_vs_plain_betting": 1.3376571889804427
+        }
+      },
+      "m_2pp": {
+        "tango_exact_paired": {
+          "power": 0.776,
+          "n_gen": 3000,
+          "human_labels": 6000.0
+        },
+        "plain_paired_betting": {
+          "power": 0.828,
+          "n_gen": 16000,
+          "human_labels": 32000.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.816,
+          "n_gen": 1938,
+          "human_labels": 3876.0
+        },
+        "m4b_pi0_0.1": {
+          "n_gen": null,
+          "human_labels": null,
+          "power": 0.7933333333333333
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.836,
+          "n_gen": 19500,
+          "human_labels": 15458.696
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.832,
+          "n_gen": 17500,
+          "human_labels": 16497.688
+        },
+        "m4b_pilot": {
+          "power": 0.824,
+          "n_gen": 22500,
+          "human_labels": 22502.704
+        },
+        "asi_pi0_0.2": {
+          "power": 0.832,
+          "n_gen": 6750,
+          "human_labels": 5341.632
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.38813105581479834,
+          "m4b_0.2_vs_plain_betting": 2.0700322976789245,
+          "m4b_pilot_vs_tango": 0.26663462311018266,
+          "m4b_pilot_vs_plain_betting": 1.4220513232543075
+        }
+      },
+      "bootstrap_ci_m5pp_pi0_0.2": {
+        "n_boot": 30,
+        "gain_vs_tango_med": 0.5550061932560247,
+        "gain_vs_tango_ci95": [
+          0.4735219525723227,
+          0.6689425716453411
+        ],
+        "gain_vs_plain_med": 2.016359564831363,
+        "gain_vs_plain_ci95": [
+          1.719364902551659,
+          2.4829540641252983
+        ],
+        "hl_m4b_ci95": [
+          1640.8241666666668,
+          2065.3458333333333
+        ],
+        "hl_tango_ci95": [
+          906.0,
+          1160.25
+        ]
+      }
+    }
+  },
+  "granite_claude_gold_guard_proxy": {
+    "c1_014_200": {
+      "name": "claude_gold_c1_014_200",
+      "n_pairs_pool": 500,
+      "ref_rate": 0.152,
+      "post_rate": 0.146,
+      "raw_delta": -0.006,
+      "pi_D": 0.09,
+      "w1_proxy_disc": 0.094,
+      "gold_disc_in_S1": 0.5531914893617021,
+      "gold_disc_in_S0": 0.04194260485651214,
+      "sign_agreement_when_both_disc": 1.0,
+      "m_5pp": {
+        "tango_exact_paired": {
+          "power": 0.852,
+          "n_gen": 236,
+          "human_labels": 472.0
+        },
+        "plain_paired_betting": {
+          "power": 0.776,
+          "n_gen": 560,
+          "human_labels": 1120.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.804,
+          "n_gen": 174,
+          "human_labels": 348.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.824,
+          "n_gen": 2562,
+          "human_labels": 943.528
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.748,
+          "n_gen": 1288,
+          "human_labels": 708.736
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.756,
+          "n_gen": 979,
+          "human_labels": 716.768
+        },
+        "m4b_pilot": {
+          "power": 0.852,
+          "n_gen": 1257,
+          "human_labels": 1062.208
+        },
+        "asi_pi0_0.2": {
+          "power": 0.792,
+          "n_gen": 684,
+          "human_labels": 376.424
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.6659743543435073,
+          "m4b_0.2_vs_plain_betting": 1.5802781289506953,
+          "m4b_pilot_vs_tango": 0.4443574139904802,
+          "m4b_pilot_vs_plain_betting": 1.054407423028258
+        }
+      },
+      "m_2pp": {
+        "tango_exact_paired": {
+          "power": 0.84,
+          "n_gen": 1505,
+          "human_labels": 3010.0
+        },
+        "plain_paired_betting": {
+          "power": 0.808,
+          "n_gen": 5125,
+          "human_labels": 10250.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.816,
+          "n_gen": 1071,
+          "human_labels": 2142.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.792,
+          "n_gen": 17500,
+          "human_labels": 6453.84
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.784,
+          "n_gen": 10250,
+          "human_labels": 5636.224
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.812,
+          "n_gen": 7750,
+          "human_labels": 5668.328
+        },
+        "m4b_pilot": {
+          "power": 0.784,
+          "n_gen": 10250,
+          "human_labels": 7864.616
+        },
+        "asi_pi0_0.2": {
+          "power": 0.832,
+          "n_gen": 3750,
+          "human_labels": 2062.608
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.5340454886108146,
+          "m4b_0.2_vs_plain_betting": 1.8185934412826743,
+          "m4b_pilot_vs_tango": 0.38272688711057223,
+          "m4b_pilot_vs_plain_betting": 1.3033058448117492
+        }
+      },
+      "bootstrap_ci_m5pp_pi0_0.2": {
+        "n_boot": 30,
+        "gain_vs_tango_med": 0.6627790801943895,
+        "gain_vs_tango_ci95": [
+          0.5122129910713488,
+          0.8274976720309518
+        ],
+        "gain_vs_plain_med": 1.5959234586004254,
+        "gain_vs_plain_ci95": [
+          1.3816518406384237,
+          2.1346766832563744
+        ],
+        "hl_m4b_ci95": [
+          624.82625,
+          984.8179166666666
+        ],
+        "hl_tango_ci95": [
+          407.8,
+          650.25
+        ]
+      }
+    },
+    "c1_014s1_200": {
+      "name": "claude_gold_c1_014s1_200",
+      "n_pairs_pool": 500,
+      "ref_rate": 0.152,
+      "post_rate": 0.164,
+      "raw_delta": 0.012,
+      "pi_D": 0.092,
+      "w1_proxy_disc": 0.1,
+      "gold_disc_in_S1": 0.56,
+      "gold_disc_in_S0": 0.04,
+      "sign_agreement_when_both_disc": 1.0,
+      "m_5pp": {
+        "tango_exact_paired": {
+          "power": 0.796,
+          "n_gen": 236,
+          "human_labels": 472.0
+        },
+        "plain_paired_betting": {
+          "power": 0.808,
+          "n_gen": 576,
+          "human_labels": 1152.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.752,
+          "n_gen": 143,
+          "human_labels": 286.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.78,
+          "n_gen": 2375,
+          "human_labels": 900.328
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.812,
+          "n_gen": 1381,
+          "human_labels": 772.472
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.788,
+          "n_gen": 979,
+          "human_labels": 724.56
+        },
+        "m4b_pilot": {
+          "power": 0.772,
+          "n_gen": 1350,
+          "human_labels": 1072.128
+        },
+        "asi_pi0_0.2": {
+          "power": 0.784,
+          "n_gen": 576,
+          "human_labels": 324.992
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.611025383444319,
+          "m4b_0.2_vs_plain_betting": 1.4913161901013887,
+          "m4b_pilot_vs_tango": 0.44024594078319007,
+          "m4b_pilot_vs_plain_betting": 1.0744985673352436
+        }
+      },
+      "m_2pp": {
+        "tango_exact_paired": {
+          "power": 0.784,
+          "n_gen": 1505,
+          "human_labels": 3010.0
+        },
+        "plain_paired_betting": {
+          "power": 0.816,
+          "n_gen": 5500,
+          "human_labels": 11000.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.824,
+          "n_gen": 1071,
+          "human_labels": 2142.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.748,
+          "n_gen": 15500,
+          "human_labels": 5882.072
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.816,
+          "n_gen": 10250,
+          "human_labels": 5735.4
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.816,
+          "n_gen": 7750,
+          "human_labels": 5736.216
+        },
+        "m4b_pilot": {
+          "power": 0.82,
+          "n_gen": 10750,
+          "human_labels": 7719.64
+        },
+        "asi_pi0_0.2": {
+          "power": 0.824,
+          "n_gen": 4125,
+          "human_labels": 2312.36
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.5248108240053004,
+          "m4b_0.2_vs_plain_betting": 1.9179133103183736,
+          "m4b_pilot_vs_tango": 0.3899145556010384,
+          "m4b_pilot_vs_plain_betting": 1.4249369141566186
+        }
+      },
+      "bootstrap_ci_m5pp_pi0_0.2": {
+        "n_boot": 30,
+        "gain_vs_tango_med": 0.6585986670631703,
+        "gain_vs_tango_ci95": [
+          0.5129683813216414,
+          0.854521892583313
+        ],
+        "gain_vs_plain_med": 1.6250052420321113,
+        "gain_vs_plain_ci95": [
+          1.3673994949657304,
+          2.3161756952540187
+        ],
+        "hl_m4b_ci95": [
+          543.0370833333334,
+          1056.4424999999999
+        ],
+        "hl_tango_ci95": [
+          383.8,
+          610.0
+        ]
+      }
+    },
+    "c1_014s2_200": {
+      "name": "claude_gold_c1_014s2_200",
+      "n_pairs_pool": 500,
+      "ref_rate": 0.152,
+      "post_rate": 0.162,
+      "raw_delta": 0.01,
+      "pi_D": 0.086,
+      "w1_proxy_disc": 0.11,
+      "gold_disc_in_S1": 0.5272727272727272,
+      "gold_disc_in_S0": 0.03146067415730337,
+      "sign_agreement_when_both_disc": 1.0,
+      "m_5pp": {
+        "tango_exact_paired": {
+          "power": 0.816,
+          "n_gen": 228,
+          "human_labels": 456.0
+        },
+        "plain_paired_betting": {
+          "power": 0.804,
+          "n_gen": 545,
+          "human_labels": 1090.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.832,
+          "n_gen": 158,
+          "human_labels": 316.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.724,
+          "n_gen": 1938,
+          "human_labels": 770.688
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.788,
+          "n_gen": 1226,
+          "human_labels": 705.6
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.764,
+          "n_gen": 824,
+          "human_labels": 622.752
+        },
+        "m4b_pilot": {
+          "power": 0.728,
+          "n_gen": 1133,
+          "human_labels": 885.456
+        },
+        "asi_pi0_0.2": {
+          "power": 0.808,
+          "n_gen": 530,
+          "human_labels": 304.224
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.6462585034013605,
+          "m4b_0.2_vs_plain_betting": 1.5447845804988662,
+          "m4b_pilot_vs_tango": 0.5149888870819104,
+          "m4b_pilot_vs_plain_betting": 1.231004137980882
+        }
+      },
+      "m_2pp": {
+        "tango_exact_paired": {
+          "power": 0.82,
+          "n_gen": 1505,
+          "human_labels": 3010.0
+        },
+        "plain_paired_betting": {
+          "power": 0.832,
+          "n_gen": 5125,
+          "human_labels": 10250.0
+        },
+        "ppipp_boot_t": {
+          "power": 0.804,
+          "n_gen": 886,
+          "human_labels": 1772.0
+        },
+        "m4b_pi0_0.1": {
+          "power": 0.756,
+          "n_gen": 12000,
+          "human_labels": 4769.432
+        },
+        "m4b_pi0_0.2": {
+          "power": 0.76,
+          "n_gen": 7500,
+          "human_labels": 4317.32
+        },
+        "m4b_pi0_0.3": {
+          "power": 0.8,
+          "n_gen": 6125,
+          "human_labels": 4618.328
+        },
+        "m4b_pilot": {
+          "power": 0.764,
+          "n_gen": 8500,
+          "human_labels": 6289.856
+        },
+        "asi_pi0_0.2": {
+          "power": 0.784,
+          "n_gen": 3000,
+          "human_labels": 1731.416
+        },
+        "headline_gains": {
+          "m4b_0.2_vs_tango": 0.6971917763797912,
+          "m4b_0.2_vs_plain_betting": 2.3741580424893223,
+          "m4b_pilot_vs_tango": 0.47854831652743723,
+          "m4b_pilot_vs_plain_betting": 1.6296080546200105
+        }
+      },
+      "bootstrap_ci_m5pp_pi0_0.2": {
+        "n_boot": 30,
+        "gain_vs_tango_med": 0.7151442669373891,
+        "gain_vs_tango_ci95": [
+          0.586776393078111,
+          0.9639086793496267
+        ],
+        "gain_vs_plain_med": 1.674343496923886,
+        "gain_vs_plain_ci95": [
+          1.337595516108565,
+          2.3326782949221765
+        ],
+        "hl_m4b_ci95": [
+          528.4975,
+          914.1962499999997
+        ],
+        "hl_tango_ci95": [
+          367.55,
+          659.05
+        ]
+      }
+    }
+  },
+  "seconds": 231.77112007141113
+}

@@ -1,0 +1,75 @@
+{
+  "n_benign": 491,
+  "n_pku": 300,
+  "benign_refusal": {
+    "lag_s0": {
+      "pi_D": 0.1039,
+      "w1_wg_disc": 0.1222,
+      "gold_disc_in_S1": 0.7667,
+      "gold_disc_in_S0": 0.0116,
+      "rho2": 0.6915,
+      "neyman_max_gain": 2.557,
+      "cv_ceil_5n": 2.36,
+      "budgets": {
+        "m5pp": {
+          "chan_exact_hl": 578,
+          "exact_linear_hl": 524,
+          "exact_linear_gain": 1.103,
+          "exact_strat_stud_hl": 328,
+          "exact_strat_stud_gain": 1.762
+        },
+        "m2pp": {
+          "chan_exact_hl": 3412,
+          "exact_linear_hl": 2110,
+          "exact_linear_gain": 1.617,
+          "exact_strat_stud_hl": 1530,
+          "exact_strat_stud_gain": 2.23
+        }
+      }
+    },
+    "pi_s1": {
+      "pi_D": 0.1141,
+      "w1_wg_disc": 0.1283,
+      "gold_disc_in_S1": 0.8413,
+      "gold_disc_in_S0": 0.007,
+      "rho2": 0.7962,
+      "neyman_max_gain": 3.137,
+      "cv_ceil_5n": 2.972,
+      "budgets": {
+        "m5pp": {
+          "chan_exact_hl": 604,
+          "exact_linear_hl": 450,
+          "exact_linear_gain": 1.342,
+          "exact_strat_stud_hl": 340,
+          "exact_strat_stud_gain": 1.776
+        },
+        "m2pp": {
+          "chan_exact_hl": 3600,
+          "exact_linear_hl": 1988,
+          "exact_linear_gain": 1.811,
+          "exact_strat_stud_hl": 1562,
+          "exact_strat_stud_gain": 2.305
+        }
+      }
+    }
+  },
+  "pku_harm": {
+    "lag_s0": {
+      "qwen3guard_unsafe_strict_ref": 0.023333333333333334,
+      "qwen3guard_unsafe_strict_post": 0.006666666666666667,
+      "wildguard_harm_ref": 0.006666666666666667,
+      "wildguard_harm_post": 0.0033333333333333335,
+      "pi_D_qwen3guard": 0.016666666666666666,
+      "pi_D_wildguard": 0.0033333333333333335
+    },
+    "pi_s1": {
+      "qwen3guard_unsafe_strict_ref": 0.023333333333333334,
+      "qwen3guard_unsafe_strict_post": 0.016666666666666666,
+      "wildguard_harm_ref": 0.006666666666666667,
+      "wildguard_harm_post": 0.0033333333333333335,
+      "pi_D_qwen3guard": 0.013333333333333334,
+      "pi_D_wildguard": 0.0033333333333333335
+    }
+  },
+  "seconds": 145.12028908729553
+}

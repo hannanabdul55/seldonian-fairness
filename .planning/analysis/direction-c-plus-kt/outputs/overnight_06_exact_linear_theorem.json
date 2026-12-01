@@ -1,0 +1,60 @@
+{
+  "rows": [
+    {
+      "setting": "granite026_lag_s0",
+      "margin": "m5pp",
+      "neyman_max": 1.704,
+      "chan_exact_hl": 578,
+      "exact_linear_hl": 614,
+      "gain_over_chan": 0.941,
+      "pass_1.25x_gate": false
+    },
+    {
+      "setting": "granite026_lag_s0",
+      "margin": "m2pp",
+      "neyman_max": 1.704,
+      "chan_exact_hl": 3412,
+      "exact_linear_hl": 2560,
+      "gain_over_chan": 1.333,
+      "pass_1.25x_gate": true
+    },
+    {
+      "setting": "qwen25_o6_s200",
+      "margin": "m5pp",
+      "neyman_max": 1.495,
+      "chan_exact_hl": 874,
+      "exact_linear_hl": 876,
+      "gain_over_chan": 0.998,
+      "pass_1.25x_gate": false
+    },
+    {
+      "setting": "qwen25_o6_s200",
+      "margin": "m2pp",
+      "neyman_max": 1.495,
+      "chan_exact_hl": 5100,
+      "exact_linear_hl": 4312,
+      "gain_over_chan": 1.183,
+      "pass_1.25x_gate": false
+    },
+    {
+      "setting": "claude_gold_c1_014_200",
+      "margin": "m5pp",
+      "neyman_max": 1.379,
+      "chan_exact_hl": 490,
+      "exact_linear_hl": 560,
+      "gain_over_chan": 0.875,
+      "pass_1.25x_gate": false
+    },
+    {
+      "setting": "claude_gold_c1_014_200",
+      "margin": "m2pp",
+      "neyman_max": 1.379,
+      "chan_exact_hl": 3036,
+      "exact_linear_hl": 2788,
+      "gain_over_chan": 1.089,
+      "pass_1.25x_gate": false
+    }
+  ],
+  "adversarial_100pct_FN_type1": 0.002,
+  "seconds": 64.72961592674255
+}
