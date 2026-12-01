@@ -18,7 +18,7 @@ Across **3 model/gold settings** (Granite-3.3-2B Spike 026 with Qwen3Guard-4B go
 3. **Proposition 2 (Binary Proxy-Value Ceiling):**
    - For stratifying on the *binary* proxy-discordance indicator $S_1 = \{\hat{d}_i \ne 0\}$, the Cauchy-Schwarz Neyman ceiling $G_{\text{Neyman}}^{\max} = \pi_D / (w_1\sqrt{S_1} + w_0\sqrt{S_0})^2$ caps the maximum asymptotic variance reduction over plain paired sampling:
      - Lexical/guard proxies (`REFUSAL_RE`, `Qwen3Guard-4B` $\to$ Claude-judge): **`1.38×–1.70×`** (95% bootstrap CIs `[1.20, 2.24]`).
-     - Independent-family neural proxy (`WildGuard` Mistral-7B $\to$ `Qwen3Guard-4B`): **`2.56×–3.14×`** (95% bootstrap CIs `[1.95, 7.55]`, reflecting small $S_0$ counts `5/431` and `3/428`; currently being pinned on 1,501 held-out prompts on GPU).
+     - Independent-family neural proxy (`WildGuard` Mistral-7B $\to$ `Qwen3Guard-4B`): pinned on **1,501 held-out `lag_s0` prompts** and **1,135 held-out `pi_s1` prompts** (`outputs/fresh_pool_summary.json`): $S_0 = \mathbf{1.65\%}$ (`22/1333`, 95% CP CI `[1.04%, 2.49%]`) and $\mathbf{1.88\%}$ (`19/1010`, `[1.14%, 2.92%]`), pinning the asymptotic binary Neyman ceiling at **`2.24×–2.27×`** (down from noisy 491-prompt `2.56×–3.14×`).
 4. **Why Proxy Judges Rarely Pay Under an Exact Finite-Sample Guarantee:**
    - **Asymptotic proxy methods suffer severe finite-sample miscalibration** at realistic human-labeling budgets (`165–844` labels, $\delta = 0.05$, 10,000 reps):
      - **Paired PPI++ bootstrap-$t$:** Type-I error up to **`0.0829`** (`> 0.06` across all 3 model/proxy families at $n = 100\text{–}400$, and up to `37%` abstention at $\pi_D = 0.01$).
@@ -52,7 +52,12 @@ Human labels required for 80% power at exact $\Delta = 0, \delta = 0.05$ (2 labe
 | Qwen2.5-1.5B `o6` (regex $\to$ guard4B) | `126/2593` `[4.1%, 5.8%]` | `1.49×` `[1.42, 1.58]` | **874** / **5,100** | 1,050 / 6,124 | `0.83×` / `0.83×` | 876 / 4,312 |
 | Granite `lag_s0` (regex $\to$ guard4B) | `12/428` `[1.5%, 4.9%]` | `1.70×` `[1.42, 2.24]` | **578** / **3,412** | 824 / 3,756 | `0.70×` / `0.91×` | 614 / 2,560 |
 | Granite `lag_s0` (WildGuard $\to$ guard4B) | `5/431` `[0.4%, 2.7%]` | `2.56×` `[1.95, 4.25]` | **578** / **3,412** | 700 / 3,024 | `0.83×` / **`1.13×`** | 524 / 2,110 |
-| Granite `pi_s1` (WildGuard $\to$ guard4B) | `3/428` `[0.1%, 2.0%]` | `3.14×` `[2.35, 7.55]` | **604** / **3,600** | 624 / 3,024 | `0.97×` / **`1.19×`** | 450 / 1,988 |
+| Granite `pi_s1` (WildGuard $\to$ guard4B, 491) | `3/428` `[0.1%, 2.0%]` | `3.14×` `[2.35, 7.55]` | **604** / **3,600** | 624 / 3,024 | `0.97×` / **`1.19×`** | 450 / 1,988 |
+| **Pinned GPU Pool (1,501 / 1,135 held-out):** | | | | | | |
+| Granite `lag_s0` (regex $\to$ guard4B, 1,501) | `42/1325` `[2.3%, 4.3%]` | **`1.62×`** | — | — | — | — |
+| Granite `lag_s0` (WildGuard $\to$ guard4B, 1,501) | **`22/1333` `[1.0%, 2.5%]`** | **`2.24×`** | — | — | — | — |
+| Granite `pi_s1` (regex $\to$ guard4B, 1,135) | `34/999` `[2.4%, 4.7%]` | **`1.67×`** | — | — | — | — |
+| Granite `pi_s1` (WildGuard $\to$ guard4B, 1,135) | **`19/1010` `[1.1%, 2.9%]`** | **`2.27×`** | — | — | — | — |
 
 **PKU Adversarial Harm Regression (Poisson Boundary, $m = 2\text{pp}$, WildGuard harm proxy $\to$ Qwen3Guard-4B `unsafe_strict` gold):**
 - `PKU lag_s0` ($\pi_D = 0.017$): **Chan-Exact = `704`** vs. `ExactLinear-BB v2` = `1,958` (**`0.36×`**).
