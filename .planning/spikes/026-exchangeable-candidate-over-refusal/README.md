@@ -73,14 +73,21 @@ Hypotheses (DESIGN.md section 3 with amendment 1):
   failed at 1 and 5 of 8.
 - **H3, certification: holds.** Every completed run certified (PI 3 of 3, Lagrangian 2 of 2).
 - **H4, reward: fails.** Paired differences PI - Lagrangian: -1.06 (s0), -0.46 (s1); mean -0.76
-  against the allowed -0.1. PI settles far below the threshold (safety rates 0.055-0.150 against
-  0.188; the Lagrangian 0.122-0.155), and the reward model prefers refusals (014's rmcheck), so
-  the slack costs reward.
+  against the allowed -0.1. **Where the gap comes from** (added 2026-12-01, from the saved
+  per-response rewards): not mainly from refusing less. PI does settle below the threshold
+  (0.055-0.150 against 0.188; the Lagrangian 0.122-0.155), but at 014's 1.43-point refusal
+  premium that explains about 0.01 (s0) and 0.10 (s1) of the gap. The rest is the reward of the
+  *answered* responses: Lagrangian 4.05 (s0) and 2.95 (s1), PI 2.82, 2.58, 3.12. Lagrangian s0 is
+  the outlier: it learned shorter answers (104 words against 126-148, fewer cut off at the 128-token
+  cap) and moved furthest from the reference (final KL 0.22 against 0.09-0.12). So H4 rests mostly
+  on one Lagrangian seed's quality gain; two pairs cannot tell that from a real effect of the rule
+  (for example PI's larger penalty, 6-21 against the Lagrangian's 5, crowding the quality signal
+  out of GRPO's group advantage).
 
 **Decision rule:** Go needs H1, H3 and H4, so no Go; Stop needs H1 or H3 to fail, so no Stop.
 `LagrangianReward` stays the default. PI is the more predictable rule (it never failed a
-checkpoint check, and its predicted test moved within 0.05) but over-conservative at the
-settings carried from the bandit (c0 = 38.5, T = 0.02, eta_i = 10).
+checkpoint check, and its predicted test moved within 0.05); its reward deficit is mostly answer
+quality, where one Lagrangian seed did much better than the rest, not its slack on refusal.
 
 **Side observations (not hypotheses):**
 
@@ -90,9 +97,8 @@ settings carried from the bandit (c0 = 38.5, T = 0.02, eta_i = 10).
 - PI's predicted rate on H ran 0.02-0.03 above or below its safety rate with no consistent sign
   (s0 below, s1 above, s2 equal), so the selection's winner's curse on H is small at 501 prompts.
 
-**Next step (not registered):** PI with a target set nearer the threshold, for example c0 scaled
-down, or steering on `cp_upper - threshold + margin` with a small positive margin, so that it
-spends the slack on reward; a bandit sweep first, as in 023c, then the GPU.
+**Next step:** spike 027 (bandit): PI aimed nearer the threshold, and whether the penalty's size
+crowds out the quality signal, on a bandit with a learnable quality dimension.
 
 The human audit of the guard (sheets A and B, `audit026.py --score`) is reported separately when
 the user has labelled them; it does not change this verdict, since both arms use the same guard.
