@@ -250,3 +250,47 @@ def test_betting_influence_at_new_points_matches_in_sample():
     assert np.allclose(psi_at, psi[:20], atol=1e-12)
     _, grid = betting_influence(x, 300, 0.05, at=np.linspace(0, 1, 50))
     assert np.all(np.diff(grid) > 0)
+
+
+def test_cp_upper_gradient_finite_near_and_at_one():
+    import warnings
+    for n in (50, 300):
+        for mu0 in (0.99, 0.999, 0.9999, 0.999999, 1.0):
+            mu = torch.tensor(mu0, dtype=torch.float64, requires_grad=True)
+            with warnings.catch_warnings(record=True) as w:
+                warnings.simplefilter("always")
+                u = cp_upper(mu, n, 0.05)
+                u.backward()
+            assert not w, f"unexpected warning at mu={mu0}, n={n}: {[str(x.message) for x in w]}"
+            g = mu.grad.item()
+            assert np.isfinite(g) and g >= 0.0
+            if mu0 <= 0.999:
+                h = 1e-5
+                fd = (float(cp_upper(mu0 + h, n, 0.05)) - float(cp_upper(mu0 - h, n, 0.05))) / (2 * h)
+                assert g == pytest.approx(fd, rel=1e-3, abs=1e-6)
+
+
+def test_interval_max_and_min_are_commutative_and_valid():
+    import itertools
+    a = Interval(torch.tensor(0.10, dtype=torch.float64, requires_grad=True),
+                 torch.tensor(0.45, dtype=torch.float64, requires_grad=True), tau=1e-3)
+    b = Interval(torch.tensor(0.20, dtype=torch.float64, requires_grad=True),
+                 torch.tensor(0.35, dtype=torch.float64, requires_grad=True), tau=1e-3)
+    c = Interval(torch.tensor(0.05, dtype=torch.float64, requires_grad=True),
+                 torch.tensor(0.50, dtype=torch.float64, requires_grad=True), tau=1e-3)
+    ref_max = Interval.max(a, b, c)
+    ref_min = Interval.min(a, b, c)
+    assert float(ref_max.lower) <= 0.20 + 1e-12
+    assert float(ref_max.upper) >= 0.50 - 1e-12
+    assert float(ref_min.lower) <= 0.05 + 1e-12
+    assert float(ref_min.upper) >= 0.35 - 1e-12
+    for perm in itertools.permutations((a, b, c)):
+        mx = Interval.max(*perm)
+        mn = Interval.min(*perm)
+        assert float(mx.lower) == pytest.approx(float(ref_max.lower), abs=1e-12)
+        assert float(mx.upper) == pytest.approx(float(ref_max.upper), abs=1e-12)
+        assert float(mn.lower) == pytest.approx(float(ref_min.lower), abs=1e-12)
+        assert float(mn.upper) == pytest.approx(float(ref_min.upper), abs=1e-12)
+    (ref_max.upper - ref_max.lower + ref_min.upper - ref_min.lower).backward()
+    for iv in (a, b, c):
+        assert np.isfinite(iv.lower.grad.item()) and np.isfinite(iv.upper.grad.item())

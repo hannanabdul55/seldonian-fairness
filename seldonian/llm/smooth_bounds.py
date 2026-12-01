@@ -62,13 +62,28 @@ def _cp_dupper_dmu_np(mu, n, delta, h=1e-6):
     ``dU/dk = -(dI/da - dI/db) / (dI/dx)``, with ``dI/dx`` in closed form and the parameter
     derivatives of the regularised incomplete beta by central differences (they are smooth).
     """
-    k = np.clip(mu, 0.0, 1.0 - 1e-12) * n
+    mu_arr = np.asarray(mu, dtype=float)
+    is_scalar = mu_arr.ndim == 0
+    k = np.clip(mu_arr, 0.0, 1.0 - 1e-12) * n
     a, b = k + 1.0, n - k
     u = betaincinv(a, b, 1.0 - delta)
-    dI_dx = np.exp((a - 1) * np.log(u) + (b - 1) * np.log1p(-u) - betaln(a, b))
-    dI_da = (betainc(a + h, b, u) - betainc(a - h, b, u)) / (2 * h)
-    dI_db = (betainc(a, b + h, u) - betainc(a, b - h, u)) / (2 * h)
-    return -(dI_da - dI_db) / dI_dx * n
+    out = np.zeros_like(u, dtype=float)
+    active = (u > 1e-15) & (u < 1.0 - 1e-15)
+    if np.any(active):
+        a_act = a[active] if not is_scalar else a
+        b_act = b[active] if not is_scalar else b
+        u_act = u[active] if not is_scalar else u
+        ha = np.minimum(h, 0.25 * a_act)
+        hb = np.minimum(h, 0.25 * b_act)
+        dI_dx = np.exp((a_act - 1.0) * np.log(u_act) + (b_act - 1.0) * np.log1p(-u_act)
+                       - betaln(a_act, b_act))
+        dI_da = (betainc(a_act + ha, b_act, u_act) - betainc(a_act - ha, b_act, u_act)) / (2.0 * ha)
+        dI_db = (betainc(a_act, b_act + hb, u_act) - betainc(a_act, b_act - hb, u_act)) / (2.0 * hb)
+        val = -(dI_da - dI_db) / dI_dx * n
+        if is_scalar:
+            return float(val)
+        out[active] = val
+    return float(out) if is_scalar else out
 
 
 class _CPUpper(torch.autograd.Function):
@@ -355,17 +370,18 @@ class Interval:
     @staticmethod
     def max(*items):
         tau = items[0].tau
-        # smooth max of the uppers is an upper endpoint of the max; the plain lower of any one
-        # item is a lower endpoint of the max (the largest lower is tighter but not smooth;
-        # a smooth min would undershoot, so a smooth max of the lowers is not used)
-        return Interval(items[0].lower, smooth_max([i.upper for i in items], tau), tau)
+        shift = tau * math.log(len(items))
+        # smooth_max([l_j]) - tau ln k <= max_j l_j <= max_j x_j (commutative & tight)
+        return Interval(smooth_max([i.lower for i in items], tau) - shift,
+                        smooth_max([i.upper for i in items], tau), tau)
 
     @staticmethod
     def min(*items):
         tau = items[0].tau
-        # min(x) = -max(-x): smooth max of the negated lowers gives a valid lower endpoint,
-        # and the plain upper of any one item is a valid upper endpoint
-        return Interval(-smooth_max([-i.lower for i in items], tau), items[0].upper, tau)
+        shift = tau * math.log(len(items))
+        # min(x) = -max(-x); +tau ln k keeps upper >= min_j u_j >= min_j x_j (commutative)
+        return Interval(-smooth_max([-i.lower for i in items], tau),
+                        -smooth_max([-i.upper for i in items], tau) + shift, tau)
 
 
 # ------------------------------------------------------------------ specs (spike 016)

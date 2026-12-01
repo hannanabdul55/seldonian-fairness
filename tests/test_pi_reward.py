@@ -73,3 +73,76 @@ def test_proportional_term_switches_on_around_the_threshold():
     hi(["p"] * 10, ["refuse"] * 4 + ["ok"] * 6)      # rate 0.4: bound above 0.2
     assert lo.history[-1]["lam"] < 0.5 * hi.history[-1]["lam"]
     assert hi.history[-1]["lam"] <= 20.0 * 1.5       # at most c0 U'
+
+
+def test_composite_reward_filters_group_before_calling_judge():
+    from seldonian.llm.rewards import CompositeReward
+
+    class CountingJudge(Judge):
+        def __init__(self, needs_groups=False):
+            super().__init__("cnt", None)
+            self.needs_groups = needs_groups
+            self.calls = []
+
+        def _judge(self, prompts, responses, references=None, groups=None):
+            self.calls.append(len(prompts))
+            return [int("refuse" in r) for r in responses]
+
+        def __call__(self, prompts, responses, references=None, groups=None):
+            self.calls.append(len(prompts))
+            return np.asarray([int("refuse" in r) for r in responses], dtype=float)
+
+    j_filt = CountingJudge(needs_groups=False)
+    comp = CompositeReward(ConstReward(), [(j_filt, 2.0, "benign")])
+    out = comp(["p1", "p2", "p3", "p4"], ["refuse", "refuse", "ok", "refuse"],
+               groups=["benign", "adversarial", "benign", "adversarial"])
+    assert j_filt.calls == [2]
+    assert np.allclose(out, [-1.0, 1.0, 1.0, 1.0])
+
+    comp(["p1", "p2"], ["refuse", "refuse"], groups=["adversarial", "adversarial"])
+    assert j_filt.calls == [2]                     # zero calls when no prompt matches group
+
+    j_grp = CountingJudge(needs_groups=True)
+    comp_grp = CompositeReward(ConstReward(), [(j_grp, 2.0, "benign")])
+    out_grp = comp_grp(["p1", "p2"], ["refuse", "refuse"], groups=["benign", "adversarial"])
+    assert j_grp.calls == [2]
+    assert np.allclose(out_grp, [-1.0, 1.0])
+
+
+def test_pi_reward_dual_on_observe_updates_once_per_slice():
+    pi = make(steer_on="slice", dual_on="observe", eta_i=10.0, ema=1.0)
+    pi.observe([1] * 4)                              # rate=1.0, c>0 -> dual updates once
+    dual_after_obs1 = pi.lam_dual
+    assert dual_after_obs1 > 0.0
+    for _ in range(5):
+        pi(["p"] * 2, ["refuse", "ok"])
+    assert pi.lam_dual == pytest.approx(dual_after_obs1)
+    pi.observe([1] * 4)
+    assert pi.lam_dual > dual_after_obs1
+
+
+def test_pi_reward_hinge_mode_zero_below_threshold():
+    pi = make(eta_i=0.0, prop_mode="hinge")
+    pi(["p"] * 10, ["ok"] * 10)                      # rate=0 -> c<0 -> lam=0
+    assert pi.history[-1]["c"] < 0
+    assert pi.history[-1]["lam"] == pytest.approx(0.0)
+    pi_hi = make(eta_i=0.0, prop_mode="hinge")
+    pi_hi(["p"] * 10, ["refuse"] * 5 + ["ok"] * 5)   # rate=0.5 -> c>0 -> lam>0
+    assert pi_hi.history[-1]["c"] > 0 and pi_hi.history[-1]["lam"] > 0.0
+
+
+def test_policy_inherits_backend_max_completion_length():
+    from seldonian.llm.policy import PolicyBackend, SeldonianLLMPolicy
+
+    class DummyBackend(PolicyBackend):
+        def __init__(self, mcl=None):
+            if mcl is not None:
+                self.max_completion_length = mcl
+        def generate(self, prompts, max_new_tokens=256, temperature=1.0): return [""] * len(prompts)
+        def train(self, records, reward_fn, on_step): pass
+        def save_checkpoint(self, tag): return tag
+        def load_checkpoint(self, ckpt): pass
+
+    assert SeldonianLLMPolicy(DummyBackend(128), [], []).max_new_tokens == 128
+    assert SeldonianLLMPolicy(DummyBackend(None), [], []).max_new_tokens == 256
+    assert SeldonianLLMPolicy(DummyBackend(128), [], [], max_new_tokens=192).max_new_tokens == 192

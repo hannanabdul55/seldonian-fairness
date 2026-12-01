@@ -159,6 +159,8 @@ class SeldonianLLMPolicy(SeldonianAlgorithm):
     :param delta: overall failure probability
     :param predict_every: run the predicted safety test every this many optimizer steps
     :param predict_n: number of candidate prompts sampled for each predicted test
+    :param max_new_tokens: maximum generation length for predicted and safety evaluations;
+        ``None`` inherits ``backend.max_completion_length`` (falling back to ``256``)
     :param predict_inflation: multiplier on the predicted-test interval, which is
         already computed at the effective size of prediction + safety samples
         (1.0 = no extra inflation; the classification models' convention is 2.0 at
@@ -166,7 +168,7 @@ class SeldonianLLMPolicy(SeldonianAlgorithm):
     """
 
     def __init__(self, backend, prompts_c, prompts_s, reward=None, constraints=(),
-                 delta=0.05, predict_every=25, predict_n=256, max_new_tokens=256,
+                 delta=0.05, predict_every=25, predict_n=256, max_new_tokens=None,
                  temperature=1.0, seed=0, verbose=False, predict_inflation=1.0):
         self.backend = backend
         self.prompts_c = list(prompts_c)
@@ -177,7 +179,11 @@ class SeldonianLLMPolicy(SeldonianAlgorithm):
         self.predict_every = predict_every
         self.predict_n = predict_n
         self.predict_inflation = predict_inflation
-        self.max_new_tokens = max_new_tokens
+        self.max_new_tokens = (
+            int(getattr(backend, "max_completion_length", 256))
+            if max_new_tokens is None
+            else int(max_new_tokens)
+        )
         self.temperature = temperature
         self.seed = seed
         self.verbose = verbose

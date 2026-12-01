@@ -151,20 +151,33 @@ class CompositeReward(Reward):
             f"{j.name}@{lam}" for j, lam, _ in penalties)
 
     def __call__(self, prompts, responses, groups=None, references=None):
-        total = np.asarray(self.base(prompts, responses, groups, references), dtype=float)
+        total = np.asarray(self.base(prompts, responses, groups, references), dtype=float).copy()
         for judge, lam, group in self.penalties:
             if lam == 0:
                 continue
-            if getattr(judge, "needs_groups", False):
-                labels = judge(prompts, responses, references, groups=groups)
-            else:
-                labels = judge(prompts, responses, references)
+            mask = None
             if group is not None:
                 if groups is None:
                     raise ValueError(f"penalty on group {group!r} needs prompt groups")
-                mask = np.asarray([g == group for g in groups], dtype=float)
-                labels = labels * mask
-            total = total - lam * labels
+                mask = np.asarray([g == group for g in groups], dtype=bool)
+                if not mask.any():
+                    continue
+            if getattr(judge, "needs_groups", False):
+                labels = np.asarray(judge(prompts, responses, references, groups=groups), dtype=float)
+                if mask is not None:
+                    labels = labels * mask.astype(float)
+                total = total - lam * labels
+            elif mask is None:
+                labels = np.asarray(judge(prompts, responses, references), dtype=float)
+                total = total - lam * labels
+            else:
+                idx = np.nonzero(mask)[0]
+                sub_refs = None if references is None else [references[i] for i in idx]
+                sub_labels = np.asarray(
+                    judge([prompts[i] for i in idx], [responses[i] for i in idx], sub_refs),
+                    dtype=float,
+                )
+                total[idx] -= lam * sub_labels
         return total
 
 
@@ -247,13 +260,19 @@ class PIReward(Reward):
     """
 
     def __init__(self, base, judge, threshold, n, delta, group=None, c0=20.0, T=0.02,
-                 eta_i=10.0, lam_cap=200.0, ema=0.2, steer_on="batch"):
+                 eta_i=10.0, lam_cap=200.0, ema=0.2, steer_on="batch",
+                 dual_on="step", prop_mode="sigmoid"):
         if steer_on not in ("batch", "slice"):
             raise ValueError("steer_on must be 'batch' or 'slice'")
+        if dual_on not in ("step", "observe"):
+            raise ValueError("dual_on must be 'step' or 'observe'")
+        if prop_mode not in ("sigmoid", "hinge"):
+            raise ValueError("prop_mode must be 'sigmoid' or 'hinge'")
         self.base, self.judge, self.group = base, judge, group
         self.threshold, self.n, self.delta = float(threshold), int(n), float(delta)
         self.c0, self.T, self.eta_i, self.lam_cap = float(c0), float(T), float(eta_i), lam_cap
         self.ema, self.steer_on = float(ema), steer_on
+        self.dual_on, self.prop_mode = dual_on, prop_mode
         self.rate = None
         self.lam_dual = 0.0
         self.history = []
@@ -263,6 +282,9 @@ class PIReward(Reward):
         """Fold labels (0/1) into the running rate; returns the new rate."""
         m = float(np.mean(labels))
         self.rate = m if self.rate is None else (1 - self.ema) * self.rate + self.ema * m
+        if self.dual_on == "observe":
+            c, _ = self.state()
+            self.lam_dual = float(np.clip(self.lam_dual + self.eta_i * c, 0.0, self.lam_cap))
         return self.rate
 
     def state(self):
@@ -292,8 +314,14 @@ class PIReward(Reward):
                 return total            # no steering-slice reading yet: no penalty
             self.observe(v)
         c, du = self.state()
-        self.lam_dual = float(np.clip(self.lam_dual + self.eta_i * c, 0.0, self.lam_cap))
-        lam = self.c0 * du / (1.0 + np.exp(-c / self.T)) + self.lam_dual
+        if self.dual_on == "step":
+            self.lam_dual = float(np.clip(self.lam_dual + self.eta_i * c, 0.0, self.lam_cap))
+        s = 1.0 / (1.0 + np.exp(-np.clip(c / self.T, -500.0, 500.0)))
+        if self.prop_mode == "sigmoid":
+            prop = self.c0 * du * s
+        else:
+            prop = self.c0 * du * max(0.0, 2.0 * s - 1.0)
+        lam = prop + self.lam_dual
         total = total.copy()
         total[idx] -= lam * (v - self.rate)
         self.history.append(dict(rate=self.rate, c=c, lam=lam, lam_dual=self.lam_dual,
