@@ -56,7 +56,7 @@ This work is published under the \mbox{CC~BY~4.0} license: https://creativecommo
 % Attempting to compile with XeLaTeX or LuaLaTeX will stop here with a clear
 % error instead of producing silently broken output.
 \RequirePackage{iftex}
-\RequirePDFTeX
+% \RequirePDFTeX  % allow XeTeX/Tectonic for preprint builds
 %
 % FONT ENCODING — T1 is the correct encoding for PDFLaTeX with Type 1 fonts.
 % It enables proper hyphenation of words with accented characters and correct
@@ -85,8 +85,10 @@ This work is published under the \mbox{CC~BY~4.0} license: https://creativecommo
 \flushbottom \twocolumn \sloppy
 % Enforce letter-paper PDF page size. Owned here so authors do not need
 % fragile pdfpagewidth/pdfpageheight lines in their preamble.
+\ifPDFTeX
 \pdfpagewidth=8.5in
 \pdfpageheight=11in
+\fi
 % We're never going to need a table of contents, so just flush it to
 % save space --- suggested by drstrip@sandia-2
 \def\addcontentsline#1#2#3{}

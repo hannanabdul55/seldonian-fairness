@@ -1,5 +1,6 @@
 \documentclass[letterpaper]{article} % DO NOT CHANGE THIS
-\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage{aaai2027}
+\nocopyright
 \usepackage[hyphens]{url}  % DO NOT CHANGE THIS
 \usepackage{graphicx} % DO NOT CHANGE THIS
 \urlstyle{rm} % DO NOT CHANGE THIS
@@ -9,9 +10,11 @@
 \frenchspacing  % DO NOT CHANGE THIS
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
+\ifPDFTeX
 \pdfinfo{
 /TemplateVersion (2027.1)
 }
+\fi
 \setcounter{secnumdepth}{2}
 
 \newcommand{\SWT}{stratified Wald-t limit}
@@ -19,8 +22,9 @@
 \newcommand{\NSF}{\textsc{nsf}}
 
 \title{Certifying a Language-Model Update Before Release:\\What Holds, What a Label Buys, and What Does Not Carry}
-\author{Anonymous Submission}
-\affiliations{}
+\author{Abdul Hannan Kanji}
+\affiliations{Independent Researcher\\
+\texttt{hannanabdul55@gmail.com} \quad \url{https://github.com/hannanabdul55/seldonian-fairness}}
 
 \begin{document}
 
@@ -83,7 +87,7 @@ the model after it. Our findings:
   and independent-sample bounds on a crossed agent benchmark.
 \end{enumerate}
 Section~\ref{sec:human} gives the one certificate in human labels we can compute, and its cost. Many of the results
-were checked against predictions written down before their runs (the record is in Appendix~\ref{app:record}; it cannot be verified under blind review): of 72, 53 held, 18 failed and one could not be tested;
+were checked against predictions written down before their runs (the record is in Appendix~\ref{app:record}): of 72, 53 held, 18 failed and one could not be tested;
 leaving out five that say only that an exact bound is exact and ten written after a dry run, 39 of 57 held
 (Appendix~\ref{app:record}).
 
