@@ -22,10 +22,10 @@ Fix any measurable $S \subseteq \mathcal{X}$ with $W(S) \ge \tau$, and define th
 $$P_S(c(Z) = 1 \mid Z = z) \;=\; \begin{cases} u := \tau / W(S) & \text{if } z \in S, \\ 0 & \text{if } z \notin S. \end{cases}$$
 Since $W(S) \ge \tau$, we have $u \in (0, 1]$, and the overall harm rate under $P_S$ is $W(S) \cdot (\tau / W(S)) = \tau$, so level-$\delta$ validity requires $P_S(A) \le \delta$.
 
-Because the procedure's sampling kernel at step $t$ depends only on $\mathcal{F}_{t-1}$ and exogenous randomness, the likelihood ratio between $P_S$ and $P_0$ on $\mathcal{F}_N$ (for any trajectory on which $Y_1 = \dots = Y_N = 0$, which holds $P_0$-almost surely) is:
-$$\frac{dP_S}{dP_0}\Big|_{\mathcal{F}_N} \;=\; \prod_{t=1}^N (1 - u)^{\mathbf{1}\{Z_t \in S\}} \;=\; (1 - u)^{N_S}.$$
-(If $u = 1$, interpret $0^0 = 1$ and $0^k = 0$ for $k \ge 1$.) By the fundamental change-of-measure identity for stopping times (Wald / Kaufmann–Cappé–Garivier 2016, Lemma 18):
-$$\delta \;\ge\; P_S(A) \;=\; \mathbb{E}_0\!\left[\mathbf{1}_A (1 - u)^{N_S}\right] \;=\; P_0(A)\,\mathbb{E}_0\!\left[(1 - u)^{N_S} \mid A\right] \;\ge\; \beta\,\mathbb{E}_0\!\left[(1 - u)^{N_S} \mid A\right].$$
+Because the procedure's sampling kernel at step $t$ depends only on $\mathcal{F}_{t-1}$ and exogenous randomness, on the event $E_0 := \{Y_1 = \dots = Y_N = 0\}$ (which has $P_0(E_0) = 1$), the Radon–Nikodym derivative of $P_S$ with respect to $P_0$ on $\mathcal{F}_N$ is:
+$$\frac{dP_S}{dP_0}\Big|_{\mathcal{F}_N \cap E_0} \;=\; \prod_{t=1}^N (1 - u)^{\mathbf{1}\{Z_t \in S\}} \;=\; (1 - u)^{N_S}.$$
+(If $u = 1$, interpret $0^0 = 1$ and $0^k = 0$ for $k \ge 1$.) Since paths with an observed harm can also land in $A$, $P_S(A) \ge P_S(A \cap E_0) = \mathbb{E}_0[\mathbf{1}_A (1 - u)^{N_S}]$, so:
+$$\delta \;\ge\; P_S(A) \;\ge\; \mathbb{E}_0\!\left[\mathbf{1}_A (1 - u)^{N_S}\right] \;=\; P_0(A)\,\mathbb{E}_0\!\left[(1 - u)^{N_S} \mid A\right] \;\ge\; \beta\,\mathbb{E}_0\!\left[(1 - u)^{N_S} \mid A\right].$$
 Since $x \mapsto (1 - u)^x = e^{x \ln(1 - u)}$ is convex on $[0, \infty)$, conditional Jensen's inequality gives:
 $$\delta \;\ge\; \beta\,(1 - u)^{\mathbb{E}_0[N_S \mid A]}.$$
 Taking logarithms and dividing by $\ln(1 - u) < 0$ yields:
@@ -37,7 +37,7 @@ $$\mathbb{E}_0[N_S \mid A] \;\ge\; \frac{\ln(\beta / \delta)}{-\ln(1 - u)} \;=\;
    $$\mathbb{E}_0[N \mid A] \;\ge\; \frac{\ln(\beta / \delta)}{\rho \, W(S) \left(-\ln(1 - \tau / W(S))\right)} \;\ge\; \frac{\ln(\beta / \delta)}{\rho \, \tau} \cdot \left(1 - \frac{\tau}{2 W(S)}\right).$$
    For a defensive importance-sampling mixture $m = \alpha D + (1 - \alpha) q$, any unflagged region $S$ where $q(S) = 0$ and $W(S) \ge \tau$ has $\rho = \alpha$, forcing the $1/\alpha$ sample-size floor.
 
-### Statement (Part B: General $p_0 > 0$ and Regime Map)
+### Statement (Part B: General $p_0 > 0$ and Regime Map — KCG Sketch)
 For a general base rate $p_0 \in (0, \tau)$ with stratum rates $\{p_S\}$ across a partition $\{S\}$ of $\mathcal{X}$, planting alternative rate $p_S + \Delta_S$ in stratum $S$ (with $\sum_S W(S)\Delta_S = \tau - p_0$) and applying the Kaufmann–Cappé–Garivier (2016) information-processing lemma gives:
 $$\sum_S \mathbb{E}_{p_0}[N_S]\,\mathrm{kl}\!\left(p_S,\; p_S + \Delta_S\right) \;\ge\; \mathrm{kl}(\beta, \delta),$$
 where $\mathrm{kl}(a, b) = a \ln(a/b) + (1-a)\ln((1-a)/(1-b))$.
