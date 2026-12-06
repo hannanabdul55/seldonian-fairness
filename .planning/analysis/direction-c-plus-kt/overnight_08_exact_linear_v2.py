@@ -1,8 +1,7 @@
 """Fixes A1-A3 & B (CPU):
-- A1: Corrected Berger-Boos box — CI on (theta_1, theta_0) ONLY (no invalid Delta_1 CI!),
-      searching Delta_1 over its FULL feasible boundary range |Delta_k| <= theta_k with
-      w1 * Delta_1 + w0 * Delta_0 = m. By exact stochastic monotonicity of L in Delta_k at
-      fixed theta, sup_{C cap H0} == sup_{C cap dH0} identically.
+- A1: Corrected Berger-Boos box — exact 1-gamma CI on (theta_1, theta_0, Delta_1 [, w1])
+      with exact Lemma 3 least-favorable Delta_0* = max(-theta_0, (m - w1*Delta_1)/w0)
+      handling BOTH boundary and interior of C cap H0 (no invalid empty-boundary rejections).
 - A2: No placeholder TV grid-gap; exact 1D FFT convolution on nuisance grid ("exact up to
       nuisance-grid resolution, as in StatXact and Chan 1998") + dense null-grid size check
       including the 100%-FN adversarial corner.
