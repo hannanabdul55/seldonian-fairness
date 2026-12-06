@@ -6,6 +6,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
+\usepackage{graphicx}
 \usepackage{microtype}
 \usepackage{natbib}
 \usepackage{hyperref}
@@ -159,7 +160,14 @@ When $\Delta_S \ll p_S(1-p_S)$ (\emph{variance-limited regime}), $\kl(p_S, p_S+\
 We audited Theorem~\ref{thm:rare-rate} and \eqref{eq:kcg} across $176$ valid cells spanning five rare-rate suites: a perfect-twin synthetic benchmark (E5 toy), Qwen3-1.7B with WildGuard labels (E6), Granite-3.3-2B with Qwen3Guard-4B labels (Stage A), exact stratified Poisson grids (\texttt{exact\_strat}), and per-family splits (\texttt{per\_family}).
 We observed \textbf{0 violations} of Theorem~\ref{thm:rare-rate}/KCG across all $176$ cells.
 In the E5 perfect-twin toy ($n=300$, $\E[\text{pos}]=6.2$), defensive-mixture betting stayed strictly consistent with the $1/\alpha$ floor (never below it: $2.05\times$ at $\alpha=0.5$; $5.14\times$ at $\alpha=0.2$), and scanning $n$ at $\alpha=0.5$ reproduced the KCG crossover from the Poisson regime ($2.04\times$ at $n=300$) into the variance-limited regime ($1.29\times$ at $n=1{,}000$, $0.91\times$ at $n=3{,}000$, and $0.53\times$ at $n=10{,}000$).
-A separate Monte Carlo check with unit weights ($w \equiv 1$, $n=300, p=0.0181, \delta=0.05$, $200$ replicates) isolated declared-range looseness in ONS betting \citep{waudbysmith2024estimating}: widening the declared range $[0, 1/\alpha]$ inflated median upper-bound width over Clopper--Pearson from $1.50\times$ ($\alpha=1$) to $1.78\times$ ($\alpha=0.5$) and $3.53\times$ ($\alpha=0.2$) even with zero importance-sampling variance.
+A separate Monte Carlo check with unit weights ($w \equiv 1$, $n=300, p=0.0181, \delta=0.05$, $200$ replicates) isolated declared-range looseness in ONS betting \citep{waudbysmith2024estimating}: widening the declared range $[0, 1/\alpha]$ inflated median upper-bound width over Clopper--Pearson from $1.50\times$ ($\alpha=1$) to $1.78\times$ ($\alpha=0.5$) and $3.53\times$ ($\alpha=0.2$) even with zero importance-sampling variance (Figure~\ref{fig:thm1}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_theorem1_crossover.pdf}
+\caption{\textbf{Empirical verification of Theorem~\ref{thm:rare-rate} and Remark~\ref{rem:kcg}.} (a) In the E5 perfect-twin benchmark, defensive-mixture betting respects the $1/\alpha$ floor in the Poisson regime ($\E[\text{pos}] \lesssim 10$) and crosses below Clopper--Pearson only once $n$ enters the variance-limited regime. (b) With unit weights ($w \equiv 1$), declaring range $[0, 1/\alpha]$ to ONS betting alone inflates median bound width from $1.50\times$ to $3.53\times$, isolating bound looseness from design penalty.}
+\label{fig:thm1}
+\end{figure}
 
 % ============================================================================
 \section{Regressions Are Variance-Limited: Pairing, Ceilings, and Exact Proxy Tests}
@@ -229,7 +237,14 @@ Table~\ref{tab:ceilings} evaluates Proposition~\ref{prop:ceilings} on pure $D_s$
 Two practical lessons stand out:
 (i) \textbf{Signed 3-stratum stratification strictly dominates binary stratification} (e.g., WildGuard on \texttt{lag\_s0} guard gold jumps from $2.19\times$ binary to $3.98\times$ signed on the $300$ pairs, and $2.17\times$ to $3.86\times$ on all $1{,}000$);
 (ii) \textbf{Human-gold proxy ceilings are $1.2\text{--}1.9\times$ lower than like-for-like guard-gold ceilings} on the same $300$ pairs (WildGuard signed drops from $3.98\times$ to $2.08\times$, a $1.91\times$ drop; binary drops $1.37\times$; regex signed drops from $1.57\times$ to $1.23\times$, a $1.28\times$ drop), because automated judges agree more closely with other neural judges than with human annotators.
-Note that because $S_0$ discordance counts on $n=300$ are small, empirical human-gold ceilings carry nontrivial sampling uncertainty and should be treated as directional pre-flight estimates.
+Note that because $S_0$ discordance counts on $n=300$ are small, empirical human-gold ceilings carry nontrivial sampling uncertainty and should be treated as directional pre-flight estimates (Figure~\ref{fig:ceilings}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_ceilings_and_gains.pdf}
+\caption{\textbf{Pre-flight proxy ceilings and exact gate label efficiency.} (a) Like-for-like Proposition~\ref{prop:ceilings} ceilings on the exact same $300$ held-out $D_s$ pairs: signed 3-stratum stratification dominates binary and CV ceilings, while human-gold ceilings drop $1.2\text{--}1.9\times$ relative to guard gold. (b) Label savings over fair unpaired Farrington--Manning at $\Delta=0$ ($80\%$ power, \texttt{lag\_s0}, pure $D_s$): prompt-level pairing + \texttt{Chan-Exact} captures $2.44\text{--}2.60\times$ for free, and finite-pool \texttt{ExactSigned3} reaches $3.09\text{--}4.76\times$ ($1.26\text{--}1.83\times$ over \texttt{Chan-Exact}).}
+\label{fig:ceilings}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -327,7 +342,14 @@ ASI (normal CI, $\pi_0{=}0.2$) & $\mathbf{0.086\text{--}0.105}$ ($\sim\!170$), $
 \end{table}
 
 Table~\ref{tab:validity} echoes \citet{bowyer2025clt}'s warning against CLT-based inference in small-sample LLM evaluations and reconciles our finding with earlier workshop experiments where larger sample sizes or denser outcomes yielded nominal coverage ($0/168$ violations): we hypothesize that at release-gate sizes ($n = 100\text{--}400$) with sparse paired discordance ($\pi_D \approx 0.05\text{--}0.15$), discrete skewness in the difference estimator and variance underestimation in the undersampled $S_0$ stratum cause studentized normal and bootstrap-$t$ intervals to over-reject.
-When a proxy fails completely in $S_0$, ASI's inverse-probability-weighted normal CI reaches Type-I error $0.326$ ($6.5\times$ nominal), whereas \texttt{Chan-Exact} and \texttt{ExactLinear-BB v2} remain strictly below $\delta$.
+When a proxy fails completely in $S_0$, ASI's inverse-probability-weighted normal CI reaches Type-I error $0.326$ ($6.5\times$ nominal), whereas \texttt{Chan-Exact} and \texttt{ExactLinear-BB v2} remain strictly below $\delta$ (Figure~\ref{fig:validity}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_validity_audit.pdf}
+\caption{\textbf{Finite-sample Type-I error audit at nominal $\delta = 0.05$ ($H_0: \Delta = m = 5\text{pp}$).} (a) Under realistic proxies at gate sample sizes ($n=100\text{--}400$), both paired PPI++ bootstrap-$t$ (verified at $B=2{,}000$) and ASI exceed $\delta=0.05$, while \texttt{Pair + Chan-Exact} and \texttt{ExactLinear-BB v2} remain strictly valid. (b) Under an adversarial $100\%$-FN proxy hiding all regressions in $S_0$, ASI reaches $0.326$ ($6.5\times$ nominal) whereas exact tests stay below $\delta$.}
+\label{fig:validity}
+\end{figure}
 
 % ============================================================================
 \section{Pre-Registered Human-Gold Case Study}
