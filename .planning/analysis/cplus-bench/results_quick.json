@@ -1,0 +1,62 @@
+[
+ {
+  "world": "human/wildguard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 1350,
+  "size_at_m": 0.04885543646580944
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 1150,
+  "size_at_m": 0.02
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 2924,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 662,
+  "size_at_m": 0.04824814211774026
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 600,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 1224,
+  "size_at_m": 0.0
+ }
+]

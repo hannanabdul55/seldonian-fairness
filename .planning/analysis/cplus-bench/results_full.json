@@ -1,0 +1,452 @@
+[
+ {
+  "world": "human/wildguard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 1350,
+  "size_at_m": 0.04885543646580944
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 1150,
+  "size_at_m": 0.02
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 2924,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 662,
+  "size_at_m": 0.04824814211774026
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 600,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 1224,
+  "size_at_m": 0.0
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.02,
+  "method": "chan_exact (anchor)",
+  "labels_80": 4000,
+  "size_at_m": 0.0487091085428058
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.02,
+  "method": "exact_signed3",
+  "labels_80": 2850,
+  "size_at_m": 0.016666666666666666
+ },
+ {
+  "world": "human/wildguard",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1266,
+  "m": 0.02,
+  "method": "pod_tier1",
+  "labels_80": 8000,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 1350,
+  "size_at_m": 0.048855557586861616
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 1324,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.1399,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 3624,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 662,
+  "size_at_m": 0.04824779128786176
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 636,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1266,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 1500,
+  "size_at_m": 0.0
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1266,
+  "m": 0.02,
+  "method": "chan_exact (anchor)",
+  "labels_80": 4000,
+  "size_at_m": 0.048709136497298786
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1266,
+  "m": 0.02,
+  "method": "exact_signed3",
+  "labels_80": 3186,
+  "size_at_m": 0.016666666666666666
+ },
+ {
+  "world": "human/qwen3guard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1266,
+  "m": 0.02,
+  "method": "pod_tier1",
+  "labels_80": null,
+  "size_at_m": null
+ },
+ {
+  "world": "human/regex",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.14,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 1350,
+  "size_at_m": 0.04885505182091349
+ },
+ {
+  "world": "human/regex",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.14,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 1600,
+  "size_at_m": 0.023333333333333334
+ },
+ {
+  "world": "human/regex",
+  "truth": "observed",
+  "Delta": 0.0133,
+  "pi_D": 0.14,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 4500,
+  "size_at_m": 0.013333333333333334
+ },
+ {
+  "world": "human/regex",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1267,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 662,
+  "size_at_m": 0.048249253288820876
+ },
+ {
+  "world": "human/regex",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1267,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 900,
+  "size_at_m": 0.03
+ },
+ {
+  "world": "human/regex",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1267,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 2000,
+  "size_at_m": 0.0
+ },
+ {
+  "world": "human/regex",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1267,
+  "m": 0.02,
+  "method": "chan_exact (anchor)",
+  "labels_80": 4000,
+  "size_at_m": 0.04870902236590896
+ },
+ {
+  "world": "human/regex",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1267,
+  "m": 0.02,
+  "method": "exact_signed3",
+  "labels_80": 4250,
+  "size_at_m": 0.03666666666666667
+ },
+ {
+  "world": "human/regex",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.1267,
+  "m": 0.02,
+  "method": "pod_tier1",
+  "labels_80": null,
+  "size_at_m": null
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "observed",
+  "Delta": -0.026,
+  "pi_D": 0.11,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 256,
+  "size_at_m": 0.04825991763806474
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "observed",
+  "Delta": -0.026,
+  "pi_D": 0.11,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 250,
+  "size_at_m": 0.0033333333333333335
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "observed",
+  "Delta": -0.026,
+  "pi_D": 0.11,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 462,
+  "size_at_m": 0.0
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.136,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 712,
+  "size_at_m": 0.0483434651271975
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.136,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 612,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.136,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 1550,
+  "size_at_m": 0.006666666666666667
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.136,
+  "m": 0.02,
+  "method": "chan_exact (anchor)",
+  "labels_80": 4374,
+  "size_at_m": 0.04881636762736595
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.136,
+  "m": 0.02,
+  "method": "exact_signed3",
+  "labels_80": 2924,
+  "size_at_m": 0.013333333333333334
+ },
+ {
+  "world": "guardgold/wildguard",
+  "truth": "zero",
+  "Delta": -0.0,
+  "pi_D": 0.136,
+  "m": 0.02,
+  "method": "pod_tier1",
+  "labels_80": null,
+  "size_at_m": null
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "observed",
+  "Delta": -0.026,
+  "pi_D": 0.11,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 256,
+  "size_at_m": 0.04825846359939133
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "observed",
+  "Delta": -0.026,
+  "pi_D": 0.11,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 318,
+  "size_at_m": 0.0033333333333333335
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "observed",
+  "Delta": -0.026,
+  "pi_D": 0.11,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 574,
+  "size_at_m": 0.0
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1359,
+  "m": 0.05,
+  "method": "chan_exact (anchor)",
+  "labels_80": 712,
+  "size_at_m": 0.048343832219798
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1359,
+  "m": 0.05,
+  "method": "exact_signed3",
+  "labels_80": 762,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1359,
+  "m": 0.05,
+  "method": "pod_tier1",
+  "labels_80": 1800,
+  "size_at_m": 0.01
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1359,
+  "m": 0.02,
+  "method": "chan_exact (anchor)",
+  "labels_80": 4374,
+  "size_at_m": 0.04881689798386103
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1359,
+  "m": 0.02,
+  "method": "exact_signed3",
+  "labels_80": 3874,
+  "size_at_m": 0.03333333333333333
+ },
+ {
+  "world": "guardgold/regex",
+  "truth": "zero",
+  "Delta": 0.0,
+  "pi_D": 0.1359,
+  "m": 0.02,
+  "method": "pod_tier1",
+  "labels_80": null,
+  "size_at_m": null
+ }
+]
