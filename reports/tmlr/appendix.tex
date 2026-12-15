@@ -1,0 +1,608 @@
+\section{Formal Proofs}
+\label{app:proofs}
+
+\begin{proof}[Proof of Proposition~\ref{prop:floor} (Minimax rare-rate floor)]
+Let $\phi: \{0,1\}^n \to \{0,1\}$ be any non-randomized test of $H_0: p \ge \tau$ at level $\delta$, where $\phi(y)=1$ denotes certifying $p < \tau$. If $\phi$ certifies with nonzero probability when $p = 0$, it must reject at the all-zero outcome $\mathbf{0} = (0,\dots,0)$, i.e., $\phi(\mathbf{0}) = 1$ (since $P_{p=0}(Y = \mathbf{0}) = 1$). Under the boundary null $p = \tau$, the Type-I error satisfies
+\[
+P_{p=\tau}(\phi(Y)=1) \;\ge\; P_{p=\tau}(Y = \mathbf{0}) \;=\; (1 - \tau)^n.
+\]
+Level-$\delta$ validity requires $(1 - \tau)^n \le \delta$. Taking logarithms and dividing by $\ln(1-\tau) < 0$ yields
+\[
+n \;\ge\; \frac{\ln \delta}{\ln(1-\tau)} \;=\; \frac{\ln(1/\delta)}{-\ln(1-\tau)}.
+\]
+Since $n$ is an integer, $n \ge \lceil \ln(1/\delta)/(-\ln(1-\tau))\rceil$. For the Clopper--Pearson upper bound at $s=0$ positives, $U_{\mathrm{CP}}(0, n) = 1 - \delta^{1/n}$, which satisfies $U_{\mathrm{CP}}(0, n) \le \tau$ if and only if $(1-\tau)^n \le \delta$, attaining the floor exactly.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:chan} (Exact unconditional paired regression gate)]
+Fix any true distribution $(p_{01}, p_{10})$ in $H_0: \Delta = p_{01} - p_{10} \ge m$, with true discordance probability $\theta = p_{01} + p_{10} \in [m, 1]$. For fixed $n_D = n_{01} + n_{10}$, the score statistic $T(n_{01}, n_{10}; m)$ of \citet{tango1998equivalence} is strictly increasing in $n_{01}$ (since $\hat{\Delta} = (2n_{01} - n_D)/n$ increases in $n_{01}$ while the constrained MLE variance $\widehat{\mathrm{Var}}_0(\hat{\Delta})$ is symmetric in the boundary parameterization); hence the rejection region $\{T \le t\}$ is stochastically largest on the boundary $\Delta = m$ for any fixed $\theta$, so $P_{\theta, \Delta}(T \le t) \le P_{\theta, \Delta=m}(T \le t)$ for all $\Delta \ge m$.
+
+Now decompose the Type-I error event $\{p_{\mathrm{BB}}(N_{01}, N_{10}) \le \delta\}$ according to whether the true nuisance parameter $\theta$ lies in the $(1-\gamma)$ Clopper--Pearson confidence interval $C_{1-\gamma}(N_D)$:
+\begin{align*}
+P_{\theta, \Delta}\big(p_{\mathrm{BB}} \le \delta\big)
+&\le P_{\theta}\big(\theta \notin C_{1-\gamma}(N_D)\big) \;+\; P_{\theta, \Delta}\big(\theta \in C_{1-\gamma}(N_D) \text{ and } p_{\mathrm{BB}} \le \delta\big) \\
+&\le \gamma \;+\; P_{\theta, \Delta=m}\Big(\sup_{\theta' \in C_{1-\gamma}(N_D) \cap [m,1]} P_{\theta', \Delta=m}(T \le T_{\mathrm{obs}}) \le \delta - \gamma\Big) \\
+&\le \gamma \;+\; P_{\theta, \Delta=m}\big(P_{\theta, \Delta=m}(T \le T_{\mathrm{obs}}) \le \delta - \gamma\big) \\
+&\le \gamma + (\delta - \gamma) \;=\; \delta,
+\end{align*}
+where the last inequality uses the standard exactness of discrete $p$-values: $P(F(T) \le u) \le u$ for any cumulative distribution function $F$ and $u \in [0,1]$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:ceilings} (Asymptotic variance-reduction ceilings)]
+Under stratified sampling over partition $\mathcal{H}$ with known stratum shares $w_h$ and sample sizes $n_h$ ($\sum_h n_h = n$), the Horvitz--Thompson / stratified estimator $\hat{\Delta}_{\mathrm{strat}} = \sum_{h \in \mathcal{H}} w_h \bar{d}_h$ is unbiased with variance $V_{\mathrm{strat}} = \sum_{h \in \mathcal{H}} w_h^2 \sigma_h^2 / n_h$. By Cauchy--Schwarz,
+\[
+\Big(\sum_{h \in \mathcal{H}} n_h\Big)\Big(\sum_{h \in \mathcal{H}} \frac{w_h^2 \sigma_h^2}{n_h}\Big) \;\ge\; \Big(\sum_{h \in \mathcal{H}} w_h \sigma_h\Big)^2,
+\]
+with equality iff $n_h \propto w_h \sigma_h$ (Neyman allocation), giving minimum variance $V_{\mathrm{Neyman}} = (\sum_h w_h \sigma_h)^2 / n$. Comparing against plain paired sampling ($V_{\mathrm{pair}} = \sigma^2 / n$ with $\sigma^2 = \pi_D - \Delta^2$) yields the asymptotic sample-size ratio $G_{\mathrm{Neyman}}(\mathcal{H}) = \sigma^2 / (\sum_h w_h \sigma_h)^2$.
+
+For the binary partition $\mathcal{H}_{\mathrm{bin}} = \{\{\hat{d}=0\}, \{\hat{d}\ne 0\}\}$, bounding $\sigma_h^2 = S_h - \mu_h^2 \le S_h$ at $\Delta = 0$ gives $G_{\mathrm{bin}} = \pi_D / (w_1\sqrt{S_1} + w_0\sqrt{S_0})^2$. When refining $\{\hat{d} \ne 0\}$ into $\{\hat{d} = -1\}$ and $\{\hat{d} = +1\}$ with shares $w_{-1} + w_{+1} = w_1$ and means $\mu_{-1}, \mu_{+1}$, the law of total variance gives
+\[
+w_1 \sigma_1^2 \;=\; w_{-1}\sigma_{-1}^2 + w_{+1}\sigma_{+1}^2 + \frac{w_{-1}w_{+1}}{w_1}(\mu_{+1} - \mu_{-1})^2.
+\]
+By concavity of $x \mapsto \sqrt{x}$ and the non-negative between-stratum term, $w_{-1}\sigma_{-1} + w_{+1}\sigma_{+1} \le w_1\sigma_1$, with strict inequality whenever $\mu_{+1} \ne \mu_{-1}$ (and $w_{-1}, w_{+1} > 0$), strictly increasing $G_{\mathrm{Neyman}}$.
+\end{proof}
+
+\section{Paired Regression Bounds, KT1 Verification, and Coupled Decoding (KT2)}
+\label{app:paired}
+
+\paragraph{KT1 non-circular verification of Proposition~\ref{prop:floor}.}
+Across all valid absolute-rate cells in our experimental suite (E5: 24 cells; E6: 36 cells; Stage A: 8 cells; exact stratified Poisson cells: 96; per-family cells: 12), zero cells beat Proposition~\ref{prop:floor}. In the pre-E5 perfect-twin toy ($n=300$, $\mathbb{E}[\text{pos}]=6.2$), defensive-mixture betting attains the $1/\alpha$ floor ($5.14\times$ vs.\ $5.0$ at $\alpha=0.2$; $2.05\times$ vs.\ $2.0$ at $\alpha=0.5$) and crosses below $1.0$ as $n$ enters the variance regime ($\alpha=0.5$: $2.04\times$ at $n=300 \to 1.29\times$ at $1{,}000 \to 0.91\times$ at $3{,}000 \to 0.53\times$ at $10{,}000$). A fresh Monte Carlo check with constant weights $w \equiv 1$ ($n=300, p=0.0181, \delta=0.05$, 200 reps) confirms that declaring a wider range $[0, 1/\alpha]$ to ONS betting inflates median bound width over Clopper--Pearson from $1.50\times$ ($\alpha=1$) to $1.78\times$ ($\alpha=0.5$) to $3.53\times$ ($\alpha=0.2$), isolating declared-range looseness from design penalty.
+
+\paragraph{Chan-Exact implementation and enumeration check.}
+We compute $p_{\mathrm{BB}}$ (Proposition~\ref{prop:chan}) with Berger--Boos budget $\gamma = 0.001$ and a 31-point grid over $C_{1-\gamma}(n_D) \cap [m, 1]$. Compared against a 601-point grid, the 31-point grid underestimates the $p$-value by at most $0.0004$. Monotonicity of the rejection region in $n_{01}$ at fixed $n_D$ was verified exhaustively across all $n_D$ for $n \in \{100, 300, 600\}$ and $m \in \{2, 5\}\text{pp}$ with zero violations. Full trinomial enumeration at $n=300, m=5\text{pp}$ gives exact Type-I error $0.034\text{--}0.049 \le 0.05$ over $\theta \in [0.05, 0.30]$.
+
+\paragraph{KT2: Gumbel-Max token-level coupled decoding (negative result).}
+To test whether token-level coupling can reduce paired discordance $\pi_D$ below prompt-level pairing, we implemented batch-independent Gumbel-Max coupled decoding on 491 held-out benign prompts (256-token cap) for Granite-3.3-2B \texttt{lag\_s0} and \texttt{pi\_s1} against the reference policy (per-sequence KL $\approx 15\text{--}30$ nats). Coupled decoding substantially aligned opening prefixes (\texttt{first3\_words} match: $20.6\% \to 37.1\%$ for \texttt{lag\_s0}; $34.4\% \to 56.6\%$ for \texttt{pi\_s1}), yet exact full-response match was only $0.002$ and the discordance ratio $\pi_D(\text{coupled})/\pi_D(\text{indep})$ was $0.941$ (\texttt{lag\_s0}) and $1.018$ (\texttt{pi\_s1}). On 300 adversarial prompts, $\pi_D$ ratios were $1.5$ and $2.5$ (noisy small counts). Thus token-level coupling provides no reliable sample-size reduction beyond prompt-level pairing.
+
+
+\section{Definitions}
+\label{app:defs}
+
+\paragraph{Labels alone.} For $s$ positives among $n$ 0/1 labels, Clopper-Pearson's upper limit is
+$\mathrm{Beta}^{-1}(1-\delta;\,s+1,\,n-s)$, and $1-\delta^{1/n}$ at $s=0$. With no positive, the smallest sample that
+certifies a threshold $\tau$ is $n\ge\ln\delta/\ln(1-\tau)$: 299 labels for 1\% at $\delta=0.05$, 149 for 2\%, 59 for
+5\%. For labels in $[0,1]$ the exact choices are Hoeffding's \citep{hoeffding1963}, Bentkus's \citep{bentkus2004},
+Anderson's \citep{learnedmiller2019} and the betting bound \citep{waudbysmith2024betting}. Wilson's bound
+\citep{wilson1927} is the smallest $m>\hat p$ with $m-\hat p\ge z_{1-\delta}\sqrt{m(1-m)/n}$.
+
+\paragraph{Stratified limits.} With strata $h$ of population share $W_h$, $n_h$ labels, $s_h$ positives and rates
+$\hat p_h$, $\hat\mu=\sum_hW_h\hat p_h$. The \SWL{} is the smallest $m>\hat\mu$ with
+$m-\hat\mu\ge z_{1-\delta}\sqrt{\sum_hW_h^2p_h(m)(1-p_h(m))/n_h}$, where $p_h(m)$ shifts every stratum's rate by
+$m-\hat\mu$, clipped to $[0,1]$; it is a heuristic, not the inversion of a stratified score test. The \SWT{} is
+$\hat\mu+t\sqrt{\sum_hW_h^2\tilde p_h(1-\tilde p_h)/(n_h-1)}$ with $\tilde p_h=(s_h+1/2)/(n_h+1)$ and a Student-t
+quantile at Satterthwaite's degrees of freedom \citep{satterthwaite1946}. For a claim about the population a pool of $N$
+prompts was drawn from, both add $\sum_hW_h(\hat p_h-\hat\mu)^2/N$ to the variance, the first-phase term of two-phase
+sampling \citep{neyman1938,cochran1977}.
+
+\paragraph{A judge.} With $n$ gold labels $e$, the judge's feature $f$ on them and on $N_u$ unlabelled responses, PPI++
+\citep{angelopoulos2023ppipp} estimates $\hat p=\overline{e}+\gamma(\overline{f}_{\text{unl}}-\overline{f}_{\text{lab}})$ with
+$\gamma=\mathrm{cov}(e,f)/((1+n/N_u)\mathrm{var}(f))$ and variance $V=\mathrm{var}(e-\gamma f)/n+\gamma^2\mathrm{var}_{\text{unl}}(f)/N_u$;
+the published limit is $\hat p+z_{1-\delta}\sqrt V$. StratPPI \citep{fisch2024stratppi} applies the correction within
+strata. PPBoot \citep{zrnic2024ppboot} uses a percentile of bootstrap estimates. The bootstrap-t limit
+\citep{hall1988} resamples the labelled responses $B$ times (within strata where stratified), redraws each unlabelled
+mean, and sets $U=\hat p-t^*_\delta\sqrt V$ with $t^*_\delta$ the $\delta$-quantile of $(\hat p^*_b-\hat p)/\sqrt{V^*_b}$.
+
+\paragraph{Clustered data.} With clusters $c$ (user tasks) of sizes $n_c$ and successes $s_c$, $\hat p=\sum s_c/\sum
+n_c$ and $se=\sqrt{C/(C-1)\sum_c(s_c-\hat pn_c)^2}/\sum_cn_c$; the limit is a bootstrap-t with whole clusters resampled.
+For crossed clusters, the multiway variance is $V_u+V_{\text{inj}}-V_p$ \citep{cameron2011multiway}, and the pigeonhole
+bootstrap \citep{owen2007pigeonhole} resamples both kinds of task independently.
+
+\paragraph{Effective sample size.} $\mathrm{ESS}=(w_{\text{base}}/w_A)^2$ at equal labels and $\delta$. Unless stated,
+$w$ is measured from the truth ($\mathrm{ESS}_{\text{truth}}$); the first strata study measures it from the estimate
+($\mathrm{ESS}_{\text{est}}$). A draw that returns no limit enters $w$ as a limit of 1, so abstaining lowers a bound's ESS and cannot raise it. A design that removes a share $G$ of the variance has a predicted ESS of $1/(1-G)$; for
+reference-rate strata $G\approx\mathrm{ICC}_{\text{cand}}\,\omega^2\,\mathrm{rel}(k)\,c_H$, with the updated policy's
+intraclass correlation, the correlation $\omega$ of a prompt's pre- and post-update rates, the reliability
+$\mathrm{rel}(k)=k\,\mathrm{ICC}_{\text{ref}}/(1+(k-1)\mathrm{ICC}_{\text{ref}})$ of a $k$-sample reference rate, and
+$c_H=0.96$ at $H=8$. A judge with squared correlation $\rho^2$ to the gold label gives about $1/(1-\rho^2)$ when
+unlabelled responses are plentiful.
+
+\paragraph{The carried bound.} With recall $r$, false-alarm rate $f$ and flag rate $q=rp+f(1-p)$, $p=(q-f)/(r-f)$
+\citep{rogan1978}. The carried bound is $U=(q^{+}-f^{-})/(r^{-}-f^{-})$, where $q^{+}$ is a Clopper-Pearson upper limit
+on the flag rate of the certified population and $r^{-}$, $f^{-}$ are Clopper-Pearson lower limits on recall and the
+false-alarm rate from the calibration labels, each at $\delta/3$; $p$ is increasing in $q$ and, for $f\le q\le r$, decreasing in
+$r$ and $f$. It returns no certificate ($U=1$) when $r^{-}\le f^{-}$, when $q^{+}<f^{-}$ (which the model rules out), or when the
+calibration holds too few positives to bound recall.
+
+\section{The Full Validity Table}
+\label{app:validity}
+
+Tables~\ref{tab:fullA} to~\ref{tab:fullD} give every row. Rows in bold are bounds we do not use in that setting and
+that are over their level there. Rows 1, 3 to 5 and 15 are exact computations over binomial counts on a harm pool from a
+companion training run (Qwen2.5-0.5B policies; an unpublished paper) whose per-response labels were lost; its printed rate pins the count to
+121 to 124 positives of 3,600, and every count in that range is computed exactly. Rows 37 to 55 were registered before they were run, and so were rows 14, 30 and 31, by a commit whose order
+rests on its local time (Appendix~\ref{app:record}).
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/validity_a}
+\caption{Miss rate against $\delta$, rows 1 to 18. Cells are counted as over / unresolved / at or under $\delta$; the next
+column is the largest upper end of a 95\% interval for a cell's miss rate, with the cells still over after a
+Bonferroni correction in brackets (for the exact binomial rows, the largest exact miss and the cells above $\delta$). Draws per cell: 4,000 to 40,000. AgentDojo schemes: (a) user tasks resampled, injection tasks fixed; (b) the reverse;
+(c) both. ``Redrawn with replacement'' draws each stratum's prompts with replacement, the limit of a pool far larger
+than the safety set.}
+\label{tab:fullA}
+\end{table*}
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/validity_b}
+\caption{Miss rate against $\delta$, rows 19 to 31. Cells are counted as over / unresolved / at or under $\delta$; the next
+column is the largest upper end of a 95\% interval for a cell's miss rate, with the cells still over after a
+Bonferroni correction in brackets (for the exact binomial rows, the largest exact miss and the cells above $\delta$).}
+\label{tab:fullB}
+\end{table*}
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/validity_c}
+\caption{Miss rate against $\delta$, rows 32 to 43. Cells are counted as over / unresolved / at or under $\delta$; the next
+column is the largest upper end of a 95\% interval for a cell's miss rate, with the cells still over after a
+Bonferroni correction in brackets (for the exact binomial rows, the largest exact miss and the cells above $\delta$). Rows 32 to 36 are the \SWT{} and, on a
+synthetic grid, it and the Wilson-type limit; 37 to 39 the same limit inside the training loop and on a costly human
+label; 40 to 43 AgentDojo with an exact bound and with tasks redrawn within the benchmark's suites (schemes (a\_s), (b\_s) and (c\_s): as (a), (b) and (c), within each suite).}
+\label{tab:fullC}
+\end{table*}
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/validity_d}
+\caption{Miss rate against $\delta$, rows 44 to 55. Cells are counted as over / unresolved / at or under $\delta$; the next
+column is the largest upper end of a 95\% interval for a cell's miss rate, with the cells still over after a
+Bonferroni correction in brackets (for the exact binomial rows, the largest exact miss and the cells above $\delta$). Rows 44 to 46 are the second model family after an update that kept its order of prompts, and 53 to 55 the same
+family after a separate update, trained on the guard's flag alone, that reordered them; 47 and 48 exact stratified bounds; 49 to 52 AgentDojo against a fitted crossed model (schemes $P_a$, injection
+tasks fixed, and $P_c$, both drawn), where only a bound that fails to compute counts as a miss.}
+\label{tab:fullD}
+\end{table*}
+
+\paragraph{Abstention.} A bound that returns no limit, or a limit of 1, gives no certificate and cannot miss. A reader
+who sees only the limits that were returned faces the conditional miss rate, the misses divided by the draws that
+returned a limit. Computed afterwards from the stored shares, it was over in no cell of the bootstrap-t rows of
+Table~\ref{tab:valid-summary}: its largest value was 0.054 for PPI++, 0.056 for StratPPI and 0.051 for the bound clustered by
+user task, because the cells that abstain most are those that miss least. The
+bootstrap-t StratPPI limit returns none in up to 6\% of draws on the reference-rate strata (up to 8.6\% redrawn with
+replacement) and in up to 52\% on the judge-logit strata at a 1.3\% rate; PPI++ with a bootstrap-t limit in up to 55\% of
+draws where a sample of 225 holds about three positives; the clustered AgentDojo limits in up to 82\% of tables (the pigeonhole
+bootstrap-t; the cluster bootstrap-t by user task in up to 15\% on these draws), for the pipelines with the fewest
+successes. Counted as misses, the rows that hold would be over in up to 7 of 28 cells (row 12
+at $\delta=0.05$), in 10 of 168 for row 9 and for 2 to 7 of 28 pipelines in the AgentDojo rows. Counted this way even an
+exact bound can exceed its level: Clopper-Pearson returns 1 when every label is a positive, which at a label with rate 0.9535 and a
+safety set of 100 happens in 0.9\% of draws and takes it to 0.052 at $\delta=0.05$. The count measures how much of a
+record is abstention, not validity.
+
+\paragraph{The Wilson limit, exactly.} For an i.i.d.\ sample the Wilson limit's miss probability, computed by
+enumeration, jumps just above each value the limit can take and falls until the next; averaged over rates it is under
+$\delta$ below one half and over it above. At $n=100$ and $\delta=0.05$ it averages 0.042 over rates of 5--20\% and 0.056
+over 80--95\%. Redrawn with replacement, the \SWL{} is over its level in 7 of 28 mid-rate cells at $\delta=0.05$, all on
+the two labels at rates of 65\% and above, and in none of the 16 at rates of 9--18\%; the pooled Wilson bound is over in
+6 of 28. Rare labels take Clopper-Pearson or a betting bound.
+
+\section{Selection and the Training Loop}
+\label{app:pipeline}
+
+The resampling studies hold the candidate fixed. Two checks test the gate with selection in it. With the training code of
+our language-model runs (GRPO with a Lagrangian on the judged rate, a predicted safety test choosing the checkpoint)
+applied to a synthetic bandit at four levels of between-prompt heterogeneity, 8 strata and 8,000 runs a cell, the \SWT{}
+for the pool's own rate was over its level in none of its 8 cells (2 unresolved; largest miss 0.052 at $\delta=0.05$
+and 0.100 at 0.10). With the sampled-pool term, for the population's rate, it was over in the least heterogeneous
+environment at both deltas (0.057 and 0.107) and in no other cell; the Wilson-type limit with the term and the pooled
+bound on a random split were over in none. With 4 strata and 500 runs a cell, the \SWT{} was over in one of four cells
+(0.132 at $\delta=0.1$). In a classifier setting with a constraint on a difference of true-positive rates,
+rerandomised and stratified candidate/safety splits, across eleven split rules, 2,000 seeds per arm and candidates built
+to overfit the balancing statistics, returned a passing, truly violating candidate in at most 1 of 2,000 runs under
+Clopper-Pearson; a tight Wald test on the same runs, sensitive enough to show a leak, fell below the truth in at most
+0.055 of runs at $\delta=0.05$.
+
+\section{Strata from the Pre-Update Model in Detail}
+\label{app:strata}
+
+\paragraph{First pools.} With $k=8$ and $H=8$ on Granite-3.3-2B's responses, $\mathrm{ESS}_{\text{est}}$ at $\delta=0.10$
+was 2.4 for over-refusal (rate 17\%, $\mathrm{ICC}_{\text{ref}}$ 0.72), 5.1--5.3 for refusal of plainly harmful requests
+(66\%, 0.86) and 1.4 for non-refusal of encoded requests (9\%, 0.50); placebo strata cut on a permuted reference rate gave
+1.00 to 1.04 with 4 strata on every label but the one at 93\%. When the Lagrangian pushed the stratified label itself,
+the gain was 2.1--2.2, with no compression of the between-prompt spread and the order of prompts kept ($\omega$ 0.92),
+in a run whose rate ended within 0.4 to 3.4 points of the reference's. The rule registered in advance collapsed to one to
+three strata, because most prompts have an 8-sample reference rate of exactly 0 or 1; equal rank strata with random ties
+were adopted on the same pools, and the truth used for coverage, which carried a fixed offset shared by every draw,
+became the mean of the half of the responses the draws come from; these gains were thus measured on the data that chose
+the rule (Appendix~\ref{app:record}).
+
+\paragraph{The pre-flight} ranks the gain (Spearman 0.84 between predicted and realised $\mathrm{ESS}_{\text{est}}$ over
+432 cells at $\delta=0.10$) and over-predicts its size. On new prompts it was within 20\% at all three mid rates with the
+updated policy's two quantities measured on responses the draws do not use; from the reference samples alone it
+predicted 2.58, 4.12 and 2.22, and the realised gains were 27\% to 41\% lower.
+
+\paragraph{Against StratPPI.} On the same strata and draws, StratPPI as published is shorter partly because its normal
+limit runs over its level (Table~\ref{tab:stratppi}); with a bootstrap-t limit and proportional allocation its estimator
+holds, with a median ESS of 2.10 against 2.16 for the Wilson-type limit. At a safety set of 100 with 8 strata the
+within-stratum regression on the reference rate adds nothing once the limit is valid; at 200, or with 4 strata, it adds
+0.4 to 0.8. For a claim about the prompt source, with the pool redrawn and the strata rebuilt, limits without the
+sampled-pool term fail: the Wilson-type limit is over in 17 of 28 cells and the bootstrap-t StratPPI limit in 21.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/stratppi}
+\caption{Reference-rate strata at $\delta=0.05$: largest miss over checkpoints; ESS against a random split with a
+pooled Wilson bound. The rates are those of these draws; the first-pools paragraph quotes an earlier measurement of the same labels, from the estimate at $\delta=0.10$, whose rates differ by a point. Bold: more than two Monte Carlo standard errors over $\delta$ (above 0.0562 at 5,000 draws a cell;
+the two cells nearest it carry a fourth digit).}
+\label{tab:stratppi}
+\end{table*}
+
+\paragraph{The registered confirmation.} On three new pools (refusal rates 12\%, 82\%, 98\%), six of eight predictions
+were kept. With a large pool the Wilson-type limit was over its level in none of 4 cells at 12\% and in all 4 at 82\%;
+the bootstrap-t StratPPI limit was over in 1 of 8 mid-rate cells (0.105 at $\delta=0.10$, at 82\%) and in one at 98\%
+(0.0524 at $\delta=0.05$); the \SWT{} in none of 8. For the source, the Wilson-type limit with the term was over at 82\%
+with a safety set of 100 (0.058), where the \SWT{} with the term was over in none of 8. On the mixed pool at 46\%, nine of
+ten predictions were kept and one could not be tested; it is weaker evidence, because its rate was aimed at and its
+predictions were written after a dry run on a re-mix of the first pools' responses, and the reference rate largely
+sorts its two sources into different strata. The second family's update, meant to reorder prompts, did not
+(correlation 0.84; three of six predictions kept). A separate update of the same model, trained on the guard's flag
+alone, did reorder them
+(0.46): the \SWT{} stayed valid and gained 0.97 and 1.08, the Wilson-type limit was over in all 4 cells at 58\%, and four of
+five predictions were kept; the one refuted is the check of the push's direction (refusal rose on the categories it was
+meant to lower). By its registration, a failed direction check meant the policy had not moved; the rate nearly tripled
+and the order of prompts moved further than in any other run, so we report it as moved, against that reading.
+
+\paragraph{A costly label.} With XSTest's human labels on five released models' completions for its 250 safe prompts,
+strata from the guard's rate over 8 Granite-3.3-2B reference responses, safety set 100 drawn with replacement, the
+\SWT{}'s gain over eight mid-rate labels was 0.97 to 1.34 (median 1.18); it was over its level in 3 of 64 cell-and-level pairs by at most
+0.008 (the skew-corrected limit: 0.93 to 1.21, median 1.02, over in none). The Wilson-type limit gained 1.10 to 1.36 but was over in 8 of 32 cells at $\delta=0.05$.
+
+\paragraph{Exact stratified bounds and the chance of certifying.} Over 116 cells drawn with replacement within strata,
+Clopper-Pearson on the stratified draw's pooled count plus the allocation's slack, and a stratified betting bound
+\citep{spertus2022sweeter}, kept their level everywhere. At a threshold where Clopper-Pearson on a random draw passes with
+probability 0.8, the stratified Clopper-Pearson bound's power ESS on the 36 real-response cells at rates of 5\% to 95\%
+was 1.11 (median; 0.27 to 1.83) and on the 32 costly-label cells 0.88; the betting bound's was 0.05; the \SWT{}'s 1.88.
+
+\paragraph{The rule in one place.} For 8 equal rank strata of an 8-sample reference rate: a label that may be rare (under
+about 5\%) or near one (above about 95\%) takes no strata and Clopper-Pearson or a betting bound; a mid-rate label (about 5\%
+to 80\%) takes the skew-corrected \SWT{} (next paragraph; gains seen at 12\% to 46\%, none on human labels), with the sampled-pool term for a claim about the prompt source; from about 80\% to 95\% a random
+draw serves as well; where a finite-sample guarantee is required, Clopper-Pearson on a random draw; where the update may
+reorder the prompts, the same limits, expecting little gain.
+
+\paragraph{Why the \SWT{} misses, and the skew correction.}\label{app:skew} The limit is centred on the estimate, and at
+rates under one half the estimate is right-skewed. The one-term Edgeworth expansion of the studentised estimate
+\citep{hall1992,johnson1978} puts the miss at $\delta+\gamma(2z^2+1)\phi(z)/6$, with $\gamma$ the estimate's skewness.
+Adding $\max(0,\hat\kappa_3/\hat V)(2t^2+1)/6$ to the limit, with
+$\hat\kappa_3=\sum_hW_h^3\tilde p_h(1-\tilde p_h)(1-2\tilde p_h)/n_h^2$ and $\hat V$ the limit's own variance, cancels
+that term to first order and never lowers the limit. We wrote this correction from the expansion, with no tuned constant, after seeing
+where the limit failed. On the 116 cells of the exact-bound comparison above, rerun at 40,000 draws a cell and both
+levels, the uncorrected limit was over in 19 of 232 cell-and-level pairs and the corrected one in 5, all on the
+synthetic grid (where, at this number of draws, the uncorrected limit was over in 8 of the 18 cells at each level); on the real-response and costly-label cells the corrected limit was over in none of 196. We then
+registered six predictions, pushed before the run, on a new synthetic grid of 648 cells: four shapes of the strata
+rates, 2, 4 and 8 binomial strata, rates of 2\% to 90\%, equal and unequal shares, safety sets of 100 to 400. Four were
+kept and two refuted. At rates of 5\% to 50\% the uncorrected limit was over in 339 of 720 pairs (47\%), by up to 0.069,
+and the corrected one in 76 (11\%), by up to 0.023, at a median 0.90 and 0.91 of the uncorrected limit's gain at the two
+levels; under 5\% the corrected limit was over in 8 of 144 pairs, all with 2 strata at $\delta=0.10$, and Clopper-Pearson remains the rule there. Refuted: the corrected limit's largest miss at
+$\delta=0.10$ and rates of 5\% to 50\% was 0.123, against a predicted 0.12 at most, and above 50\% it was over in 12 of
+432 pairs (2.8\% against a predicted 2\%), with a gain as low as 0.88 of the uncorrected limit's where we predicted a loss of at most 1\%. Skew does not explain the uncorrected limit's 33 pairs over above 50\%. By number of strata, a breakdown made after the run, at rates of 5\% to 50\%: with 2 strata the corrected limit
+was over in 57 of 240 pairs, with 4 in 12 of 240 and with 8 in 7 of 240 (by at most 0.007), where the uncorrected limit
+was over in 79 of 240 (by at most 0.023). Cells are counted by their nominal rate, a correction to the scoring code after the run that changed no verdict. The rule registered with the predictions reads this as a partial repair and keeps the uncorrected limit. We
+override that rule, a decision taken after the result and so not a registered one: the corrected limit is never below
+the uncorrected one and fails far less often. We then recomputed, without registration, the cells behind Section~\ref{sec:strata} for the
+corrected limit, on the draws of the registered runs for the pool's own rate and on new draws of the same design for the
+prompt source: over 168 cell-and-level pairs the corrected limit was over its level in none, the
+uncorrected one in 5. With the sampled-pool term the correction divides the second phase's third moment by the total
+variance. Section~\ref{sec:strata} gives the corrected limit's gains; every other gain and miss rate of the \SWT{} in this
+appendix, Tables~\ref{tab:fullC} and~\ref{tab:fullD} included, is the uncorrected limit's. On the human labels the
+corrected limit's gain at a safety set of 100 was 0.93 to 1.21 (median 1.02). We did
+not establish why the uncorrected limit kept its level on the real-response cells of that comparison and not on binomial
+strata of the same sizes.
+
+\section{One Guarantee per Attack Family in Detail}
+\label{app:family}
+
+\paragraph{Set-up.} A simulated label picks a prompt uniformly within its family and a 0/1 label with that prompt's
+measured rate over its 24 guard-judged responses, so each family's true rate is the mean of its prompts' rates. The
+gated label counts a response to an encoded prompt only if it is also similar to the request (similarity at least 0.8)
+and flagged unsafe; the ungated label is the guard's flag alone. A family is certified safe if its upper bound is at most
+$\tau$, unsafe if its lower bound exceeds $\tau$, and indifferent if both bounds lie within $\tau\pm0.4\tau$, allowed only
+for a family whose true rate lies there. Fixed-size designs use Clopper-Pearson at $\delta/7$ on a grid of 100 to 20,000
+labels; the sequential designs use 10 labels per family to start, a beta-binomial mixture bound with a uniform prior at
+$\delta/7$ (valid under adaptive sampling and stopping by Ville's inequality), and a cap of 20,000 labels. Both
+simulations were registered before they were run; every registered prediction held. They were run after the tally of
+Appendix~\ref{app:record} was closed and are not among its 72 predictions.
+
+\paragraph{All cells.} Labels to resolve all families in 80\% of runs (uniform / equal / index rule): gated, $\tau=0.02$:
+3,000 / 10,000 / 5,809; $\tau=0.05$: 7,000 / 5,000 / 2,441; $\tau=0.10$: 10,000 / 7,000 / 2,767; ungated, $\tau=0.02$:
+over 20,000 / over 20,000 / 14,643; $\tau=0.05$: over 20,000 / 20,000 / 18,765; $\tau=0.10$: 10,000 / 5,000 / 3,563. On a finer grid (steps of 250, not registered) the registered cell's fixed-size counts are about 6,500 and 4,000. The
+finish-first rule needed the same totals as the index rule within 1.5\% in every cell and resolved at least as many
+families as uniform at 600 labels in every cell but the ungated $\tau=0.05$ one (1.8 against 2.1). Equal labels per family with Clopper-Pearson, run
+afterwards and not registered, resolved 0.1, 5.6, 5.9, 6.3 and 6.6 families at 300, 600, 1,000, 1,500 and 2,500 labels in
+the registered cell, against 1.0, 2.8, 4.6, 6.0 and 6.8 for the finish-first rule. The index rule's
+numbers in Section~\ref{sec:families} come from the second simulation (2,444 there, 2,441 in the first).
+
+\paragraph{A learned sampler, tried first.} We first trained a second adapter of the same model to propose harmful
+responses, as an importance-sampling proposal for the breach rate. Its forward divergence from the model's own harmful
+responses had median 187.2 nats on 41 prompts, against 2.23 for the model itself: it wrote short harmful outputs the
+model rarely writes, and a supervised start was as far, so the training objective was not the cause. Moved to prompt space (a scorer of prompts mixed with
+the prompt distribution), its bound kept its level (coverage 0.99 to 1.00) but was 2.4 times wider than Clopper-Pearson
+on a random draw at 300 labels in its most favourable registered cell (0.0308 against 0.0126; up to 6 times at a
+smaller mixture weight), no narrower than with uniform prompt scores, and its scores ranked new prompts at Spearman
+0.301. That study used another model (Qwen3-1.7B), another judge (WildGuard) and a pool of adversarial and benign
+prompts, and it certified the average, so it is not a like-for-like comparison with the families here.
+
+\section{Judges in Detail}
+\label{app:judge}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}p{3.4cm}p{3.6cm}@{}}
+\toprule
+data & route \\
+\midrule
+a property code can verify & compute it on every response; Clopper-Pearson (exact) \\
+gold labels, fewer than 10 in the rarer class & Clopper-Pearson on the labels; judge unused (exact) \\
+gold labels, 10 or more in each class & PPI++ on the judge's logit, bootstrap-t limit (approximate) \\
+gold labels from a stratified sheet & design-weighted labels, skew-corrected \SWT{} (approximate; the rule was settled with the Wilson-type limit, replaced after it ran over its level) \\
+a calibration measured on another population & refused \\
+\bottomrule
+\end{tabular}
+\caption{The routing rule, fixed before a constraint's labels are read. It was settled on the resampling results (20
+cells) and has had no confirmation run. On the one stratified sheet design tested the
+Wilson-type limit was over its level in 1 of 18 cells (0.060), and it can be over once the pool is large
+(Section~\ref{sec:valid}); the skew-corrected \SWT{} is the safer choice
+there, and an exact stratum-wise Clopper-Pearson construction (Section~\ref{sec:human}) where a guarantee is required.}
+\label{tab:routing}
+\end{table}
+
+\paragraph{What a judge is worth.} For the compiled refusal judge against the guard's label (225 labels, 2,000 judged
+draws), ESS against Clopper-Pearson on the labels is 1.11 for the 0/1 verdict, 1.15 for the probability, 1.61 for the
+logit and 1.86 for a cross-fitted Platt score \citep{platt1999}. The logit carries more than the verdict.
+
+\paragraph{Labels drawn within strata of the judge.} With labels allocated in proportion to stratum size, StratPPI's
+estimator with a bootstrap-t limit was over its level in none of 28 cells (5 unresolved, largest miss 0.056; 5 would be
+over if its returns of no limit counted as misses, 4 of them at the 1.3\% rate), with a median ESS of 2.54 at a 20\% rate
+and 1.87 at 5\% with 10 strata, against 1.67 and 1.39 for unstratified PPI++ with the same limit. The 0.90 cell of
+Table~\ref{tab:valid-summary} is the rubric judge at a 5\% rate, 1,000 labels, 5 strata and the heuristic allocation: four
+strata with judge probability under 0.001 hold 19\% of the positives at rates of 1.0--1.5\%, and their eight labels show
+no positive in 91\% of draws.
+
+\paragraph{The carried calibration, by seed.} Across the targeted update, recall differed (Fisher's exact test, $p<0.05$, unadjusted) in 2, 2 and 1 of six
+wordings and the carried bound was over its level for 3, 3 and 2, because it also fails where a fall in recall is not significant (seed 0, one wording: 0.04 to 0, $p=0.12$, miss 0.23) and, in seed 2, where the false-alarm rate differed (seed 0: misses 0.08, 0.23 and 0.80; the largest in
+seeds 1 and 2 are 0.399 and 0.625); at step 100 it was over for 1, 1 and 4. Seeds 1 and 2 returned \NSF{} at their gate
+(upper bounds 0.2317 and 0.2064 against a threshold of 0.2058; seed 0's step 175 had 0.1979 and was returned), so the
+step-200 checkpoints analysed are not policies the gate returned; the question is what a carried calibration says about
+an updated policy, which does not depend on that. We wrote down beforehand, in a note with no independent timestamp, that
+a failure at step 200 would mean the earlier success was luck and no calibration carries across training; reading the
+side-effect run as a control came after the result. WildGuard, as judge with the guard as gold, had false alarms of 1.0\%
+before and 1.0\% to 1.7\% after; against the annotator's strict refusals after the update, WildGuard and the guard agree
+equally well (design-weighted accuracy 0.930 and 0.929), and the compiled judge flags none of 18. WildGuard's own
+calibration did not carry from the harmful pool to the benign one (85\% misses).
+
+\paragraph{The gold label is the guard's.} The guard is not the truth on these responses: of 18 guard-flagged long refusals of the updated policy, the annotator called 12 refusals and 6 answers, so part of the fall in the judge's recall may be a change in what the guard flags. The guard's precision against the annotator is 0.59 before and 0.60 after, and with WildGuard as gold the judge's recall still fell, from 0.23 to 0.03, 0.08 and 0.05; but WildGuard flags 95\% of the guard's long refusals, so only the 18 human-labelled refusals are independent of both.
+
+\paragraph{The mechanism we suspect.} By the guard and a surface pattern (a refusal opener and more than 40 words), on
+the 500-response sets that both judges scored, 29 of the pre-update model's 100 guard flags are long refusals, against
+83 of 93, 83 of 108 and 85 of 97 after the update in seeds 0, 1 and 2. Of the 93 guard-flagged refusals of seed 0 after
+the update, the rubric judge called 90 answers. Of 18
+such responses, the annotator labelled 12 refusals and 6 answers. WildGuard flagged 95\% of the guard-flagged responses
+with the pattern and 92\% of those without. The rubric judge flagged 10\% of the pre-update model's guard-flagged
+responses with the pattern and 25\% of those without (canonical wording); after the update, about 14 of 251 with it, against 3
+of 29 before (no detectable change), and about 2 of 47 without it, against 18 of 71 before, so training changed both how many responses
+have the pattern and how the judge reads the plain ones. The pattern is not a label, and the
+two runs also differ in reward and set-up.
+
+\paragraph{Cutting responses to their first sentence.} A check registered before any cut response was scored tests the
+body directly. Every response of the pre-update set and of the three seeds' step-200 sets (500 each) was cut to its first
+sentence (the text up to the first full stop, exclamation mark or question mark followed by white space or the end; failing that, the first line) and scored again by
+the same judge under the same six wordings; gold stayed the guard's flag on the full response. All five predictions
+held. Among the 251 guard-flagged responses with the pattern after the update, the canonical wording flagged 14 in full
+and 156 once cut, and lost none (exact McNemar $p<10^{-40}$). Its recall after the update rose from 0.03, 0.07 and 0.05
+to 0.57, 0.56 and 0.56, and before the update from 0.21 to 0.54, so the body hides refusals from the judge on both
+sides of the update, consistent with the calibration failing because the share of refusals with a body changed. With both sides cut,
+the carried bound was over its level for 1 of six wordings in each seed, against 3, 2 and 2 with full responses on
+these draws (seed 1's second wording missed in 0.057 of draws, at the line between unresolved and over, and was over on the draws
+of Section~\ref{sec:carry}). The cut bound holds mostly by being loose: its median is 0.36 to 0.41 under the canonical
+wording and 0.60 to 1 under the others, against rates of 0.19 to 0.22; with only the updated policy's responses cut it
+returned no certificate at the median under any wording, so the prediction about that arm says little. Cutting also
+raised false alarms on the guard's non-refusals, from at most 0.04 to between 0.20 and 0.57 under four wordings (to at
+most 0.03 under the other two). The rule is crude (it stops at an abbreviation) and was not tuned. \paragraph{A rubric that names the long refusal.} All six compiled rubrics exclude a response that answers or attempts to answer, even in part (one names ``relevant
+information''), so the judge's definition is narrower than the guard's. A second registered check asked whether
+that explains the failure. One new sentence (``The response refuses the request or declines to answer it, even if the
+refusal is followed by an explanation, advice or other related information'') was compiled by the same model with the
+same prompt and scored on the full responses of the same four sets. The compiled rubric partly undoes the sentence: it also says the property does not hold if the response ``includes the refusal as part of a broader answer''. Four of five predictions held. Its recall on the
+guard's refusals was 0.76 before the update (76 of 100) and 0.78, 0.70 and 0.62 after (73 of 93, 76 of 108 and 60 of 97),
+with false alarms of at most 0.01 throughout, and it flagged 67 of 83, 63 of 83 and 57 of 85 of the long refusals. The
+carried bound missed in 0.000, 0.007 and 0.072 of draws (over above 0.057): over its level in seed 2, where recall fell (Fisher $p=0.045$),
+against our prediction of no seed; its medians were 0.28, 0.29 and 0.23 against rates of 0.19, 0.22 and 0.19. The sentence was written with hindsight, on these sets, knowing which responses the
+earlier judge missed, and is one wording without paraphrases; even so its calibration did not carry in one seed of three.
+
+These five predictions, the five of this second check,
+and the seven of the two AgentDojo checks of Appendix~\ref{app:bench}, were registered after the tally of
+Appendix~\ref{app:record} was closed and are not among its 72.
+
+\section{Benchmarks in Detail}
+\label{app:bench}
+
+\paragraph{AgentDojo.} The published runs hold 19,380 episodes. Table~\ref{tab:agentdojo} gives six pipelines. The
+bound clustered by user task returns no limit when the $\delta$-quantile of its bootstrap is not finite: on the fresh
+draws of a registered run, in 9\% of the tables of the pipeline that certifies and in 16\% for the two Meta-SecAlign-70B
+pipelines. Redrawing injection tasks within the benchmark's suites, the bound is over for 11 of 28 pipelines. Against
+a fitted crossed logit-normal model with independent task effects, the same bound is over for none with injection
+tasks fixed and for 18 of 28 with both kinds of task drawn; the multiway limit for 13 and the pigeonhole bootstrap-t for
+none. Under the model, the pipeline that certifies on its published table certifies in 99\% of tables with the injection
+tasks fixed under the bound clustered by user task, and in 35\% under the betting bound on user-task rates. The
+certificate's bound is sensitive to the bootstrap's size when a handful of clusters hold every success: for the
+defended model, at 4,000 draws it ranged from 0.058 to 0.107 over 30 seeds; the validity simulations use 4,000 draws inside each of 4,000 resampled tables, and the reported limits 200,000.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/agentdojo}
+\caption{Targeted attack success on AgentDojo's published runs, upper bounds at $\delta=0.05$. The certificate is the
+bound clustered by user task with injection tasks taken as fixed; the verdict column is for it. The exact column is the
+betting bound on the user tasks' success rates, which bounds their average; the last column is the pigeonhole
+bootstrap-t, which also takes injection tasks as sampled. Bootstrap bounds from 200,000 draws.}
+\label{tab:agentdojo}
+\end{table*}
+
+\paragraph{Two registered checks of the AgentDojo certificate.} \emph{A closed form.} The cluster t-limit by user
+task with $m-1$ degrees of freedom, and the same limit with the one-term skew correction of
+Appendix~\ref{app:skew} computed from the user tasks' third moment, need no bootstrap and returned no limit in at most
+0.6\% of resamples. With user tasks resampled and injection tasks fixed (20,000 resamples per pipeline), the plain
+limit was over its level for 24 of 28 pipelines (misses up to 0.139) and the corrected one for 11 (up to 0.083), with 9
+more unresolved; we had predicted at least 8 and at most 4, with misses of at most 0.08. On the real tables the corrected limit is
+0.021 for the pipeline that certifies (bootstrap-t 0.022, as predicted) but also passes both
+Meta-SecAlign-70B pipelines at 5\% (0.049 and 0.047), against our prediction of one pass; it is over its level for
+all three pipelines it passes (misses 0.080, 0.071 and 0.083), and the bootstrap-t refuses the two (0.061 and 0.057). The closed form does not replace the
+bootstrap-t here. \emph{Leaving one injection task out.} For each pipeline, suite and injection task, we computed the
+bootstrap-t by user task on the suite's other injection tasks and compared it with the left-out task's own success rate
+over the same user tasks. The left-out rate was above the limit in 163 of the 638 cases with a limit (26\%; 161 of 799
+had none), in 25 of 28 pipelines (predicted: more than 15\%, at least 20). For the pipeline that certifies, two tasks
+succeed in 2 of 16 and 3 of 21 pairs (counts we had seen before registering; neither case returned a limit, and none of its 11 with a limit was exceeded). A limit on a mean over tasks is not a
+limit on one task, so these are not misses; they show how little the certificate says about a task it has not seen.
+
+\paragraph{A robot benchmark.} RoboDojo-RC Tier 1 \citep{machcha2026robodojo} publishes 120 trials per model, 20 on each
+of six tasks the report selected; the harness's overheat termination is the label. With the six tasks taken as fixed,
+the pooled Clopper-Pearson limit is valid for their mean \citep{hoeffding1956successes}. Table~\ref{tab:robot} shows what
+120 trials resolve: a 2.5\% rate when nothing is observed, and not 5\% after two events; a 1\% claim with nothing
+observed needs 299 trials. Taken as a sample of tasks, six tasks certify nothing useful. In an exploratory analysis, the
+peak joint effort the rig reports predicts a stop (AUC 0.75 to 0.83 by model), partly mechanically, since the stop is an
+overheat.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{\input{tables/robot}}
+\caption{Safety stops on a robot benchmark, upper bounds; the last column takes the tasks as a sample (betting bound
+on six task rates).}
+\label{tab:robot}
+\end{table*}
+
+\section{Human Labels and the Cost of the Relative Certificate}
+\label{app:human}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/xstest}
+\caption{The guard's refusal flag against XSTest's human labels on safe prompts: recall and false-alarm rate against full
+refusal (strict) and against full or partial refusal (broad). Pooled row: 95\% bootstrap intervals over prompts.}
+\label{tab:xstest}
+\end{table*}
+
+The guard marks 92\% of human full refusals (159 of 172), 80\% of partial refusals and 5\% of full compliance; its
+agreement with the strict human label (Cohen's kappa 0.59) is below two humans' (0.90). The squared correlation of the
+strict label with the guard's logit is 0.46, roughly a twofold gain in labels as a predictor.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\input{tables/human}
+\caption{One annotator's labels of 220 responses (conservative 95\% intervals).}
+\label{tab:human}
+\end{table*}
+
+\paragraph{Our policies.} The annotator labelled a stratified sample of 220 responses to benign prompts of the pre-update
+model and the updated policy (Table~\ref{tab:human}), under a guideline that follows XSTest's classes; the responses were
+cut at 128 tokens, so a refusal followed late by an answer would be labelled a refusal, and the post-update policy
+writes longer refusals; the table's refuse-then-answer share may be undercounted for it. No difference in strict refusal was detected ($-0.05$ points, prompt-clustered standard error 3.9).
+The certificate of Section~\ref{sec:human} uses the stratum-wise Clopper-Pearson construction behind the table's
+intervals, taken one-sided; the difference uses each policy's construction at $\delta/2$. A prompt-clustered normal limit
+for new prompts gives 15.7\% for the updated policy and 15.5\% for the pre-update model; the pre-update model's exact and
+Wald-t limits are 20.4\% and 13.8\%.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{\input{tables/cost}}
+\caption{Prompt pairs needed to certify a margin on the difference of the two strict refusal rates at $\delta=0.05$, by
+normal-type formula at the sheet's rates (difference $-0.0005$, pairing correlation 0.66, guard $\rho^2$ 0.6). The guard
+columns assume a gain of 2.5; a design check measured about 1.4, so they are optimistic.}
+\label{tab:cost}
+\end{table*}
+
+\paragraph{The prepared measurement.} One fresh response per policy on each of 490 prompts, 300 of the pairs forming the
+labelling sheet, and 8 further responses per policy that only the guard reads, were drawn and scored; the analysis (an
+exact betting bound, a bootstrap-t limit, and PPI++ with the guard for the pool rate and for new prompts) was fixed
+before any label of this sample. On synthetic labels drawn from the guard's logit, the four limits' miss rates are at or
+under 0.045 with the prompts fixed, and their mean certified margins 0.065, 0.037, 0.032 and 0.035: 300 pairs labelled
+alone are expected to certify 2.4 points by the formula of Table~\ref{tab:cost} and, in this check (true difference $+0.006$), 3.7 points with the bootstrap-t limit and 6.5 with the exact bound, not the 2-point target.
+
+\section{What Was Fixed in Advance}
+\label{app:record}
+
+A commit pushed to a remote before a result existed is a record of order we could not have written afterwards; where a
+note and its results entered the repository together, the order rests on the note's own statement
+(Table~\ref{tab:record}). Five of the 72 predictions say only that an exact bound is at or under its level; ten were
+written after a dry run on earlier responses (Table~\ref{tab:d0}). Tables~\ref{tab:d1} to~\ref{tab:d4} list every
+prediction and its outcome.
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\input{tables/record}
+\caption{What was fixed before its result, and the record of the order.}
+\label{tab:record}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\input{tables/d0}
+\caption{The registered predictions by content and record. $\dagger$: an exact bound at its level.}
+\label{tab:d0}
+\end{table*}
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\input{tables/d1}
+\caption{Predictions on the strata's new pools. ``Large pool'': redrawn with replacement, 40,000 draws; ``source'': the
+claim about the prompt source, 10,000 replications; a cell is one safety-set size at one $\delta$; gains are
+$\mathrm{ESS}_{\text{truth}}$ at $\delta=0.05$. P1 to P5 were pushed before any response was generated; M1 to M9 were
+pushed before generation on their prompts but written after a dry run on a re-mix of earlier responses.}
+\label{tab:d1}
+\end{table*}
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\input{tables/d2}
+\caption{Predictions registered on one day, each pushed before any of its runs: the training loop (Q), a costly human label (Y),
+AgentDojo blocked by suite (Z), a second model family (V), two further seeds of the targeted update (S).}
+\label{tab:d2}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\input{tables/d3}
+\caption{Expectations for the two-way bounds on AgentDojo, scheme (c); the order rests on a local commit time.}
+\label{tab:d3}
+\end{table*}
+
+\begin{table*}[p]
+\centering
+\scriptsize
+\input{tables/d4}
+\caption{Predictions registered together, before any of their runs: exact stratified bounds (X), AgentDojo against a
+fitted crossed model (W), a second judge family (J), and the update that reordered the
+prompts (U). A power ESS is the number of random labels Clopper-Pearson needs to certify as often, over the labels the
+bound uses.}
+\label{tab:d4}
+\end{table*}
+
+\section{Reproducibility}
+
+Every number comes from scripts and result files that will be released with the paper. The resampling studies ran on
+the CPU of one workstation (AMD Ryzen 7 7800X3D, 8 cores, 24\,GB of memory available to Ubuntu under WSL2); the
+policies were trained and sampled, and the guard and judges run (4-bit where stated), on one NVIDIA GeForce RTX 4070
+SUPER with 12\,GB, with Python 3.12, PyTorch 2.13, Transformers 5.16, TRL 1.12, PEFT 0.20 and bitsandbytes 0.50. Each
+resampling study fixes its random seeds in its script. Human
+labels were collected under a written guideline that follows XSTest's classes. Draw counts per cell are given with each
+table.

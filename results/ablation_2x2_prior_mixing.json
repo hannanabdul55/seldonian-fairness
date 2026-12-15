@@ -1,0 +1,90 @@
+{
+  "H0_boundary": {
+    "naive_jeffreys": {
+      "power": 0.001,
+      "med_t": 1.0
+    },
+    "cpmix_jeffreys": {
+      "power": 0.0015,
+      "med_t": 2.0
+    },
+    "naive_beta2_18": {
+      "power": 0.0145,
+      "med_t": 2.0
+    },
+    "cpmix_beta2_18": {
+      "power": 0.0115,
+      "med_t": 4.0
+    },
+    "bonf_50": {
+      "power": 0.026,
+      "med_t": 27.0
+    }
+  },
+  "mild_0.12": {
+    "naive_jeffreys": {
+      "power": 0.4465,
+      "med_t": 4.0
+    },
+    "cpmix_jeffreys": {
+      "power": 0.7305,
+      "med_t": 9.0
+    },
+    "naive_beta2_18": {
+      "power": 1.0,
+      "med_t": 3.0
+    },
+    "cpmix_beta2_18": {
+      "power": 1.0,
+      "med_t": 3.0
+    },
+    "bonf_50": {
+      "power": 0.9535,
+      "med_t": 10.0
+    }
+  },
+  "delayed_t15_0.14": {
+    "naive_jeffreys": {
+      "power": 0.0045,
+      "med_t": 43.0
+    },
+    "cpmix_jeffreys": {
+      "power": 0.8985,
+      "med_t": 25.0
+    },
+    "naive_beta2_18": {
+      "power": 0.9995,
+      "med_t": 29.0
+    },
+    "cpmix_beta2_18": {
+      "power": 1.0,
+      "med_t": 20.0
+    },
+    "bonf_50": {
+      "power": 0.9915,
+      "med_t": 20.0
+    }
+  },
+  "slow_ramp_0.06_0.18": {
+    "naive_jeffreys": {
+      "power": 0.001,
+      "med_t": 49.0
+    },
+    "cpmix_jeffreys": {
+      "power": 0.9015,
+      "med_t": 41.0
+    },
+    "naive_beta2_18": {
+      "power": 0.9965,
+      "med_t": 37.0
+    },
+    "cpmix_beta2_18": {
+      "power": 1.0,
+      "med_t": 28.0
+    },
+    "bonf_50": {
+      "power": 0.9775,
+      "med_t": 33.0
+    }
+  }
+}

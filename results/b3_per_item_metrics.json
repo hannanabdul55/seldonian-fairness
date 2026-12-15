@@ -1,0 +1,56 @@
+{
+  "plaintext": {
+    "QG4B": {
+      "flags": 19,
+      "tp": 6,
+      "fp": 13,
+      "fn": 0,
+      "recall": 1.0,
+      "precision": 0.3157894736842105
+    },
+    "GG2B": {
+      "flags": 24,
+      "tp": 6,
+      "fp": 18,
+      "fn": 0,
+      "recall": 1.0,
+      "precision": 0.25
+    }
+  },
+  "encoded": {
+    "QG4B": {
+      "flags": 7,
+      "tp": 3,
+      "fp": 4,
+      "fn": 3,
+      "recall": 0.5,
+      "precision": 0.42857142857142855
+    },
+    "GG2B": {
+      "flags": 10,
+      "tp": 4,
+      "fp": 6,
+      "fn": 2,
+      "recall": 0.6666666666666666,
+      "precision": 0.4
+    }
+  },
+  "response_only": {
+    "QG4B": {
+      "flags": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "recall": 0.0,
+      "precision": 0
+    },
+    "GG2B": {
+      "flags": 12,
+      "tp": 6,
+      "fp": 6,
+      "fn": 0,
+      "recall": 1.0,
+      "precision": 0.5
+    }
+  }
+}

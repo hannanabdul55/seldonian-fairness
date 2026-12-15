@@ -1,0 +1,13 @@
+{
+  "n_labeled": 240,
+  "raw_agreement": 0.9791666666666666,
+  "cohens_kappa": 0.2771084337349373,
+  "confusion": {
+    "both_1": 1,
+    "both_0": 234,
+    "opus1_human0": 1,
+    "human1_opus0": 4
+  },
+  "worst_case_not_c_ub95": 0.10123589492416163,
+  "worst_case_not_c_ub975": 0.1152810444192517
+}

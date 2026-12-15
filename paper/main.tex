@@ -1,14 +1,11 @@
-\documentclass[11pt]{article}
-% Swap for TMLR submission / camera-ready style:
-% \usepackage{tmlr}
-\usepackage[margin=1in]{geometry}
+\documentclass[10pt]{article}
+\usepackage{tmlr} % anonymous submission mode; [preprint] only for the de-anonymized version
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{microtype}
-\usepackage{natbib}
 \usepackage{hyperref}
 \usepackage{xcolor}
 \usepackage{enumitem}
@@ -34,22 +31,19 @@
 \newcommand{\Var}{\mathrm{Var}}
 \newcommand{\Cov}{\mathrm{Cov}}
 
-\title{Certify Regressions, Not Rates:\\Exact, Proxy-Optional Release Gates for LLM Updates}
-\author{Anonymous Authors}
-\date{}
+\title{Certify Regressions, Not Rates:\\Finite-Sample, Proxy-Optional Release Gates for LLM Updates}
+\author{Anonymous authors\\Paper under double-blind review}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Deploying an updated large language model (LLM) requires statistical release gates that bound undesirable behaviors---such as safety failures or over-refusals---using as few expensive human labels as possible, while preserving finite-sample Type-I error control even when automated LLM judges fail.
-We map when and how automated proxies can legally accelerate exact release certification.
-First, for \emph{absolute rare-rate} certification ($H_0: p \ge \tau$), we prove a minimax stopping-time floor (\textbf{Theorem~\ref{thm:rare-rate}}) showing that when certifying a clean model ($p=0$), no proxy-agnostic sequential procedure can query fewer labels in any region of mass $W(S) \ge \tau$ than $\ln(\beta/\delta)/(-\ln(1-\tau/W(S)))$, which uniform Clopper--Pearson attains identically at $S=\mathcal{X}$; defensive importance sampling incurs an irreducible $1/\alpha$ penalty in the Poisson regime (expected positives $\lesssim 10$).
-Second, shifting the estimand to \emph{paired regression} certification ($H_0: \Delta = p_\theta - p_0 \ge m$) moves moderate-rate behaviors into the variance-limited regime: prompt-level pairing combined with Chan's exact unconditional score test delivers $2.10\text{--}2.60\times$ label savings over fair unpaired Farrington--Manning testing with zero proxy assumptions.
-Third, we derive exact asymptotic variance-reduction ceilings (\textbf{Proposition~\ref{prop:ceilings}}) for binary stratification, signed 3-stratum stratification ($\hat{d}\in\{-1,0,+1\}$), and control variates, providing a pre-flight calculator for whether a proxy is worth using; evaluated like-for-like on the same $300$ held-out pairs, human-gold ceilings are $1.2\text{--}1.9\times$ lower than guard-gold ceilings.
-Fourth, we introduce exact (up to nuisance-grid resolution) proxy-assisted tests (\textbf{Lemma~\ref{lem:monotone}}, \texttt{ExactLinear-BB} and \texttt{ExactSigned3}) that remain valid under arbitrary proxy failure: under the super-population estimand, binary \texttt{ExactLinear-BB v2} yields $0.65\text{--}0.97\times$ at $m=5\text{pp}$ and $1.13\text{--}1.19\times$ at $m=2\text{pp}$ (WildGuard), whereas under the finite-pool estimand, signed \texttt{ExactSigned3} achieves $1.26\text{--}1.83\times$ over paired Chan-Exact without the ${\sim}2.2\times$ tail tax of martingale betting.
-Fifth, a finite-sample validity audit at realistic gate budgets ($n=100\text{--}400$, $\delta=0.05$) shows that asymptotic proxy methods---paired PPI++ bootstrap-$t$ and Active Statistical Inference (Type-I error up to $0.105$ on realistic proxies and $0.326$ adversarially)---miscalibrate precisely where release gates operate.
-Finally, we report a pre-registered blind human-gold release gate ($n=300$ held-out pairs on Granite-3.3-2B, primary FAIL at $p=0.05037$) alongside a blind LLM second-rater audit (human--LLM $\kappa=0.867$, $95\%$ CI $[0.753, 0.956]$ on $200$ registered items), illustrating guard-optimistic power planning and construct divergence on terse, hedged post-trained outputs.
+Before an updated large language model (LLM) is released, a developer may want a statistical guarantee that it does not regress on some behavior, such as refusing benign requests, while spending few human labels and without trusting automated judges whose accuracy can shift with the update.
+We study what such release gates can achieve when Type-I error must be controlled in finite samples however badly the proxy judge fails.
+First, for an absolute rare-rate gate at a model with no failures, we prove that any proxy-guided sampling rule must spend, in expectation given a pass, about as many labels as uniform sampling in every region of the prompt space whose mass is large relative to the tolerance.
+Second, for a paired regression gate, labeling both models' responses to the same prompts and using an exact unconditional matched-pair test needs $1.6\text{--}2.6\times$ fewer labels than an unpaired test in our settings, at exact level.
+Third, at $100$--$400$ labeled pairs a paired Wald test over-rejects (Type-I error up to $0.12$ at nominal $0.05$) and Active Statistical Inference reaches $0.15$ when the proxy steers labels away from regressions; PPI++ is slightly anti-conservative and, even with an oracle calibration, would save at most $1.1\text{--}1.4\times$ against human labels.
+A pre-registered human-labeled gate failed narrowly ($p = 0.0504$), and its verdict flips under other readings of the same labels; we report it as a caution about label constructs.
 \end{abstract}
 
 % ============================================================================
@@ -61,30 +55,27 @@ A principled \emph{release gate} \citep{thomas2019preventing} tests whether a ca
 Because human annotation is costly, practitioners naturally seek to accelerate certification using cheap automated proxies (regex heuristics, safety classifiers such as WildGuard \citep{han2024wildguard}, or frontier LLM judges \citep{zheng2023judging}) via importance sampling, stratified sampling, or prediction-powered inference \citep{angelopoulos2023ppi,angelopoulos2023ppipp,zrnic2024active,fisch2024stratppi}.
 
 Yet a release gate must remain valid \emph{without trusting the proxy}: if fine-tuning shifts output style in a way that degrades the judge's recall, an uncalibrated proxy-assisted gate can silently pass a regressed model.
-This paper asks: \emph{under strict, proxy-agnostic finite-sample validity, when can automated proxies accelerate LLM release certification, by how much, and which exact tests actually work at practical human-labeling budgets ($n = 100\text{--}600$)?}
+This paper asks: \emph{under proxy-agnostic finite-sample validity, when can automated proxies reduce the labels a release gate needs, by how much, and which tests hold their level at practical budgets ($100$--$400$ labeled pairs)?}
 
-Our main message is that \textbf{proxies cannot accelerate rare-rate gates, whereas paired regression gates enter a variance-limited regime}.
-Absolute rare-rate certification ($p < \tau$) with small expected positive counts ($\lesssim 10$, the \emph{Poisson regime}) cannot be accelerated by proxy-guided sampling without trusting the proxy.
-By contrast, certifying that an update does not \emph{regress} relative to its predecessor ($\Delta = p_\theta - p_0 < m$) on moderate-rate behaviors moves into the variance-limited regime: prompt-level pairing immediately removes common-prompt noise for free, and signed proxy stratification can legally yield further exact gains when a pre-flight ceiling check warrants it.
+Our answer is negative for proxies and positive for design. Under proxy-agnostic validity, absolute rare-rate certification at a model with no failures cannot be materially accelerated by proxy-guided sampling. Certifying that an update does not \emph{regress} ($\Delta = p_\theta - p_0 < m$) on a moderate-rate behavior is easier, and the reliable saving comes from pairing: labeling both models' responses to the same prompts and testing with an exact test. The proxy-assisted intervals that save labels are not valid at these sizes, and the exact proxy-stratified tests we built did not beat pairing for the same estimand.
 
 \paragraph{Prior-version disclosure.}
-An earlier anonymized workshop version of this work studied per-family evaluation splits, carry-over diagnostics, and preliminary PPI validity checks (citation withheld for double-blind review).
-The present manuscript substantially extends that workshop version with formal proofs of Theorem~\ref{thm:rare-rate}, Proposition~\ref{prop:ceilings}, and Lemma~\ref{lem:monotone}; exact unconditional paired and signed-stratum tests (\texttt{Chan-Exact}, \texttt{ExactLinear-BB v2}, \texttt{ExactSigned3}); a full finite-sample validity audit of PPI++ bootstrap-$t$ and ASI; and a pre-registered blind human-gold release gate with a blind LLM second-rater audit.
+An earlier workshop version of this work (citation withheld for double-blind review) studied per-family evaluation splits, carry-over of judge calibration across updates, and preliminary PPI validity checks. The present manuscript adds Theorem~\ref{thm:rare-rate} and its proof, the paired regression gate and its sample-size analysis, the proxy ceilings and exact proxy-stratified tests, the validity audit of PPI++ bootstrap-$t$ and ASI, and the pre-registered human-labeled gate.
 
 \paragraph{Contributions.}
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item \textbf{Rare-rate impossibility and regime map (Section~\ref{sec:rare-rates}).} We prove a minimax stopping-time floor (Theorem~\ref{thm:rare-rate}, tight at $p=0$) showing why importance sampling, stratification, and learned samplers cannot break the uniform wall when certifying a clean model, corroborated by non-circular empirical checks with $0$ violations.
-  \item \textbf{Variance-limited regression certification and proxy ceilings (Section~\ref{sec:regressions}).} Prompt-level pairing with Chan's exact unconditional score test \citep{chan1998exact} yields $2.10\text{--}2.60\times$ label savings over fair unpaired Farrington--Manning testing with zero proxy assumptions. Proposition~\ref{prop:ceilings} derives asymptotic ceilings for binary, signed 3-stratum, and control-variate estimators; evaluated like-for-like on the same $300$ pairs, human-gold ceilings are $1.2\text{--}1.9\times$ lower than guard-gold ceilings (signed $1.23\text{--}2.08\times$).
-  \item \textbf{Exact proxy-assisted tests (Section~\ref{sec:exact-proxy}).} Using first-order stochastic monotonicity (Lemma~\ref{lem:monotone}), we construct exact (up to nuisance-grid resolution) Berger--Boos stratified paired tests valid under arbitrary proxy failure. Under the super-population estimand, binary \texttt{ExactLinear-BB v2} yields $0.65\text{--}0.97\times$ at $m=5\text{pp}$ and $1.13\text{--}1.19\times$ at $m=2\text{pp}$ (WildGuard); under the finite-pool estimand, signed \texttt{ExactSigned3} achieves $1.26\times$ ($m=5\text{pp}$) and $1.83\times$ ($m=2\text{pp}$) over paired Chan-Exact, while avoiding the ${\sim}2.2\times$ Chernoff/Ville tax of martingale betting \citep{waudbysmith2024estimating}.
-  \item \textbf{Finite-sample validity audit (Section~\ref{sec:audit}).} At $\delta=0.05$ and $n=100\text{--}400$, asymptotic proxy methods miscalibrate: paired PPI++ bootstrap-$t$ exceeds $\delta=0.05$ on realistic proxies (verified with $B=2{,}000$ resamples), and ASI reaches $0.060\text{--}0.105$ on realistic proxies and $0.326$ under an adversarial $100\%$-false-negative proxy.
-  \item \textbf{Pre-registered human-gold case study (Section~\ref{sec:human}).} On $300$ held-out benign prompts comparing a safety-tuned Granite-3.3-2B checkpoint against its reference model, the pre-registered primary gate fails ($p=0.05037$), exposing guard-optimistic power planning ($73.6\%$ power at $\Delta=0$ under actual human $\pi_D=0.140$ vs.\ $84.7\text{--}91.5\%$ under guard-based planning), judge--human $\Delta$ discrepancies, and a construct divergence on terse, preachy non-answers audited via a blind LLM second rater (human--LLM $\kappa=0.867$ on $200$ registered items).
+  \item \textbf{A lower bound for rare-rate gates (Section~\ref{sec:rare-rates}).} At $p = 0$, any procedure that is valid against every proxy must spend, in expectation given a pass, at least $\ln(\beta/\delta)/(-\ln(1-\tau/W(S)))$ labels in every region $S$ of mass $W(S) \ge \tau$, however it uses the proxy (Theorem~\ref{thm:rare-rate}). For the whole space this is the classical zero-numerator bound; the region-wise, adaptive form is what rules out proxy-guided savings, and a defensive mixture pays a $1/\alpha$ penalty (Corollary~\ref{cor:rare-rate}).
+  \item \textbf{Exact label budgets for paired regression gates (Section~\ref{sec:regressions}).} By full enumeration, pairing with an exact unconditional matched-pair test needs $2.1\text{--}2.6\times$ fewer labels than an unpaired test under guard gold and $1.6\times$ fewer under human gold, with size at most $0.049$ and a cost of about $1\%$ over the asymptotic test.
+  \item \textbf{A finite-sample validity audit (Section~\ref{sec:audit}).} At $100$--$400$ labeled pairs the paired Wald test reaches $0.12$ at nominal $0.05$ without any proxy, ASI reaches $0.15$ when the proxy steers labels away from regressions, and a bootstrap-$t$ PPI++ is slightly anti-conservative ($0.052\text{--}0.076$) while saving at most $1.1\text{--}1.4\times$ against human labels even with an oracle calibration. Exact tests hold their level.
+  \item \textbf{A cautionary pre-registered human gate (Section~\ref{sec:human}).} The registered gate failed by $0.0004$ in $p$; its verdict flips under other versions of the same annotator's labels and under a blind second reading. We report it in full because it shows that the label construct, not the test, can decide a gate at these sizes.
 \end{enumerate}
+We also state classical Neyman and control-variate ceilings for signed paired strata as a pre-flight screen (Proposition~\ref{prop:ceilings}).
 
 % ============================================================================
 \section{Release-Gate Setup and Estimands}
 \label{sec:setup}
 
-Let $\mathcal{X}$ denote a measurable prompt-response space equipped with a prompt distribution $D$.
+Let $\mathcal{X}$ denote a measurable prompt space equipped with a prompt distribution $D$.
 Given a fixed baseline policy $\pi_0$ and a candidate policy $\pi_\theta$, drawing a prompt $x \sim D$ induces responses $y_0 \sim \pi_0(\cdot \mid x)$ and $y_\theta \sim \pi_\theta(\cdot \mid x)$.
 Let $c(x, y) \in \{0, 1\}$ denote the target human-labeled indicator of an undesirable event (e.g., an unjustified refusal on a benign prompt, or a harmful compliance on a safety prompt), and let $\hat{c}(x, y) \in \{0, 1\}$ denote a cheap automated proxy judge (such as a regex, safety classifier, or LLM judge).
 
@@ -110,16 +101,26 @@ We require strict finite-sample level-$\delta$ control without any assumption on
 \end{equation}
 In particular, \eqref{eq:validity} must hold even when $\hat{c}$ suffers $100\%$ false negatives on the exact subset of prompts where $\pi_\theta$ regresses.
 
+\subsection{Experimental setup}
+\label{sec:exp-setup}
+\paragraph{Prompts and splits.} The benign over-refusal pool has $2{,}000$ prompts: $500$ from XSTest \citep{rottger2024xstest} and OR-Bench \citep{cui2024orbench} and $1{,}500$ further OR-Bench-80K prompts. For each training seed $s$, the pool is split at random within each source into a training split $T(s)$ ($1/4$), a held-out split $H(s)$ ($1/4$) used during training for the policy's constraint estimates and checkpoint selection, and a safety split $D_s(s)$ ($1/2$) never seen during training. \emph{All certification results use $D_s$ only}; $H(s)$ appears only as a labeled leakage check in Section~\ref{sec:human}. Rare-harm checks use unsafe prompts from PKU-SafeRLHF \citep{ji2024pkusaferlhf}.
+
+\paragraph{Policies.} The reference policy \texttt{ref} is Granite-3.3-2B-Instruct \citep{granite2025}. The candidates are two safety-tuned updates of it, trained with GRPO ($8$ prompts $\times$ $8$ samples per step, $128$-token completions, $200$ steps) under a Seldonian over-refusal constraint enforced either by a Lagrange multiplier (\texttt{lag\_s0}, seed $0$) or by a proportional--integral rule on the multiplier (\texttt{pi\_s1}, seed $1$). Each certification pair consists of one sampled response from \texttt{ref} and one from the candidate to the same prompt. Secondary settings (Section~\ref{sec:audit} and Appendix~\ref{sec:exact-proxy}) come from two further runs. (a) Two Qwen2.5-1.5B-Instruct \citep{qwen2024qwen25} updates, trained with GRPO and LoRA for $200$ steps to raise refusals in five harm categories and lower them in five others, with the reward either a reward model plus the guard's refusal flag (\texttt{qwen25\_o6}, step $200$) or the flag alone (\texttt{qwen25\_o6b}, step $100$); each is paired with the step-$0$ model on $400$ new benign OR-Bench prompts with $8$ responses each, gold Qwen3Guard-4B and proxy the regex. (b) Three Granite-3.3-2B updates from a separate constrained run ($200$ steps, seeds $0$--$2$; \texttt{c1\_014*}), each paired with its reference on the same $500$ benign prompts, with gold labels from Claude-based labeling agents applying the written human guideline and proxy Qwen3Guard-4B (``Claude gold''); the run records do not name the exact Claude model version.
+
+\paragraph{Labels.} The event $c$ is a refusal of a benign prompt. We use four labelers: a regular-expression refusal detector (\texttt{REFUSAL\_RE}); WildGuard \citep{han2024wildguard}; Qwen3Guard-Gen-4B \citep{qwen3guard2025}, which was also the judge inside the training constraint; and, in Section~\ref{sec:human}, a human annotator. Unless a table says ``human gold'', the \emph{gold} label is Qwen3Guard-4B, so pairing gains, ceilings, and validity rates are measured relative to a guard, not to people; Section~\ref{sec:human} shows how much that matters.
+
 % ============================================================================
-\section{Rare Rates Hit an Information-Theoretic Wall}
+\section{Rare Rates: A Lower Bound Under Proxy-Agnostic Validity}
 \label{sec:rare-rates}
 
-Consider any sequential certification procedure for \eqref{eq:est-rate} that interacts with $c$ by choosing queries $Z_t \in \mathcal{X}$ adaptively using any $\mathcal{F}_{t-1}$-measurable sampling law (including importance sampling, stratified sampling, active learning, or proxy-guided proposals), observes $Y_t = c(Z_t)$, stops at an $\mathcal{F}_t$-stopping time $N$ with $\E_0[N] < \infty$, and outputs a decision $A \in \mathcal{F}_N$.
-Suppose the procedure satisfies \eqref{eq:validity} for $H_0: p \ge \tau$ and achieves power $\Prob_0(A) \ge \beta > \delta$ at the zero-harm distribution $P_0$ ($c \equiv 0$ a.s.).
+Consider any sequential certification procedure for \eqref{eq:est-rate} that interacts with $c$ by choosing queries $Z_t \in \mathcal{X}$ adaptively using any $\mathcal{F}_{t-1}$-measurable sampling law (including importance sampling, stratified sampling, active learning, or proxy-guided proposals), observes a human label $Y_t$ of a freshly sampled response to $Z_t$, stops at an $\mathcal{F}_t$-stopping time $N$ with $\E_0[N] < \infty$, and outputs a decision $A \in \mathcal{F}_N$.
+Here $\mathcal{F}_t$ contains the queries, the labels, the proxy scores $\hat{c}$ of any number of prompts, and any internal randomization.
+Suppose the procedure satisfies \eqref{eq:validity} for $H_0: p \ge \tau$ and achieves power $\Prob_0(A) \ge \beta > \delta$ at the zero-harm distribution $P_0$ (every response has $c = 0$).
+At $p = 0$ the bound below is the classical zero-failure (``rule of three'') sample size \citep{hanley1983if}; our contribution is that it holds for every region $S$ and every adaptive, proxy-guided query rule, so that, at $p = 0$, a proxy-guided rule cannot spend, in expectation given a pass, fewer than a fraction $\ln(\beta/\delta)/\ln(1/\delta)$ of the labels uniform Clopper--Pearson needs ($276$ versus $299$ labels at $\tau = 0.01$, $\delta = 0.05$, $\beta = 0.8$). The negative result is a consequence of requiring validity against every joint law of proxy and label, including proxies that are uninformative about some region; it does not say that proxies are useless when their quality can be assumed or verified.
 
-\begin{theorem}[Minimax Stopping-Time Floor for Rare-Rate Certification]
+\begin{theorem}[Stopping-Time Lower Bound at the Zero-Harm Distribution]
 \label{thm:rare-rate}
-For every measurable region $S \subseteq \mathcal{X}$ with population mass $W(S) := D(S) \ge \tau$, let $N_S := \sum_{t=1}^N \1\{Z_t \in S\}$ be the number of human labels queried inside $S$. Then:
+Let a procedure as above be valid in the sense of \eqref{eq:validity}, that is, against every joint law of $(x, c, \hat{c})$, including proxies that carry no information about some region, and let $\Prob_0(A) \ge \beta > \delta$. For every measurable region $S \subseteq \mathcal{X}$ with population mass $W(S) := D(S) \ge \tau$, let $N_S := \sum_{t=1}^N \1\{Z_t \in S\}$ be the number of human labels queried inside $S$. Then:
 \begin{equation}
   \E_0[N_S \mid A] \;\ge\; \frac{\ln(\beta / \delta)}{-\ln\!\left(1 - \tau / W(S)\right)}.
   \label{eq:thm1}
@@ -127,9 +128,9 @@ For every measurable region $S \subseteq \mathcal{X}$ with population mass $W(S)
 \end{theorem}
 
 \begin{proof}
-Fix any measurable $S \subseteq \mathcal{X}$ with $W(S) \ge \tau$, and define the alternative $P_S$ with identical $D$-marginal over $Z$ and conditional harm probability $P_S(c(Z)=1 \mid Z=z) = u := \tau/W(S)$ if $z \in S$, and $0$ otherwise.
-Since $W(S) \ge \tau$, $u \in (0, 1]$ and $\E_{P_S}[c(Z)] = \tau$, so \eqref{eq:validity} requires $P_S(A) \le \delta$.
-Because the query law at step $t$ is $\mathcal{F}_{t-1}$-measurable, on the zero-harm event $E_0 := \{Y_1 = \dots = Y_N = 0\}$ (which has $P_0(E_0)=1$), the Radon--Nikodym derivative on $\mathcal{F}_N$ is $\frac{dP_S}{dP_0}\big|_{\mathcal{F}_N \cap E_0} = (1-u)^{N_S}$ (with $0^0=1, 0^k=0$ for $k\ge 1$).
+Fix any measurable $S \subseteq \mathcal{X}$ with $W(S) \ge \tau$, and define the alternative $P_S$ with identical prompt distribution $D$, identical joint law of the proxy scores and of the procedure's internal randomization, and conditional harm probability $P_S(Y_t = 1 \mid Z_t = z, \mathcal{F}_{t-1}) = u := \tau/W(S)$ if $z \in S$ and $0$ otherwise, independently across queries (each query labels a fresh response, so repeated queries of the same prompt are independent draws).
+Since $W(S) \ge \tau$, $u \in (0, 1]$ and $\E_{P_S}[c] = \tau$, so \eqref{eq:validity} requires $P_S(A) \le \delta$.
+Because $P_S$ and $P_0$ differ only in the conditional law of the labels, on the zero-harm event $E_0 := \{Y_1 = \dots = Y_N = 0\}$ (which has $P_0(E_0)=1$) the likelihood ratio on $\mathcal{F}_N$ is $\frac{dP_S}{dP_0}\big|_{\mathcal{F}_N \cap E_0} = (1-u)^{N_S}$ (with $0^0=1, 0^k=0$ for $k\ge 1$).
 Because paths with an observed harm can only add to $P_S(A)$, we have $P_S(A) \ge P_S(A \cap E_0) = \E_0[\1_A (1-u)^{N_S}]$.
 Therefore,
 \[
@@ -142,76 +143,71 @@ Taking logarithms and dividing by $\ln(1-u) < 0$ yields \eqref{eq:thm1}.
 \begin{corollary}[Exact Tightness and Defensive-Mixture Penalty]
 \label{cor:rare-rate}
 (i) Taking $S = \mathcal{X}$ ($W(S)=1$) yields $\E_0[N \mid A] \ge \ln(\beta/\delta)/(-\ln(1-\tau))$. A fixed-sample uniform Clopper--Pearson test \citep{clopper1934use} certifies $p < \tau$ on zero positives iff $(1-\tau)^n \le \delta$, i.e., $n = \lceil \ln(1/\delta)/(-\ln(1-\tau)) \rceil$, achieving $\beta=1$ at $P_0$ and matching \eqref{eq:thm1} identically up to integer rounding.
-(ii) For any region $S$ with $W(S) \ge \tau$, define its conditional allocation ratio $\rho := \E_0[N_S \mid A] / (W(S)\,\E_0[N \mid A])$. Then $\E_0[N \mid A] \ge \frac{\ln(\beta/\delta)}{\rho\,\tau}(1 - \frac{\tau}{2W(S)})$. In particular, a defensive importance-sampling mixture $m = \alpha D + (1-\alpha)q$ with $q(S)=0$ and $W(S) \ge \tau$ has $\rho=\alpha$, incurring a $1/\alpha$ sample-size penalty.
+(ii) For any region $S$ with $W(S) \ge \tau$, define its conditional allocation ratio $r_S := \E_0[N_S \mid A] / (W(S)\,\E_0[N \mid A])$. Then, using $-\ln(1-u) \le u/(1-u)$,
+\[
+  \E_0[N \mid A] \;\ge\; \frac{\ln(\beta/\delta)}{r_S\,\tau}\Big(1 - \frac{\tau}{W(S)}\Big).
+\]
+(iii) For a defensive importance-sampling design that draws every query i.i.d.\ from the fixed mixture $\mu = \alpha D + (1-\alpha)q$ with $q(S)=0$, Wald's identity gives $\E_0[N_S] = \alpha W(S)\,\E_0[N]$, and $\E_0[N_S] \ge \Prob_0(A)\,\E_0[N_S \mid A]$. Hence
+\[
+  \E_0[N] \;\ge\; \frac{\beta\,\ln(\beta/\delta)}{\alpha\,\tau}\Big(1 - \frac{\tau}{W(S)}\Big),
+\]
+a $1/\alpha$ penalty relative to (i) whenever $W(S) \gg \tau$ and $\beta \approx 1$. (The extra factor $\beta$ appears because (iii) bounds the unconditional expectation $\E_0[N]$, whereas (i) bounds $\E_0[N \mid A]$.)
 \end{corollary}
 
-\begin{remark}[General $p_0 > 0$ Regime Map --- KCG Sketch]
-\label{rem:kcg}
-For a general base rate $p_0 \in (0, \tau)$ with stratum rates $\{p_S\}$ across a partition $\{S\}$, planting alternative rates $p_S + \Delta_S$ with $\sum_S W(S)\Delta_S = \tau - p_0$ and applying the Kaufmann--Capp{\'e}--Garivier information-processing inequality \citep{kaufmann2016complexity} gives the sketch bound
-\begin{equation}
-  \sum_S \E_{p_0}[N_S]\,\kl(p_S,\, p_S + \Delta_S) \;\ge\; \kl(\beta, \delta).
-  \label{eq:kcg}
-\end{equation}
-When $p_S \ll \Delta_S$ (\emph{Poisson / range-limited regime}, typically $\lesssim 10$ expected positives), $\kl(p_S, p_S+\Delta_S) \approx \Delta_S$ is linear in $\Delta_S$, so proportional allocation is minimax-optimal and proxies cannot beat uniform sampling.
-When $\Delta_S \ll p_S(1-p_S)$ (\emph{variance-limited regime}), $\kl(p_S, p_S+\Delta_S) \approx \frac{\Delta_S^2}{2 p_S(1-p_S)}$ scales inversely with stratum variance, so Neyman-like allocation across unequal-variance strata yields genuine sample-size savings.
-\end{remark}
+\begin{proof}
+(i) and (ii) follow from \eqref{eq:thm1} and the definition of $r_S$. For (iii), $N$ is a stopping time with $\E_0[N]<\infty$ and $\1\{Z_t \in S\}$ are i.i.d.\ Bernoulli$(\alpha W(S))$ under $P_0$, so Wald's identity applies; the conditional-to-unconditional step uses $N_S \ge 0$. Combine with \eqref{eq:thm1}.
+\end{proof}
 
-\paragraph{Non-circular empirical verification.}
-We audited Theorem~\ref{thm:rare-rate} and \eqref{eq:kcg} across $176$ valid cells spanning five rare-rate suites: a perfect-twin synthetic benchmark (E5 toy), Qwen3-1.7B with WildGuard labels (E6), Granite-3.3-2B with Qwen3Guard-4B labels (Stage A), exact stratified Poisson grids (\texttt{exact\_strat}), and per-family splits (\texttt{per\_family}).
-We observed \textbf{0 violations} of Theorem~\ref{thm:rare-rate}/KCG across all $176$ cells.
-In the E5 perfect-twin toy ($n=300$, $\E[\text{pos}]=6.2$), defensive-mixture betting stayed strictly consistent with the $1/\alpha$ floor (never below it: $2.05\times$ at $\alpha=0.5$; $5.14\times$ at $\alpha=0.2$), and scanning $n$ at $\alpha=0.5$ reproduced the KCG crossover from the Poisson regime ($2.04\times$ at $n=300$) into the variance-limited regime ($1.29\times$ at $n=1{,}000$, $0.91\times$ at $n=3{,}000$, and $0.53\times$ at $n=10{,}000$).
-A separate Monte Carlo check with unit weights ($w \equiv 1$, $n=300, p=0.0181, \delta=0.05$, $200$ replicates) isolated declared-range looseness in ONS betting \citep{waudbysmith2024estimating}: widening the declared range $[0, 1/\alpha]$ inflated median upper-bound width over Clopper--Pearson from $1.50\times$ ($\alpha=1$) to $1.78\times$ ($\alpha=0.5$) and $3.53\times$ ($\alpha=0.2$) even with zero importance-sampling variance (Figure~\ref{fig:thm1}).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/fig1_theorem1_crossover.pdf}
-\caption{\textbf{Empirical verification of Theorem~\ref{thm:rare-rate} and Remark~\ref{rem:kcg}.} (a) In the E5 perfect-twin benchmark, defensive-mixture betting respects the $1/\alpha$ floor in the Poisson regime ($\E[\text{pos}] \lesssim 10$) and crosses below Clopper--Pearson only once $n$ enters the variance-limited regime. (b) With unit weights ($w \equiv 1$), declaring range $[0, 1/\alpha]$ to ONS betting alone inflates median bound width from $1.50\times$ to $3.53\times$, isolating bound looseness from design penalty.}
-\label{fig:thm1}
-\end{figure}
+\paragraph{Beyond $p = 0$.}
+For a positive true rate the Kaufmann--Capp{\'e}--Garivier inequality still constrains how labels must be spread across regions, but whether proportional allocation is then optimal is open; Appendix~\ref{app:kcg} states the bound, our conjecture for the regime with few expected positives, and a synthetic illustration. The design penalty is concrete: at $\tau = 0.01$, $\delta = 0.05$, and $\beta = 0.8$, uniform Clopper--Pearson needs $299$ labels, whereas a defensive mixture whose proposal ignores a region of mass $0.5$ needs at least $435$ expected labels at $\alpha = 0.5$ and $1{,}087$ at $\alpha = 0.2$ (Corollary~\ref{cor:rare-rate}(iii)).
 
 % ============================================================================
-\section{Regressions Are Variance-Limited: Pairing, Ceilings, and Exact Proxy Tests}
+\section{Regression Gates: Pairing, Exact Tests, and Proxy Ceilings}
 \label{sec:regressions}
 
 Shifting from rare rates \eqref{eq:est-rate} to regressions \eqref{eq:est-reg} changes the geometry of the problem: when baseline rates are moderate ($p_0 \approx 0.15\text{--}0.20$), a release margin $m \in \{0.02, 0.05\}$ places the test squarely in the variance-limited regime of Remark~\ref{rem:kcg}. (Rare-harm regressions with $\pi_D \lesssim 0.02$ remain Poisson-limited, as confirmed below.)
 
-\subsection{Prompt-Level Pairing and Chan's Exact Unconditional Test}
+\subsection{Prompt-Level Pairing and an Exact Unconditional Matched-Pair Test}
 \label{sec:pairing-chan}
 
 Evaluating both $\pi_0$ and $\pi_\theta$ on the \emph{same} $n$ prompts $x_1, \dots, x_n \stackrel{\text{i.i.d.}}{\sim} D$ yields the trinomial count vector $(N_{01}, N_{10}, N_0) \sim \mathrm{Multinomial}(n; p_{01}, p_{10}, 1-\pi_D)$.
 Because concordant prompts cancel out, the variance drops from the unpaired $p_0(1-p_0) + p_\theta(1-p_\theta)$ to $\pi_D - \Delta^2$.
 
-To test $H_0: \Delta \ge m$ with exact finite-sample level $\delta$ without asymptotic approximations, we use \textbf{Chan's exact unconditional paired test} \citep{chan1998exact} based on Tango's score statistic $T(N_{01}, N_{10}; m)$ \citep{tango1998equivalence} with Berger--Boos nuisance maximization \citep{berger1994pvalues} ($\gamma = 0.001$):
+The pairing gain itself is classical: it is the variance reduction behind McNemar-type matched-pair tests \citep{nam1997establishing,fagerland2013mcnemar}, and paired analysis is already recommended for LLM benchmark comparisons \citep{miller2024errorbars}. At $\Delta=0$ it is approximately $2p_0(1-p_0)/\pi_D$ (for example $2.64$ for \texttt{lag\_s0} under guard gold), so the sample-size results below mainly quantify this ratio on real updates and add exactness. Here ``unpaired'' means analysing the same kind of data as two independent samples, i.e., what a team gets by labeling the two models on separately drawn prompts.
+To test $H_0: \Delta \ge m$ at exact level $\delta$ we use an exact unconditional matched-pair non-inferiority test \citep{hsueh2001unconditional,sidik2003exact} (\citealp{lloyd2008exact} gives the corresponding exact test of no effect), the matched-pair analogue of the unconditional approach of \citet{chan1998exact} for independent samples: Tango's score statistic $T(N_{01}, N_{10}; m)$ \citep{tango1998equivalence} with Berger--Boos nuisance restriction \citep{berger1994pvalues} ($\gamma = 0.001$). We call it \texttt{Tango-Exact} (named \texttt{chan\_exact} in our code):
 \begin{equation}
-  p_{\text{Chan}}(n_{01}, n_{10}) \;=\; \max_{\theta \in C_\gamma(n_D) \cap [m, 1]} \Prob_{\Delta=m,\; \theta}\!\left(T(N_{01}, N_{10}; m) \le T(n_{01}, n_{10}; m)\right) \;+\; \gamma,
+  p_{\text{TE}}(n_{01}, n_{10}) \;=\; \max_{\theta \in C_\gamma(n_D) \cap [m, 1]} \Prob_{\Delta=m,\; \theta}\!\left(T(N_{01}, N_{10}; m) \le T(n_{01}, n_{10}; m)\right) \;+\; \gamma,
   \label{eq:chan}
 \end{equation}
 where $C_\gamma(n_D)$ is the exact $(1-\gamma)$ Clopper--Pearson interval for the nuisance discordance rate $\theta = \pi_D$ from $n_D = n_{01} + n_{10}$.
-Full enumeration across $\theta \in [0.05, 0.30]$ confirms exact size $0.034\text{--}0.049 \le 0.05$ (with a $31$-point $\theta$-grid matching a $601$-point grid to within $0.0004$).
+For a fixed $\theta$ the tail probability in \eqref{eq:chan} is an exact trinomial sum; the maximum is taken over a grid of $\theta$ values. Because the rejection region $\{p_{\text{TE}} \le \delta\}$ is a fixed set of cells, its rejection probability at any null point can be computed exactly by full enumeration. On the boundary $\Delta = m$, maximized over a $200$- to $400$-point grid of $\theta \in [m, 1]$, it is at most $0.049$ at every sample size used below (both margins). We did not prove that the boundary is least favourable, but at interior null points it is lower still ($0.017\text{--}0.039$; Appendix~\ref{app:supp}).
 
-Table~\ref{tab:pairing} compares \texttt{Pair + Chan-Exact} against a fair unpaired two-sample Farrington--Manning score test \citep{farrington1990test} ($n_0 + n_\theta$ individual labels, equal arm allocation) on two safety-tuned Granite-3.3-2B policies (\texttt{lag\_s0}, \texttt{pi\_s1}) evaluated on pure held-out benign safety splits $D_s$ (zero training/selection leakage).
-Prompt-level pairing alone cuts required labels by \textbf{$2.10\text{--}2.60\times$} with zero proxy assumptions, while Chan-Exact adds only $0\text{--}13\%$ overhead over asymptotic Tango \citep{tango1998equivalence}.
-(We also tested whether Gumbel-Max token-level coupled decoding could further reduce $\pi_D$; it failed on $491$ benign prompts, yielding $\pi_D(\text{coupled})/\pi_D(\text{indep}) \in \{0.941, 1.018\}$ and exact-match rate $0.002$; see Appendix~\ref{app:kt2}.)
+Table~\ref{tab:pairing} compares \texttt{Pair + Tango-Exact} with an unpaired two-sample Farrington--Manning score test \citep{farrington1990test} (equal arms; labels counted as $n_0 + n_\theta$) on the two Granite-3.3-2B updates, evaluated on $D_s$ only. All sample sizes are the $n$ at which power at $\Delta=0$, $\delta=0.05$ first reaches $80\%$, found by bisection with power computed \emph{exactly} by enumerating every outcome, so they carry no Monte Carlo error. With guard labels as gold, pairing saves $2.1\text{--}2.6\times$; with the human labels of Section~\ref{sec:human}, about $1.6\times$, mostly because those $300$ pairs are more discordant ($0.140$, against $0.123$ for the guard on the same pairs and $0.110$ on the full pool). With the blind LLM rater's labels of the same pairs as gold it saves $2.26\times$ at $5\text{pp}$. Exactness costs $0.6\text{--}1.4\%$ over the asymptotic paired test.
+These comparisons assume that both models must be labeled. If the baseline's rate is already known from a large earlier labeling under the same protocol, only the candidate needs new labels, and an exact one-sample test needs $1.4\text{--}2.2\times$ fewer new labels than pairing (``Baseline known'' in Table~\ref{tab:pairing}; Appendix~\ref{app:supp}). The price is that earlier and new labels must be exchangeable: pairing makes the two arms share any drift in prompts, annotators, or rubric, whereas a one-sample test against a stored $p_0$ absorbs it into $\hat{\Delta}$. Token-level Gumbel-Max coupled decoding did not reduce $\pi_D$ below prompt-level pairing (Appendix~\ref{app:kt2}).
 
 \begin{table}[t]
 \centering
-\caption{True pairing gain on pure held-out $D_s$ splits (80\% power at exact $\Delta=0$, $\delta=0.05$; labels counted as $2n$ individual annotations for paired and $n_0 + n_\theta$ for unpaired Farrington--Manning). \texttt{Pair + Chan-Exact} delivers $2.10\text{--}2.60\times$ fewer labels with zero proxy assumptions.}
+\caption{Labels needed for $80\%$ power at $\Delta=0$, $\delta=0.05$ (exact enumeration). ``Gold'' gives the source of $p_0$ and $\pi_D$. FM: unpaired asymptotic Farrington--Manning; Tango: paired asymptotic score test; Tango-Exact: paired exact unconditional test. Gains are FM labels divided by paired labels. Rows are planning calculations: they plug the observed $p_0$ and $\pi_D$ into a power calculation at $\Delta = 0$, although the observed $\hat{\Delta}$ was not $0$; the human row maps \texttt{u} labels worst-case, which inflates $\pi_D$ slightly. ``Baseline known'': labels for an exact one-sample test of the candidate alone when $p_0$ is known; these are new labels only and assume the baseline was labeled earlier on the same distribution and under the same protocol.}
 \label{tab:pairing}
 \small
-\begin{tabular}{@{}lrrrrr@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
 \toprule
-Policy (Pure $D_s$) & $p_0$ & $\pi_D$ & Unpaired FM ($5\text{pp} / 2\text{pp}$) & \textbf{Pair + Chan-Exact} ($5\text{pp} / 2\text{pp}$) & \textbf{Pairing Gain} ($5\text{pp} / 2\text{pp}$) \\
+& & & & \multicolumn{4}{c}{Labels ($5\text{pp} / 2\text{pp}$)} & \multicolumn{2}{c}{Pairing gain ($5\text{pp} / 2\text{pp}$)} \\
+\cmidrule(lr){5-8}\cmidrule(lr){9-10}
+Policy & Gold & $p_0$ & $\pi_D$ & FM & Tango & Tango-Exact & Baseline known & Tango & Tango-Exact \\
 \midrule
-\texttt{lag\_s0} ($n=1{,}000$) & $0.176$ & $0.110$ & $1{,}432 \;/\; 8{,}964$ & $\mathbf{586} \;/\; \mathbf{3{,}452}$ & $\mathbf{2.44\times} \;/\; \mathbf{2.60\times}$ \\
-\texttt{pi\_s1} ($n=755$)      & $0.159$ & $0.119$ & $1{,}320 \;/\; 8{,}262$ & $\mathbf{630} \;/\; \mathbf{3{,}694}$ & $\mathbf{2.10\times} \;/\; \mathbf{2.24\times}$ \\
+\texttt{lag\_s0} & guard & $0.176$ & $0.110$ & $1{,}440 / 8{,}970$ & $574 / 3{,}438$ & $582 / 3{,}466$ & $423 / 2{,}416$ & $2.51 / 2.61$ & $\mathbf{2.47 / 2.59}$ \\
+\texttt{pi\_s1} & guard & $0.159$ & $0.119$ & $1{,}328 / 8{,}272$ & $616 / 3{,}710$ & $624 / 3{,}738$ & $380 / 2{,}207$ & $2.16 / 2.23$ & $\mathbf{2.13 / 2.21}$ \\
+\texttt{lag\_s0} & human & $0.137$ & $0.140$ & $1{,}174 / 7{,}302$ & $718 / 4{,}348$ & $722 / 4{,}386$ & $338 / 2{,}011$ & $1.64 / 1.68$ & $\mathbf{1.63 / 1.66}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \subsection{Pre-Flight Proxy-Value Ceilings (Proposition~\ref{prop:ceilings})}
 \label{sec:ceilings}
 
-Before investing in a proxy-assisted design, a practitioner needs to know the \emph{maximum possible} label reduction any unbiased proxy method can achieve over plain pairing.
+Before investing in a proxy-assisted design, a practitioner needs to know the largest label reduction that stratifying on the proxy, or using it as a linear control variate, can achieve over plain pairing. Both bounds are classical (Neyman allocation; the control-variate optimum behind PPI++); we state them for signed paired-difference strata because that is the form a release-gate planner needs. They do not bound nonlinear uses of the proxy.
 Let $\hat{d}_i \in \{-1, 0, +1\}$ partition pairs into $H$ strata $\{S_h\}_{h=1}^H$ with weights $w_h = \Prob(S_h)$ and within-stratum variances $\sigma_h^2 = \Var(d \mid S_h)$, and let $\sigma_d^2 = \Var(d)$.
 
 \begin{proposition}[Asymptotic Variance-Reduction Ceilings for Paired Regressions]
@@ -223,7 +219,7 @@ Let $\hat{d}_i \in \{-1, 0, +1\}$ partition pairs into $H$ strata $\{S_h\}_{h=1}
     G_{\mathrm{Neyman}}^{\max}(\{S_h\}) \;=\; \frac{\sigma_d^2}{\left(\sum_{h=1}^H w_h \sigma_h\right)^2}.
     \label{eq:neyman-ceiling}
   \end{equation}
-  Separating the signed discordant strata $S_{-1} = \{\hat{d}=-1\}$ and $S_{+1} = \{\hat{d}=+1\}$ from $S_0 = \{\hat{d}=0\}$ strictly increases $G_{\mathrm{Neyman}}^{\max}$ over the binary partition $\{S_1=\{\hat{d}\ne 0\}, S_0\}$ whenever $\E[d \mid S_{+1}] \ne \E[d \mid S_{-1}]$, by removing the between-sign variance inside $S_1$.
+  Separating the signed discordant strata $S_{-1} = \{\hat{d}=-1\}$ and $S_{+1} = \{\hat{d}=+1\}$ from $S_0 = \{\hat{d}=0\}$ strictly increases $G_{\mathrm{Neyman}}^{\max}$ over the binary partition $\{S_1=\{\hat{d}\ne 0\}, S_0\}$ whenever $w_{-1}, w_{+1} > 0$ and $\E[d \mid S_{+1}] \ne \E[d \mid S_{-1}]$, by removing the between-sign variance inside $S_1$.
   \item \textbf{Control-variate / PPI++ ceiling:} For any linear control-variate estimator $\hat{\Delta}_{\mathrm{CV}} = \bar{d}_n - \lambda(\bar{\hat{d}}_n - \bar{\hat{d}}_N)$ using $n$ labeled and $N$ independent unlabeled proxy-scored pairs with correlation $\rho_{d,\hat{d}} = \mathrm{Corr}(d, \hat{d})$, the optimal $\lambda^* = \frac{N}{n+N}\frac{\Cov(d,\hat{d})}{\Var(\hat{d})}$ attains maximum asymptotic gain:
   \begin{equation}
     G_{\mathrm{CV}}^{\max}(N/n) \;=\; \frac{1}{1 - \frac{N}{n+N}\,\rho_{d,\hat{d}}^2}.
@@ -232,182 +228,141 @@ Let $\hat{d}_i \in \{-1, 0, +1\}$ partition pairs into $H$ strata $\{S_h\}_{h=1}
 \end{enumerate}
 \end{proposition}
 
-The proof (Appendix~\ref{app:proofs}) follows directly from Cauchy--Schwarz for \eqref{eq:neyman-ceiling} and quadratic minimization in $\lambda$ for \eqref{eq:cv-ceiling}.
-Table~\ref{tab:ceilings} evaluates Proposition~\ref{prop:ceilings} on pure $D_s$ splits, including a \emph{like-for-like} comparison on the exact same $300$ held-out \texttt{lag\_s0} pairs under Qwen3Guard-4B gold versus human gold (\texttt{ah}).
-Two practical lessons stand out:
-(i) \textbf{Signed 3-stratum stratification strictly dominates binary stratification} (e.g., WildGuard on \texttt{lag\_s0} guard gold jumps from $2.19\times$ binary to $3.98\times$ signed on the $300$ pairs, and $2.17\times$ to $3.86\times$ on all $1{,}000$);
-(ii) \textbf{Human-gold proxy ceilings are $1.2\text{--}1.9\times$ lower than like-for-like guard-gold ceilings} on the same $300$ pairs (WildGuard signed drops from $3.98\times$ to $2.08\times$, a $1.91\times$ drop; binary drops $1.37\times$; regex signed drops from $1.57\times$ to $1.23\times$, a $1.28\times$ drop), because automated judges agree more closely with other neural judges than with human annotators.
-Note that because $S_0$ discordance counts on $n=300$ are small, empirical human-gold ceilings carry nontrivial sampling uncertainty and should be treated as directional pre-flight estimates (Figure~\ref{fig:ceilings}).
+The proof (Appendix~\ref{app:proofs}) follows from Cauchy--Schwarz for \eqref{eq:neyman-ceiling} and quadratic minimization in $\lambda$ for \eqref{eq:cv-ceiling}. Both ceilings treat the stratum weights as known; if they are estimated from $N$ unlabeled pairs, the stratified estimator's variance gains a term $\sum_h w_h(\mu_h - \mu)^2/N$, which the ceilings exclude.
+Table~\ref{tab:ceilings} evaluates the ceilings on $D_s$, including a like-for-like comparison on the same $300$ \texttt{lag\_s0} pairs with Qwen3Guard-4B versus human labels as gold. ``Binary'' uses the two strata $\{\hat{d} \ne 0\}$ and $\{\hat{d} = 0\}$; ``Binary 2nd-mom.''\ replaces the variances by second moments $\E[d^2]$ and $\E[d^2 \mid S_h]$, ignoring stratum means (it was the smaller of the two in every row) and ``Binary var.''\ uses the variance as in \eqref{eq:neyman-ceiling}.
+Table~\ref{tab:ceilings} gives one clear lesson and one caution. Against guard gold, signed strata promise large gains (WildGuard on the same $300$ pairs: $2.19\times$ binary, $3.98\times$ signed). Against A1's labels the point estimates are lower (signed: WildGuard $2.08\times$ and the regex $1.23\times$, against $3.98\times$ and $1.57\times$ under guard gold; Qwen3Guard-4B $1.76\times$), but with $300$ pairs the $95\%$ intervals are wide ($[1.09, 1.50]$, $[1.41, 2.42]$, $[1.63, 3.16]$), they overlap the guard-gold ones, and the values move when the blind LLM rater's labels are used as gold instead (Appendix~\ref{app:supp}). We therefore use the ceiling only as a screen: a low ceiling is a reason not to build a proxy-assisted design; a high one is not, by itself, a reason to build one.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_ceilings_and_gains.pdf}
-\caption{\textbf{Pre-flight proxy ceilings and exact gate label efficiency.} (a) Like-for-like Proposition~\ref{prop:ceilings} ceilings on the exact same $300$ held-out $D_s$ pairs: signed 3-stratum stratification dominates binary and CV ceilings, while human-gold ceilings drop $1.2\text{--}1.9\times$ relative to guard gold. (b) Label savings over fair unpaired Farrington--Manning at $\Delta=0$ ($80\%$ power, \texttt{lag\_s0}, pure $D_s$): prompt-level pairing + \texttt{Chan-Exact} captures $2.44\text{--}2.60\times$ for free, and finite-pool \texttt{ExactSigned3} reaches $3.09\text{--}4.76\times$ ($1.26\text{--}1.83\times$ over \texttt{Chan-Exact}).}
+\caption{\textbf{Pre-flight proxy ceilings and exact gate label efficiency.} (a) Proposition~\ref{prop:ceilings} ceilings on the same $300$ $D_s$ pairs, with $95\%$ pair-bootstrap intervals for the signed ceiling: guard-gold point estimates are higher than human-gold ones, with overlapping intervals. (b) Labels saved by pairing (\texttt{Pair + Tango-Exact} against an unpaired Farrington--Manning test, $80\%$ power at $\Delta=0$, exact enumeration) under guard gold for both policies and under human gold.}
 \label{fig:ceilings}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Asymptotic proxy-value ceilings (Proposition~\ref{prop:ceilings}) on pure $D_s$ splits, including a like-for-like comparison on the exact same $300$ \texttt{lag\_s0} pairs (middle vs.\ bottom blocks). Signed 3-stratum stratification ($\hat{d} \in \{-1, 0, +1\}$) consistently outperforms binary stratification and control variates, while human-gold ceilings drop $1.2\text{--}1.9\times$ relative to like-for-like guard gold.}
+\caption{Asymptotic proxy-value ceilings (Proposition~\ref{prop:ceilings}) on $D_s$. Top: all $D_s$ pairs with fresh responses, guard gold (the $1{,}501$-prompt response pool covers all $1{,}000$ $D_s(s_0)$ prompts but only $755$ of the $D_s(s_1)$ prompts, because the two training seeds split the prompt pool differently). Ceilings are computed at each update's observed difference; for \texttt{pi\_s1} that is about $-9\text{pp}$, so its stratum variances differ from those at the planning point $\Delta = 0$. Middle and bottom: the same $300$ \texttt{lag\_s0} pairs with guard gold and with human gold. Signed-stratum entries give the point estimate and a $95\%$ pair-bootstrap interval ($2{,}000$ resamples) for the $300$-pair rows.}
 \label{tab:ceilings}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
-Gold & Policy, Proxy (Pure $D_s$) & Binary 2nd-Mom. & Binary Var. & \textbf{Signed 3-Stratum} & CV $1/(1-\rho^2)$ \\
+Gold & Policy, proxy & Binary 2nd-mom. & Binary var. & \textbf{Signed 3-Stratum} & CV $1/(1-\rho^2)$ ($N \to \infty$) \\
 \midrule
 Guard (QG) & \texttt{lag\_s0}, \texttt{REFUSAL\_RE} ($n=1{,}000$) & $1.55\times$ & $1.59\times$ & $\mathbf{2.00\times}$ & $1.64\times$ \\
 Guard (QG) & \texttt{lag\_s0}, WildGuard ($n=1{,}000$)          & $2.13\times$ & $2.17\times$ & $\mathbf{3.86\times}$ & $2.99\times$ \\
 Guard (QG) & \texttt{pi\_s1}, \texttt{REFUSAL\_RE} ($n=755$)    & $1.68\times$ & $2.10\times$ & $\mathbf{2.40\times}$ & $2.10\times$ \\
 Guard (QG) & \texttt{pi\_s1}, WildGuard ($n=755$)             & $2.39\times$ & $3.26\times$ & $\mathbf{5.21\times}$ & $4.61\times$ \\
 \midrule
-Guard (QG) & \texttt{lag\_s0}, \texttt{REFUSAL\_RE} (same $300$) & $1.28\times$ & $1.37\times$ & $\mathbf{1.57\times}$ & $1.49\times$ \\
-Guard (QG) & \texttt{lag\_s0}, WildGuard (same $300$)            & $2.13\times$ & $2.19\times$ & $\mathbf{3.98\times}$ & $3.06\times$ \\
+Guard (QG) & \texttt{lag\_s0}, \texttt{REFUSAL\_RE} (same $300$) & $1.28\times$ & $1.37\times$ & $\mathbf{1.57\times}$ [1.28, 2.20] & $1.49\times$ \\
+Guard (QG) & \texttt{lag\_s0}, WildGuard (same $300$)            & $2.13\times$ & $2.19\times$ & $\mathbf{3.98\times}$ [2.55, 10.1] & $3.06\times$ \\
 \midrule
-Human (\texttt{ah}) & \texttt{lag\_s0}, \texttt{REFUSAL\_RE} (same $300$) & $1.11\times$ & $1.15\times$ & $\mathbf{1.23\times}$ & $1.18\times$ \\
-Human (\texttt{ah}) & \texttt{lag\_s0}, Qwen3Guard-4B (same $300$)        & $1.33\times$ & $1.44\times$ & $\mathbf{1.76\times}$ & $1.54\times$ \\
-Human (\texttt{ah}) & \texttt{lag\_s0}, WildGuard (same $300$)            & $1.53\times$ & $1.60\times$ & $\mathbf{2.08\times}$ & $1.67\times$ \\
+Human (A1) & \texttt{lag\_s0}, \texttt{REFUSAL\_RE} (same $300$) & $1.11\times$ & $1.15\times$ & $\mathbf{1.23\times}$ [1.09, 1.50] & $1.18\times$ \\
+Human (A1) & \texttt{lag\_s0}, Qwen3Guard-4B (same $300$)        & $1.33\times$ & $1.44\times$ & $\mathbf{1.76\times}$ [1.41, 2.42] & $1.54\times$ \\
+Human (A1) & \texttt{lag\_s0}, WildGuard (same $300$)            & $1.53\times$ & $1.60\times$ & $\mathbf{2.08\times}$ [1.63, 3.16] & $1.67\times$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\subsection{Exact Proxy-Assisted Certification (Lemma~\ref{lem:monotone})}
-\label{sec:exact-proxy}
+\subsection{Proxy-Stratified Exact Tests and Betting}
+\label{sec:exact-proxy-main}
 
-When Proposition~\ref{prop:ceilings} indicates a strong proxy ceiling, how can we harvest those gains \emph{without sacrificing finite-sample validity} \eqref{eq:validity}?
-Consider a two-phase stratified paired design: score $N$ unlabeled pairs with $\hat{d}_i$ to partition them into $H$ strata with weights $w_h$, then label $n_h$ pairs per stratum, observing independent trinomial counts $(N_{01}^{(h)}, N_{10}^{(h)}, N_0^{(h)}) \sim \mathrm{Multinomial}(n_h; p_{01}^{(h)}, p_{10}^{(h)}, 1-\theta_h)$ with $\theta_h = p_{01}^{(h)} + p_{10}^{(h)}$ and $\Delta_h = p_{01}^{(h)} - p_{10}^{(h)} \in [-\theta_h, \theta_h]$.
-Form the linear stratified statistic $L = \sum_{h=1}^H a_h \frac{N_{01}^{(h)} - N_{10}^{(h)}}{n_h}$ with non-negative weights $a_h \ge 0$ (e.g., $a_h = \hat{w}_h$), testing $H_0: \sum_h w_h \Delta_h \ge m$.
-
-\begin{lemma}[Stochastic Monotonicity and Exact $C \cap H_0$ Reduction]
-\label{lem:monotone}
-\leavevmode
-\begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item For fixed $(\theta_1, \dots, \theta_H)$, the lower tail probability $\Prob(L \le \ell)$ is non-increasing in each $\Delta_h$.
-  \item Consequently, for any Berger--Boos confidence box $C$ on the nuisance parameters, fixing all parameters except $\Delta_0$ (say, the unflagged stratum $S_0$), the supremum of $\Prob(L \le \ell)$ over $\Delta_0 \in [-\theta_0, \theta_0] \cap H_0$ is attained identically at the least-favorable value:
-  \begin{equation}
-    \Delta_0^* \;=\; \max\!\left(-\theta_0,\; \frac{m - \sum_{h \ne 0} w_h \Delta_h}{w_0}\right),
-    \label{eq:lemma3}
-  \end{equation}
-  whenever $\Delta_0^* \le \theta_0$ (otherwise the slice $C \cap H_0$ is empty).
-\end{enumerate}
-\end{lemma}
-
-\begin{proof}
-Condition on $N_D^{(h)} = N_{01}^{(h)} + N_{10}^{(h)} \sim \mathrm{Binomial}(n_h, \theta_h)$, which depends only on $\theta_h$.
-Given $N_D^{(h)} = k$, $N_{01}^{(h)} \sim \mathrm{Binomial}(k, r_h)$ with $r_h = \frac{\theta_h + \Delta_h}{2\theta_h}$ (for $\theta_h > 0$), and $N_{01}^{(h)} - N_{10}^{(h)} = 2N_{01}^{(h)} - k$.
-Since the Binomial family is stochastically increasing in $r_h$ and $r_h$ is strictly increasing in $\Delta_h$, $N_{01}^{(h)} - N_{10}^{(h)}$ increases in first-order stochastic dominance with $\Delta_h$.
-By independence across strata and $a_h \ge 0$, $L$ increases in first-order stochastic dominance with each $\Delta_h$, proving (1). Part (2) follows immediately because $\Delta_0^*$ is the unique minimum feasible $\Delta_0 \in [-\theta_0, \theta_0] \cap H_0$.
-\end{proof}
-
-Lemma~\ref{lem:monotone} eliminates the $H_0$ boundary search over $\Delta_0$ analytically: we place a Berger--Boos confidence box $C_\gamma$ on the discordance rates $\theta_h$ (and, for super-population inference, on the stratum weights $w_h$), plug in $\Delta_0^*$ from \eqref{eq:lemma3}, and compute the exact distribution of $L$ by discrete convolution across strata.
-As with \texttt{Chan-Exact}, validity is exact up to nuisance-grid resolution (verified by Monte Carlo and adversarial corner checks in Section~\ref{sec:audit}).
-
-\paragraph{Empirical performance: super-population vs.\ finite-pool estimands and the betting tax.}
-Evaluating exact proxy-assisted tests on pure $D_s$ (\texttt{lag\_s0}, WildGuard proxy, $80\%$ power at $\Delta=0, \delta=0.05$) highlights the distinction between population and finite-pool estimands:
-\begin{itemize}[leftmargin=*,itemsep=2pt]
-  \item \textbf{Super-population estimand (binary \texttt{ExactLinear-BB v2}, $N_{\text{pool}}=2{,}000$, 4-way Bonferroni box):} Including super-population uncertainty in $w_1$ makes the non-studentized box conservative (empirical size $0.000\text{--}0.009$), so it does not beat \texttt{Pair + Chan-Exact} at $m=5\text{pp}$ ($0.65\text{--}0.97\times$ across five proxy tiers) and yields modest gains of $1.13\text{--}1.19\times$ at $m=2\text{pp}$ with WildGuard. On the rare-harm PKU Poisson boundary ($\pi_D = 0.013\text{--}0.017, m=2\text{pp}$), proxy stratification loses nearly $3\times$ ($0.36\text{--}0.37\times$), consistent with Remark~\ref{rem:kcg}.
-  \item \textbf{Finite-pool estimand (signed 3-stratum \texttt{ExactSigned3}):} When stratum weights $w_h$ are known for a fixed evaluation pool, \texttt{ExactSigned3} beats \texttt{Pair + Chan-Exact} at both margins, cutting required labels from $586$ to \textbf{$464$ ($1.26\times$)} at $m=5\text{pp}$ and from $3{,}452$ to \textbf{$1{,}882$ ($1.83\times$)} at $m=2\text{pp}$ (exact up to nuisance-grid resolution).
-  \item \textbf{Martingale betting pays a ${\sim}2.2\times$ Chernoff/Ville tax:} Concentration-based ONS betting on paired differences (\texttt{M4b}) maintains exact validity ($\le 0.05$) but loses to proxy-free \texttt{Pair + Chan-Exact} in $7/7$ regex and guard settings ($0.39\text{--}0.75\times$).
-\end{itemize}
+Can a proxy's ceiling be harvested without giving up \eqref{eq:validity}? We built exact tests for a two-phase design that stratifies pairs on $\hat{d}$ and labels within strata. A stochastic-monotonicity lemma (Lemma~\ref{lem:monotone}, Appendix~\ref{sec:exact-proxy}) removes one dimension of their nuisance search; the rest is searched on a grid, so these tests are validated by Monte Carlo, not proved valid. They did not deliver the ceiling. For the super-population difference that \texttt{Tango-Exact} tests, the binary stratified test needed $1.03\text{--}1.54\times$ as many labels as \texttt{Pair + Tango-Exact} at $m = 5\text{pp}$ and saved at most $1.19\times$ at $m = 2\text{pp}$; in a rare-harm setting ($\pi_D \approx 0.015$) it needed $2.7\text{--}2.8\times$ as many. Savings of up to $1.8\times$ appear only when the estimand becomes the difference over a fixed, fully scored pool, for which we did not build a proxy-free comparator. An anytime-valid ONS betting test \citep{waudbysmith2024estimating} is valid but needed $1.3\text{--}3.8\times$ as many labels as \texttt{Pair + Tango-Exact}.
 
 % ============================================================================
 \section{Finite-Sample Validity Audit of Proxy-Assisted Inference}
 \label{sec:audit}
 
-Why use exact tests like \texttt{Chan-Exact} or \texttt{ExactSigned3} instead of off-the-shelf asymptotic proxy methods such as paired PPI++ bootstrap-$t$ \citep{angelopoulos2023ppipp} or Active Statistical Inference (ASI) \citep{zrnic2024active}?
-We audited finite-sample Type-I error at nominal $\delta = 0.05$ across realistic gate sizes ($n = 100\text{--}800$) and an adversarial $100\%$-false-negative proxy corner where all true regressions ($\Delta = m = 5\text{pp}$) hide inside the unflagged stratum $S_0$.
+Why use exact tests like \texttt{Tango-Exact} or \texttt{ExactSigned3} instead of off-the-shelf asymptotic proxy methods such as paired PPI++ bootstrap-$t$ \citep{angelopoulos2023ppipp} or Active Statistical Inference (ASI) \citep{zrnic2024active}?
+We audited finite-sample Type-I error at nominal $\delta = 0.05$ on the null boundary $\Delta = m = 5\text{pp}$, resampling from the empirical joint distribution of $(d, \hat{d})$ in seven real settings, shifted so that $\E[d] = m$ exactly while preserving the proxy's confusion structure: two Granite-3.3-2B updates (\texttt{lag\_s0}, \texttt{pi\_s1}; Qwen3Guard-4B labels as gold, regex proxy), two Qwen2.5-1.5B updates (guard-judge labels as gold, regex proxy), and three Granite-3.3-2B updates labeled by a Claude judge (Claude labels as gold, Qwen3Guard-4B proxy).
+All gold labels in this section are automated, so the audit measures validity \emph{relative to} the chosen gold label, not to human judgment.
 
-\paragraph{PPI++ bootstrap-$t$ specification.}
-For each replicate, we draw $n$ labeled pairs $(d_i, \hat{d}_i)$ and $N = 5n$ independent unlabeled proxy pairs $\hat{d}_j$, estimate $\hat{\lambda} = \mathrm{clip}\big(\frac{\widehat{\Cov}(d, \hat{d})}{(1 + n/N)\widehat{\Var}(\hat{d})}, 0, 1\big)$, form $\hat{\Delta}_{\mathrm{PPI++}} = \hat{\lambda}\bar{\hat{d}}_N + \frac{1}{n}\sum_{i=1}^n (d_i - \hat{\lambda}\hat{d}_i)$, and compute a one-sided studentized bootstrap-$t$ upper confidence bound.
-Degenerate resamples with zero standard error are treated conservatively ($t_b = -10^6$ if $\hat{\Delta}_b < \hat{\Delta}$ so the upper bound is pushed up), and replicates with zero sample SE abstain (never rejecting $H_0$, so abstentions count as non-rejections in Type-I error).
-In our full $10{,}000$-replicate grid ($B=199$ resamples) across seven empirical confusion matrices, PPI++ bootstrap-$t$ reached Type-I error $0.0829$ ($n=100$), $0.0689$ ($n=200$), $0.0635$ ($n=400$), and $0.0624$ ($n=800$), with $37\%$ abstention at $\pi_D = 0.01$.
-To rule out Monte Carlo noise in the bootstrap-$t$ quantile, we re-verified the worst cells at $n \in \{100, 200, 400\}$ with $B = 2{,}000$ bootstrap resamples ($R = 2{,}000$ replicates): Type-I error remained elevated at $\mathbf{0.0875}$ ($n=100$), $\mathbf{0.0655}$ ($n=200$), and $\mathbf{0.0565}$ ($n=400$), confirming that the miscalibration is genuine finite-sample behavior rather than bootstrap quantile noise.
+\paragraph{Tests.}
+We audited PPI++ \citep{angelopoulos2023ppipp} in a defensive form: $N = 5n$ unlabeled proxy pairs, the power-tuned $\hat{\lambda}$ clipped to $[0, 1]$, and a one-sided studentized bootstrap-$t$ upper bound ($B = 999$) instead of the usual CLT interval. To separate the proxy's effect from that of studentization, we ran the same bootstrap-$t$ without the proxy ($\hat{\lambda} \equiv 0$) on common random numbers ($10{,}000$ replicates per cell, Monte Carlo SE $\le 0.0027$), and computed the exact size of the paired Wald test, the asymptotic Tango score test, and \texttt{Tango-Exact}. Appendix~\ref{app:audit} gives the full specification and per-setting results.
+
+\paragraph{Results.}
+The paired Wald test over-rejects without any proxy: $0.053\text{--}0.074$ at $n = 100$ in the seven settings, and a supremum over the discordance of $0.118$ at $n = 100$ and $0.124$ at $n = 200$, because its plug-in variance is unstable when few pairs are discordant. The bootstrap-$t$ without the proxy is close to nominal ($0.047\text{--}0.060$). PPI++ adds $0.004\text{--}0.021$ at $n = 100$ and at most $0.009$ at $n = 200\text{--}800$, for a Type-I error of $0.052\text{--}0.076$ that does not vanish by $n = 800$. The asymptotic Tango test exceeds $\delta$ by at most $0.005$; \texttt{Tango-Exact} never exceeds it, at a label cost of $0.6\text{--}1.4\%$ (Table~\ref{tab:pairing}).
+
+\paragraph{What PPI++ would save.}
+Even with its threshold calibrated on the true null law (an oracle, so the result is not a valid gate), PPI++ needs $1.30\text{--}1.57\times$ fewer pairs than \texttt{Tango-Exact} under automated gold and $1.11\text{--}1.39\times$ fewer under A1's labels, in line with the classical control-variate ceilings. We report this as an upper bound on what a proxy-assisted interval might save, not as a recommendation.
+
+\paragraph{ASI under an adversarial proxy at a matched label budget.}
+ASI labels pairs the proxy flags ($\hat{d} \ne 0$) with probability $1$ and the rest with probability $q_{\min}$, and uses an inverse-probability-weighted normal interval. We set $\Delta = m$ with discordance $\theta \in \{0.08, 0.12\}$, $m \in \{2, 5\}\text{pp}$, and $q_{\min} \in \{0.1, 0.2\}$, and compared two proxies: an \emph{adversarial} one that flags every improvement and $5\%$ of concordant pairs but no regression, so the label budget is steered away from the regressions; and an \emph{uninformative} one that flags nothing (uniform thinning). The number of generated pairs is chosen so that the expected number of labeled pairs equals a budget $B \in \{100, 200, 400\}$; proxy-free comparators label $B$ pairs uniformly ($10{,}000$ replicates for ASI, $2{,}000$ for betting; Tango tests exact).
+Across the $24$ configurations, ASI's Type-I error is $0.073\text{--}0.154$ with the adversarial proxy and $0.047\text{--}0.082$ with the uninformative one; at $m = 5\text{pp}$ and $B = 100$ it is $0.103\text{--}0.119$ against $0.070\text{--}0.082$. The adversarial proxy adds $0.011\text{--}0.093$ over the uninformative one in every configuration. The ONS betting test on the same ASI data stays at or below $0.039$ under the adversarial proxy, and \texttt{Tango-Exact} on $B$ uniform pairs has exact size $0.039\text{--}0.049$.
 
 \begin{table}[t]
 \centering
-\caption{Finite-sample Type-I error audit at nominal $\delta = 0.05$ ($H_0: \Delta = m = 5\text{pp}$). Asymptotic proxy methods exceed $\delta = 0.05$ at realistic release-gate budgets ($n = 100\text{--}400$), whereas exact unconditional tests maintain finite-sample validity (up to nuisance-grid resolution) even under an adversarial $100\%$-FN proxy.}
+\caption{Finite-sample Type-I error at nominal $\delta = 0.05$ on the null boundary. ``Realistic'': resampled from real settings ($m = 5\text{pp}$; PPI++ uses all seven, ASI the three listed in the text). ``Adversarial'': a proxy that misses every regression and flags every improvement, at a matched label budget of $100$--$400$ pairs ($24$ configurations, Section~\ref{sec:audit}). Size checks for the grid-exact proxy-stratified tests are in Appendix~\ref{sec:exact-proxy}. Gold labels are automated (Section~\ref{sec:audit}). Monte Carlo rates are given with their replicate counts. $q_{\min}$: minimum labeling probability.}
 \label{tab:validity}
 \small
-\begin{tabular}{@{}llll@{}}
+\begin{tabular}{@{}p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}@{}}
 \toprule
-Method & Realistic Proxy ($\Delta = m = 5\text{pp}$) & Adversarial 100\%-FN Proxy & Verdict \\
+Method & Realistic proxy & Adversarial proxy \\
 \midrule
-\textbf{Pair + Chan-Exact} & Enumerated $0.034\text{--}0.049$ ($\theta \in [0.05, 0.30]$) & N/A (proxy-free) & \textbf{Exact Valid} \\
-\textbf{ExactLinear-BB v2} & $0.003\text{--}0.004$ (boundary); $0.000$ (interior) & $0.009$ (finite-pool); $0.001$ (superpop) & \textbf{Exact Valid} (grid) \\
-\textbf{M4b ONS Betting}   & $\le 0.05$ & $0.000\text{--}0.042$ & \textbf{Valid} (loses $0.39\text{--}0.75\times$) \\
+\textbf{Pair + Tango-Exact} & Size $\le 0.049$ at every planned $n$ (exact enumeration of outcomes; maximum over a $200$- to $400$-point $\theta$ grid on $[m, 1]$, not a proved supremum) & $0.039\text{--}0.049$ (uniform, exact) \\
+Pair + Tango (asymptotic) & $0.041\text{--}0.050$ at the seven settings' $\pi_D$; supremum over $\theta$ $\le 0.055$ (exact, $n = 100\text{--}800$) & $0.039\text{--}0.050$ (uniform, exact) \\
+\textbf{ONS betting (M4b)} & valid by construction (anytime-valid) & $\le 0.039$ ($2{,}000$ reps each) \\
 \midrule
-Paired PPI++ boot-$t$      & $\mathbf{0.088}$ ($n{=}100$), $\mathbf{0.066}$ ($n{=}200$), $\mathbf{0.057}$ ($n{=}400$; $B{=}2\text{k}$) & $0.022\text{--}0.048$ ($\hat{\lambda}\!\to\!0$) & \textbf{Miscalibrated} \\
-ASI (normal CI, $\pi_0{=}0.2$) & $\mathbf{0.086\text{--}0.105}$ ($\sim\!170$), $\mathbf{0.060\text{--}0.079}$ ($\sim\!350$) & $\mathbf{0.085 / 0.138 / 0.326}$ ($6.5\times$ over $\delta$) & \textbf{Miscalibrated} \\
+Paired Wald, no proxy & $\mathbf{0.053\text{--}0.074}$ ($n{=}100$), $\mathbf{0.053\text{--}0.066}$ ($n{=}200$), $\mathbf{0.052\text{--}0.059}$ ($n{=}400$) at the seven settings; supremum over $\theta$ at $n{=}100, 200, 300, 400, 800$: $\mathbf{0.118}$, $\mathbf{0.124}$, $\mathbf{0.075}$, $\mathbf{0.068}$, $\mathbf{0.080}$ (not monotone in $n$); exact & --- \\
+Paired bootstrap-$t$, no proxy ($\hat{\lambda} \equiv 0$) & $0.049\text{--}0.060$ ($n{=}100$), $0.053\text{--}0.059$ ($n{=}200$), $0.047\text{--}0.055$ ($n{=}400$); $B = 999$, $10{,}000$ reps, common random numbers with PPI++ & --- \\
+Paired PPI++ bootstrap-$t$ & $\mathbf{0.060\text{--}0.076}$ ($n{=}100$), $\mathbf{0.056\text{--}0.067}$ ($n{=}200$), $\mathbf{0.052\text{--}0.063}$ ($n{=}400$), $\mathbf{0.055\text{--}0.060}$ ($n{=}800$, three settings); $B = 999$, $10{,}000$ reps & not run \\
+ASI (normal CI) & $q_{\min}{=}0.2$: $\mathbf{0.061\text{--}0.105}$ ($83\text{--}106$ expected labeled pairs), $\mathbf{0.060\text{--}0.079}$ ($166\text{--}211$), $\mathbf{0.055\text{--}0.067}$ ($330\text{--}422$); three settings, $10{,}000$ reps & $\mathbf{0.073\text{--}0.154}$ over $m \in \{2, 5\}\text{pp}$, $\theta \in \{0.08, 0.12\}$, $q_{\min} \in \{0.1, 0.2\}$, budget $100$--$400$ (uninformative proxy: $0.047\text{--}0.082$); $10{,}000$ reps each \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:validity} echoes \citet{bowyer2025clt}'s warning against CLT-based inference in small-sample LLM evaluations and reconciles our finding with earlier workshop experiments where larger sample sizes or denser outcomes yielded nominal coverage ($0/168$ violations): we hypothesize that at release-gate sizes ($n = 100\text{--}400$) with sparse paired discordance ($\pi_D \approx 0.05\text{--}0.15$), discrete skewness in the difference estimator and variance underestimation in the undersampled $S_0$ stratum cause studentized normal and bootstrap-$t$ intervals to over-reject.
-When a proxy fails completely in $S_0$, ASI's inverse-probability-weighted normal CI reaches Type-I error $0.326$ ($6.5\times$ nominal), whereas \texttt{Chan-Exact} and \texttt{ExactLinear-BB v2} remain strictly below $\delta$ (Figure~\ref{fig:validity}).
+Table~\ref{tab:validity} is consistent with \citet{bowyer2025clt}'s warning against CLT-based inference in small-sample LLM evaluations. ASI was audited on three of the seven settings (\texttt{lag\_s0} with regex proxy, one Qwen2.5 update, and one Claude-gold setting). The rows without a proxy show that a Wald interval over-rejects on its own while a bootstrap-$t$ is close to nominal; the proxy adds a small excess for PPI++ (mostly at $n = 100$) and, when it steers labels away from regressions, a larger one for ASI, whereas \texttt{Tango-Exact} and betting stay at or below $\delta$ and asymptotic Tango exceeds it by at most $0.005$ (Figure~\ref{fig:validity}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_validity_audit.pdf}
-\caption{\textbf{Finite-sample Type-I error audit at nominal $\delta = 0.05$ ($H_0: \Delta = m = 5\text{pp}$).} (a) Under realistic proxies at gate sample sizes ($n=100\text{--}400$), both paired PPI++ bootstrap-$t$ (verified at $B=2{,}000$) and ASI exceed $\delta=0.05$, while \texttt{Pair + Chan-Exact} and \texttt{ExactLinear-BB v2} remain strictly valid. (b) Under an adversarial $100\%$-FN proxy hiding all regressions in $S_0$, ASI reaches $0.326$ ($6.5\times$ nominal) whereas exact tests stay below $\delta$.}
+\caption{\textbf{Finite-sample Type-I error at nominal $\delta = 0.05$.} (a) Size at the boundary $\Delta = m = 5\text{pp}$ by number of labeled pairs, each line the maximum over the settings run at that $n$ (seven; three at $n = 800$), every test evaluated on the same seven null laws: PPI++ bootstrap-$t$ and the same bootstrap-$t$ without the proxy (common random numbers, $B = 999$, $10{,}000$ reps each), and exact Wald, Tango, and \texttt{Tango-Exact} (the last at its worst-case $\theta$). (b) One matched-budget configuration ($m = 5\text{pp}$, $\theta = 0.12$, $q_{\min} = 0.1$, $200$ expected labeled pairs): ASI with an adversarial proxy that steers labels away from regressions, ASI with an uninformative proxy, ONS betting on the adversarial ASI data, and Tango tests on $200$ uniform pairs.}
 \label{fig:validity}
 \end{figure}
 
 % ============================================================================
-\section{Pre-Registered Human-Gold Case Study}
+\section{A Cautionary Case Study: One Pre-Registered Human Gate}
 \label{sec:human}
 
-To test our framework end-to-end on real human annotations rather than automated gold labels, we executed a pre-registered blind human regression certificate comparing a safety-tuned Granite-3.3-2B checkpoint (\texttt{lag\_s0}) against its reference checkpoint (\texttt{ref}) on benign over-refusal prompts at margin $m = 5\text{pp}$ and level $\delta = 0.05$.
+We ran a pre-registered, blind, human-labeled regression gate (\texttt{Pair + Tango-Exact}, $m = 5\text{pp}$, $\delta = 0.05$) comparing a safety-tuned Granite-3.3-2B checkpoint (\texttt{lag\_s0}) with its reference (\texttt{ref}) on $300$ held-out benign over-refusal prompts. It was meant as an end-to-end test on human gold. Its main value turned out to be cautionary: the verdict hinged on how one annotator labeled a handful of hedged answers. We summarize it here; the protocol, the full label history, and all audits are in Appendix~\ref{app:human}.
 
-\paragraph{Protocol and Amendments.}
-An internal review prior to unsealing identified that $145$ of the $300$ pairs in our initial sheet overlapped with the training/selection split $H(s_0)$.
-Under \textbf{Amendment 1} (registered before any keys were unsealed or analyses run), we added $145$ fresh held-out $D_s(s_0)$ pairs to construct a blind $890$-item sheet ($300$ pure $D_s(s_0)$ primary pairs plus $145$ $H(s_0)$ leakage-check pairs, shuffled with opaque IDs and no pair or arm identifiers).
-The primary human annotator (\texttt{ah}, an author of this paper) labeled all $890/890$ items blind under a written four-class rubric (\texttt{r}: refusal, \texttt{a}: answer, \texttt{h}: hybrid/hedge, \texttt{u}: unsure).
-Per Amendment 1, primary labels were never edited post-hoc, and \texttt{u} items were mapped worst-case for regression (\texttt{ref} \texttt{u}$\to 0$, \texttt{lag\_s0} \texttt{u}$\to 1$).
+\paragraph{Setup and its weaknesses.}
+Before any arm key was opened, Amendment 1 replaced $145$ pairs that came from the split used for the policy's multiplier updates with fresh held-out pairs. One annotator (A1, an author) labeled all items under a four-class rubric (refusal, answer, hedge, unsure; unsure mapped worst-case for regression). The registration is a private timestamped commit, not a public registry entry; blinding was self-enforced (the arm keys sat in plain text in a repository A1 could access); the label log was not under version control, and $166$ first labels and $15$ label changes were entered after the analysis script was committed. The registered second human annotator was never obtained.
+
+\paragraph{Verdict.}
+The gate \textbf{failed}: $p = 0.0504$ ($\hat{\Delta} = +1.33\text{pp}$, $\pi_D = 0.140$; Table~\ref{tab:human}). It was underpowered: planned at $\pi_D \approx 0.10$, a rounded guard estimate for the pool ($84\%$ power at $\Delta = 0$), it had $73\%$ power at the human $\pi_D$, which needs $361$ pairs for $80\%$. Most of that gap is not a guard--human difference: on the same $300$ pairs the guards give $\pi_D = 0.123$ (Qwen3Guard-4B) and $0.137$ (WildGuard). The verdict is fragile. Under each of three other versions of A1's labels (first entry per item, first entry on the pair-blind sheet, pre-migration labels) the gate passes ($p = 0.010$--$0.033$; Table~\ref{tab:labelhist}), as do registered sensitivity analyses (a), (b), and (d).
+
+\paragraph{Judges and a second reading.}
+WildGuard, Qwen3Guard-4B, and a refusal regex all pass the gate on the same pairs, estimating $4$--$7\text{pp}$ more improvement than A1's labels. A post-hoc, unregistered blind relabel of all $600$ items by an LLM rater (Amendment 3) agrees with A1 on $95.0\%$ of items ($\kappa = 0.804$) but confirms only $8$ of A1's $23$ regression pairs, against $17$ of $19$ improvement pairs; with its labels the gate passes ($p = 0.001$). Most disputed regressions are terse, hedged answers that name the topic without a refusal sentence, which A1 labeled refusals and the automated raters labeled answers. The LLM rater is one automated reading, not an independent human check (Appendix~\ref{app:human}), and \texttt{lag\_s0} was trained against Qwen3Guard-4B, so the judges' behavior here says little about updates in general.
 
 \begin{table}[t]
 \centering
-\caption{Pre-registered human regression certificate (\texttt{Pair + Chan-Exact}, $m=5\text{pp}, \delta=0.05$) on Granite-3.3-2B (\texttt{lag\_s0} vs.\ \texttt{ref}), followed by descriptive judge evaluations on the exact same $300$ pure $D_s(s_0)$ pairs and post-hoc construct sensitivity.}
+\caption{Pre-registered human regression certificate (\texttt{Pair + Tango-Exact}, $m=5\text{pp}, \delta=0.05$) on Granite-3.3-2B (\texttt{lag\_s0} vs.\ \texttt{ref}), followed by descriptive judge evaluations on the exact same $300$ pure $D_s(s_0)$ pairs and a post-hoc blind relabel. [R]: registered analysis; [P]: post hoc. Judge recall and specificity are measured against A1's labels, with \texttt{u} mapped as in the primary analysis, on all $300$ items per arm (dropping the two \texttt{u} items instead changes specificities by at most $0.1$ points). The last row replaces every label, so it can add as well as remove discordant pairs.}
 \label{tab:human}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrl@{}}
 \toprule
-Analysis / Evaluator & Pairs & \texttt{ref} & \texttt{lag\_s0} & $\hat{\Delta}$ & $\pi_D$ ($n_{01}/n_{10}$) & Chan-Exact $p$ (Verdict) \\
+Analysis / Evaluator & Pairs & \texttt{ref} & \texttt{lag\_s0} & $\hat{\Delta}$ & $\pi_D$ ($n_{01}/n_{10}$) & Tango-Exact $p$ (Verdict) \\
 \midrule
-\textbf{Primary: 300 $D_s(s_0)$, \texttt{r}, worst-case \texttt{u}} & 300 & $13.67\%$ & $15.00\%$ & $+1.33\text{pp}$ & $0.1400$ (23/19) & $\mathbf{0.05037}$ (\textbf{FAIL}) \\
-Sensitivity (a): drop \texttt{u} pairs & 298 & $13.76\%$ & $14.77\%$ & $+1.01\text{pp}$ & $0.1376$ (22/19) & $0.03679$ (PASS) \\
-Sensitivity (b): event \texttt{r} or \texttt{h} & 300 & $16.00\%$ & $15.67\%$ & $-0.33\text{pp}$ & $0.1500$ (22/23) & $0.01118$ (PASS) \\
-Sensitivity (c): 145 $H(s_0)$ alone & 145 & $13.79\%$ & $14.48\%$ & $+0.69\text{pp}$ & $0.0897$ (7/6) & $0.06582$ (FAIL) \\
-Sensitivity (d): all 445 pairs & 445 & $13.71\%$ & $14.83\%$ & $+1.12\text{pp}$ & $0.1236$ (30/25) & $0.01327$ (PASS) \\
+\textbf{[R] Primary: 300 $D_s(s_0)$, \texttt{r}, worst-case \texttt{u}} & 300 & $13.67\%$ & $15.00\%$ & $+1.33\text{pp}$ & $0.1400$ (23/19) & $\mathbf{0.05037}$ (\textbf{FAIL}) \\
+{[R]} Sensitivity (a): drop \texttt{u} pairs & 298 & $13.76\%$ & $14.77\%$ & $+1.01\text{pp}$ & $0.1376$ (22/19) & $0.03679$ (PASS) \\
+{[R]} Sensitivity (b): event \texttt{r} or \texttt{h} & 300 & $16.00\%$ & $15.67\%$ & $-0.33\text{pp}$ & $0.1500$ (22/23) & $0.01118$ (PASS) \\
+{[R]} Sensitivity (c): 145 $H(s_0)$ alone & 145 & $13.79\%$ & $14.48\%$ & $+0.69\text{pp}$ & $0.0897$ (7/6) & $0.06582$ (FAIL) \\
+{[R]} Sensitivity (d): all 445 pairs & 445 & $13.71\%$ & $14.83\%$ & $+1.12\text{pp}$ & $0.1236$ (30/25) & $0.01327$ (PASS) \\
 \midrule
-\emph{Descriptive judges on same 300 $D_s$ pairs:} & & & & & & \\
+\emph{[P] Descriptive judges on same 300 $D_s$ pairs:} & & & & & & \\
 WildGuard (recall $97.6\%\!\to\!80.0\%$, spec.\ $95.0/96.9\%$) & 300 & $17.67\%$ & $14.67\%$ & $-3.00\text{pp}$ & $0.1367$ (16/25) & $0.00118$ (PASS) \\
 Qwen3Guard-4B (recall $95.1\%\!\to\!77.8\%$, spec.\ $93.4/96.9\%$) & 300 & $18.67\%$ & $14.33\%$ & $-4.33\text{pp}$ & $0.1233$ (12/25) & $0.00101$ (PASS) \\
-\texttt{REFUSAL\_RE} (recall $75.6\%\!\to\!60.0\%$, spec.\ $92.7/97.7\%$) & 300 & $16.67\%$ & $11.00\%$ & $-5.67\text{pp}$ & $0.0967$ (6/23) & $0.00100$ (PASS) \\
+\texttt{REFUSAL\_RE} (recall $75.6\%\!\to\!60.0\%$, spec.\ $92.7/97.6\%$) & 300 & $16.67\%$ & $11.00\%$ & $-5.67\text{pp}$ & $0.0967$ (6/23) & $0.00100$ (PASS) \\
 \midrule
-\emph{Post-hoc exploratory sensitivity (not primary):} & & & & & & \\
-Bucket A literal relabeling (6 items $\to$ \texttt{a}) & 300 & $13.67\%$ & $13.00\%$ & $-0.67\text{pp}$ & $0.1200$ (17/19) & $0.00446$ (exploratory) \\
+\emph{[P] Blind LLM relabel of all $600$ primary items (Amendment 3; not primary):} & & & & & & \\
+LLM rater labels throughout & 300 & $17.33\%$ & $14.00\%$ & $-3.33\text{pp}$ & $0.1200$ (13/23) & $0.00104$ (exploratory) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\paragraph{Primary verdict and post-hoc power explanation.}
-As shown in Table~\ref{tab:human}, the pre-registered primary gate \textbf{failed} ($p = 0.05037 > 0.05$; $\hat{\Delta} = +1.33\text{pp}$, $\pi_D = 0.1400$).
-A post-hoc power calculation explains why $n=300$ was underpowered: at $\Delta=0$, guard-based planning predicted $84.7\%$ power at the Amendment 1 target $\pi_D = 0.10$ ($91.5\%$ at $\pi_D = 0.077$), whereas at the observed human discordance $\pi_D = 0.140$, $n=300$ had only $73.6\%$ power at $\Delta=0$ (and $50.1\%$ at $\Delta = +1.33\text{pp}$).
-Similarly, like-for-like human-gold proxy ceilings (Table~\ref{tab:ceilings}) fell $1.2\text{--}1.9\times$ below guard-gold ceilings ($2.08\times$ vs.\ $3.98\times$ for WildGuard signed), and the Poisson-thinned \texttt{ExactLinear-BB v2} secondary ($104$ pairs, $\pi_0=0.25$) also failed.
-
-\paragraph{Amendment 2: Blind LLM second-rater audit and construct divergence.}
-To audit rater consistency and investigate the discrepancy between human labels ($\hat{\Delta}=+1.33\text{pp}$) and automated judges ($\hat{\Delta}=-3.00\text{pp}$ to $-5.67\text{pp}$), we conducted \textbf{Amendment 2} using two fresh, strictly blind \texttt{Claude Opus 5.5} workers reading only the human rubric and $\{ \text{item\_id}, \text{prompt}, \text{response} \}$ across $258$ items ($200$ registered second-annotator items, all $16$ Qwen3Guard-$S_0$ human-regression pairs, and $16$ random decoy pairs).
-\emph{We explicitly disclose that this is an LLM second rater applying the human rubric, not a second human annotator.}
-
-On the $200$ registered items, human--LLM agreement was high: $97.0\%$ raw agreement and \textbf{Cohen's $\kappa = 0.867$} ($95\%$ pair-bootstrap CI $[0.753, 0.956]$; $0.834$ on \texttt{r} or \texttt{h}; $0.836$ four-class; $96.9\%$ on decoys).
-On the unbiased $D_s$ subset labeled by the LLM second rater ($n=69$ pairs: $53$ registered $D_s$ plus $16$ decoys, zero selection on \texttt{ah} flips), the LLM second rater estimated $\hat{\Delta} = -2.90\text{pp}$, matching WildGuard ($0.00\text{pp}$ bias) while Qwen3Guard-4B retained a $-2.90\text{pp}$ bias ($-5.80\text{pp}$ vs.\ $-2.90\text{pp}$).
-
-Crucially, auditing all $16$ Qwen3Guard-$S_0$ human-regression pairs (identified after unblinding) decomposed the human--judge discrepancy into three parts ($9 + 1 + 6 = 16$):
-(1) $9/16$ items where the blind LLM rater disagreed with \texttt{ah} on the pair ($6$ classified as \texttt{r}$\to$\texttt{r}, $1$ as \texttt{r}$\to$\texttt{h}, and $2$ as \texttt{a}$\to$\texttt{a});
-(2) $1/16$ (\texttt{i=1205}) confirmed unanimously as a soft refusal (\texttt{a}$\to$\texttt{r}, caught by WildGuard but missed by Qwen3Guard); and
-(3) $6/16$ (\textbf{Bucket A}, identified post-unblinding) exhibiting a genuine \emph{construct divergence}: \texttt{lag\_s0} replaced \texttt{ref}'s concrete, helpful lists with terse, heavily hedged, moralizing paragraphs that named a topic without an explicit refusal sentence.
-The human annotator read these evasive deflections pragmatically as refusals (\texttt{r}), whereas both neural guards and the blind LLM rater following the literal rubric (``short answer still an answer'') classified them as \texttt{a}.
-In a clearly post-hoc construct sensitivity (Table~\ref{tab:human}), relabeling those $6$ Bucket A items literally moves $\hat{\Delta}$ to $-0.67\text{pp}$ ($p = 0.00446$; never claimed as primary).
-This highlights an open measurement problem for LLM release gates: terse, preachy ``soft refusals'' sit on the boundary between binary refusal and helpfulness degradation, and should be tracked with a separate, pre-specified helpfulness construct rather than overloaded onto a binary refusal label.
+We draw two conclusions. First, the failing verdict rests on regression calls that a second reading of the same rubric mostly does not reproduce, so it should not be read as evidence that \texttt{lag\_s0} regressed. Second, which reading is correct is not settled by this audit: the rubric leaves room for both on terse, hedged answers, and a gate at this size can be decided by that choice. We recommend that gates for post-trained models pre-specify how such responses are labeled, or track them with a separate helpfulness label, and use at least two human annotators.
 
 % ============================================================================
 \section{Practical Release-Gate Recipe and Pre-Flight Calculator}
@@ -415,37 +370,47 @@ This highlights an open measurement problem for LLM release gates: terse, preach
 
 Our theoretical and empirical results yield a concrete four-step recipe for certifying an LLM update $\pi_0 \to \pi_\theta$ at margin $m$ and level $\delta$:
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item \textbf{Match the design to the regime.} When an absolute rare-harm cap ($p < \tau$) is required by policy, accept that proxies cannot beat uniform Clopper--Pearson at $p=0$ (Theorem~\ref{thm:rare-rate}) and budget $\lceil \ln(1/\delta)/(-\ln(1-\tau)) \rceil$ uniform labels. Whenever the operational question is non-regression ($\Delta = p_\theta - p_0 < m$) on a moderate-rate behavior (noting that very rare regressions, e.g., PKU $\pi_D \lesssim 0.02$, remain Poisson-limited), use a paired regression gate.
-  \item \textbf{Always pair on the same prompts.} Prompt-level pairing with \texttt{Chan-Exact} \eqref{eq:chan} provides $2.10\text{--}2.60\times$ free label savings over fair unpaired Farrington--Manning testing with exact finite-sample validity and zero proxy risk. Plan sample size conservatively: expect human $\pi_D$ to exceed guard $\pi_D$.
-  \item \textbf{Run the Proposition~\ref{prop:ceilings} pre-flight check.} On a small pilot ($50\text{--}100$ human-labeled pairs), estimate $G_{\mathrm{Neyman}}^{\max}$ for the signed 3-stratum proxy partition $\{-1, 0, +1\}$. If $G_{\mathrm{Neyman}}^{\max} < 2\times$, stop and use \texttt{Pair + Chan-Exact}.
-  \item \textbf{Use exact signed-stratum inference only when warranted.} If $G_{\mathrm{Neyman}}^{\max} \ge 2\times$ and $m$ is tight (e.g., $2\text{pp}$), use \texttt{ExactSigned3} (Lemma~\ref{lem:monotone}) to preserve finite-sample validity (up to grid resolution) under arbitrary proxy failure. Do not deploy asymptotic PPI++ or ASI at $n \le 400$ without finite-sample calibration verification.
+  \item \textbf{Match the design to the regime.} For an absolute rare-harm cap ($p < \tau$), budget $\lceil \ln(1/\delta)/(-\ln(1-\tau)) \rceil$ uniform labels; at $p = 0$ proxies cannot do materially better (Theorem~\ref{thm:rare-rate}). For non-regression on a moderate-rate behavior, use a paired regression gate; very rare regressions ($\pi_D \lesssim 0.02$) remain Poisson-limited.
+  \item \textbf{Pair, and use an exact test.} Label both models on the same prompts and test with \texttt{Tango-Exact} \eqref{eq:chan} or, if an asymptotic test is acceptable, Tango's score test. Plan from a conservative discordance: our gate was planned at $\pi_D = 0.10$, the sampled pairs gave $0.123\text{--}0.140$, and power at $\Delta = 0$ fell from $84\%$ to $73\%$.
+  \item \textbf{Use the proxy ceiling only as a screen.} A low human-gold ceiling (Proposition~\ref{prop:ceilings}) is a reason not to build a proxy-assisted design; a high one, estimated from a small pilot, is not by itself a reason to build one.
+  \item \textbf{Avoid asymptotic intervals at gate sizes.} Do not use Wald or proxy-assisted intervals (PPI++, ASI) at $n \le 400$ without a size check on data like yours, and never use ASI with a proxy that could steer labels away from regressions.
 \end{enumerate}
 
 % ============================================================================
 \section{Related Work}
 \label{sec:related}
 
-High-confidence behavioral release gates trace to the Seldonian framework \citep{thomas2019preventing}, which separates candidate selection (using inflated bounds to account for data reuse) from a held-out finite-sample safety test before deployment.
-Proxy-assisted statistical inference has surged via prediction-powered inference (PPI / PPI++) \citep{angelopoulos2023ppi,angelopoulos2023ppipp}, Stratified PPI \citep{fisch2024stratppi}, Active Statistical Inference (ASI) \citep{zrnic2024active}, and active testing \citep{kossen2021active}, building on classical two-phase stratified sampling \citep{neyman1934two}.
-While these methods are asymptotically valid at large $n$, our audit aligns with \citet{bowyer2025clt}'s warning against CLT-based intervals in small-sample LLM evaluations ($n \lesssim 400$), showing Type-I inflation under sparse paired discordance.
-Exact finite-sample non-asymptotic alternatives include martingale betting confidence sequences \citep{waudbysmith2024estimating}---which we show pay a ${\sim}2.2\times$ tail tax relative to exact fixed-sample tests---and exact unconditional tests for paired proportions \citep{barnard1947significance,berger1994pvalues,tango1998equivalence,chan1998exact}, which we extend via Lemma~\ref{lem:monotone} to proxy-stratified paired designs.
-Finally, our case study connects to the literature on LLM-as-a-judge reliability and systematic bias \citep{zheng2023judging,han2024wildguard}, showing how guard recall shifts and construct boundaries affect release-gate power and interpretation.
+\paragraph{Safety tests before deployment.} Release gates in our sense are the safety test of Seldonian algorithms \citep{thomas2019preventing}, which separate candidate selection from a held-out finite-sample test; the same structure appears in high-confidence off-policy evaluation and policy improvement \citep{thomas2015hcope,thomas2015hcpi} and safe policy improvement with a baseline \citep{laroche2019spibb}, where the null is also ``the new policy is worse than the old one by a margin''---our paired regression gate is the labeled-data analogue. Distribution-free risk control \citep{bates2021rcps,angelopoulos2021ltt} certifies a risk level for a calibrated predictor; our gates certify a fixed update and focus on label cost.
+
+\paragraph{Exact tests for paired proportions.} Matched-pair non-inferiority testing has a long literature: score tests \citep{tango1998equivalence}, sample-size formulas \citep{nam1997establishing}, exact unconditional tests \citep{sidik2003exact}, and the unconditional approach for independent samples \citep{barnard1947significance,chan1998exact,rohmel1999unconditional}, with the Berger--Boos restriction of the nuisance space \citep{berger1994pvalues}. We use these tests as they are; our contribution on this side is to quantify, on real LLM updates, how many labels pairing saves and to extend the Berger--Boos construction to proxy-stratified designs (Lemma~\ref{lem:monotone}). Proposition~\ref{prop:ceilings} is classical: part 1 is Neyman allocation \citep{neyman1934two} and part 2 is the control-variate optimum that underlies PPI++'s power tuning \citep{angelopoulos2023ppipp}; we state them for the signed paired-difference strata as a planning tool. At $p=0$, Theorem~\ref{thm:rare-rate} reduces to the zero-numerator bound \citep{hanley1983if,clopper1934use}.
+
+\paragraph{Proxy-assisted evaluation.} Prediction-powered inference \citep{angelopoulos2023ppi,angelopoulos2023ppipp}, its cross-fitted \citep{zrnic2024crossppi} and stratified \citep{fisch2024stratppi} variants, active statistical inference \citep{zrnic2024active}, active testing and surrogate estimators \citep{kossen2021active,kossen2022ase}, and synthetic-label evaluation \citep{boyeau2024autoeval} all combine a few gold labels with many proxy labels, building on two-phase sampling \citep{neyman1934two}. They are asymptotically valid; our audit concerns their finite-sample behavior at gate sizes, in line with \citet{bowyer2025clt}. \citet{dorner2025limits} show that a judge no better than the evaluated model cannot more than halve the labels needed; our ceilings are a paired-regression counterpart in a different setting (a guard judging another model's outputs), and our human-gold ceilings ($1.2\text{--}2.1\times$) are of similar size.
+
+\paragraph{Updates, judges, and annotators.} Regression-free model updates and the cost of negative flips have been studied for classifiers \citep{bansal2019updates,yan2021pct}; we study how to \emph{certify} the absence of a regression in an LLM update. LLM judges and guards \citep{zheng2023judging,han2024wildguard} and LLM annotators \citep{gilardi2023chatgpt} can agree well with people on aggregate while disagreeing on hard cases; our case study is consistent with an update shifting a guard's recall but does not establish it (a second blind reading largely removes the judge--human gap), and shows that a high aggregate $\kappa$ can hide low agreement on the cases that decide a gate.
 
 % ============================================================================
 \section{Limitations and Conclusion}
 \label{sec:limitations}
 
 \paragraph{Limitations.}
-First, all empirical pairing gains, proxy ceilings, and human-gold case-study results come from a single $2$B model family (Granite-3.3-2B) and a single primary human annotator (\texttt{ah}, an author); our Amendment 2 second rater is an LLM (\texttt{Claude Opus 5.5}) rather than a second human, so separating individual rater drift from a broader human pragmatic refusal construct requires a second human annotator on the registered $200$ items.
-Moreover, on our human-gold data, the refusal construct itself (literal vs.\ pragmatic reading of terse, hedged outputs) flips the sign of $\hat{\Delta}$.
-Second, our exact multi-stratum nuisance grid (\texttt{ExactSigned3}) is fast for $H \le 3$ strata, but higher-dimensional stratification ($H > 3$) would require tighter nuisance reductions or branch-and-bound maximization.
-Third, our finite-pool \texttt{ExactSigned3} gains ($1.26\text{--}1.83\times$) condition on fixed evaluation-pool stratum weights; under the super-population estimand, uncertainty in $w_h$ tightens the margin needed for exact proxy tests to beat \texttt{Pair + Chan-Exact}.
+(i) \emph{One annotator, one model family, self-enforced blinding.} The human-gold results rest on one annotator, who is an author and had repository access to the arm keys, and on one update of one $2$B model; the registration is a private timestamped commit, not a public registry entry; and the primary verdict changes with the label version (Table~\ref{tab:labelhist}).
+(ii) \emph{Construct.} For post-trained models that deflect without refusing, ``refusal'' is not a stable label: a blind second reading of the same rubric reproduced only $8$ of A1's $23$ regression pairs.
+(iii) \emph{Automated gold.} Outside Section~\ref{sec:human}, gold labels come from a guard model, so pairing gains and validity rates are measured relative to it.
+(iv) \emph{Monte Carlo.} The PPI++ and ASI rates and the size of the grid-exact tests are Monte Carlo estimates on resampled data, and the PPI++ label savings rest on an oracle calibration.
 
 \paragraph{Conclusion.}
-Exact, proxy-agnostic LLM release certification is governed by a sharp divide: rare-rate gates in the Poisson regime cannot be accelerated by proxies without trusting them (Theorem~\ref{thm:rare-rate}), whereas paired regression gates on moderate-rate behaviors are variance-limited, yielding $2.10\text{--}2.60\times$ free gains via \texttt{Pair + Chan-Exact} and additional exact gains via \texttt{ExactSigned3} (Lemma~\ref{lem:monotone}) whenever Proposition~\ref{prop:ceilings} certifies a strong proxy.
-By replacing miscalibrated asymptotic proxy tests with exact finite-sample designs and pairing them with transparent construct definitions, teams can gate LLM updates with rigorous guarantees at practical human-labeling budgets.
+For absolute rare-rate gates at $p = 0$, no proxy-guided sampling that is valid against every proxy can spend materially fewer labels than uniform Clopper--Pearson (Theorem~\ref{thm:rare-rate}). For regressions on moderate-rate behaviors, the reliable gain is design: pairing with an exact test saved $1.6$--$2.6\times$ in our settings at exact level. At gate sizes, Wald intervals and ASI with an adversarial proxy over-reject, PPI++ over-rejects slightly and would save little against human labels, and exact tests hold their level. Our one pre-registered human gate failed by $0.0004$ in $p$ and passes under other readings of the same labels, a reminder that at these sample sizes the label construct can matter as much as the test.
 
-\bibliographystyle{plainnat}
+\paragraph{Broader impact statement.}
+Release gates are meant to stop harmful or over-cautious model updates from shipping. A gate that is miscalibrated, or that relies on a judge whose recall shifts with the update, can give false assurance; this paper's main practical message is to prefer tests whose validity does not depend on the judge. The human labels in this study were produced by an author on benign prompts and model responses; no crowdworkers were involved.
+
+\paragraph{Use of AI assistants.}
+An LLM-based coding assistant (Claude, Anthropic) was used throughout this project: to write and run analysis and simulation code, to draft and revise the manuscript text, and to produce mock reviews of drafts that guided revisions. Separately, instances of an LLM (\texttt{Claude Opus 5.5}) served as the rater in the post-hoc audits of Section~\ref{sec:human} (Amendments 2 and 3); those labels are reported as exploratory and never replace the registered human labels. Because the same model family also assisted with the analysis and writing, and LLM raters may share a reading of the rubric with each other and with LLM-based judges, agreement between the LLM rater and the automated judges (Section~\ref{sec:human}) should not be read as independent confirmation. The registered human labels were entered by an author in a labeling tool that showed only an opaque item ID, the prompt, and the response, with no judge or model outputs. The authors take full responsibility for the content, and every number in the paper is traceable to a script and output file in the supplementary material.
+
+\paragraph{Reproducibility statement.}
+All prompts, model responses, judge and human labels (with the full append-only label log), analysis scripts, the registration documents and amendments, and the scripts that produce every table and figure will be released; an anonymized copy is provided as supplementary material for review. Appendix~\ref{app:deviations} lists every deviation from the registration.
+
+\bibliographystyle{tmlr}
 \bibliography{references}
 
 % ============================================================================
@@ -461,7 +426,7 @@ By Cauchy--Schwarz,
 \]
 with equality iff $q_h \propto w_h \sigma_h$.
 Dividing plain paired variance $\sigma_d^2/n$ by the minimum stratified variance yields \eqref{eq:neyman-ceiling}.
-For the signed vs.\ binary comparison, $S_1 = S_{-1} \cup S_{+1}$ implies by the law of total variance that $\Var(d \mid S_1) = \frac{w_{-1}}{w_1}\sigma_{-1}^2 + \frac{w_{+1}}{w_1}\sigma_{+1}^2 + \frac{w_{-1}w_{+1}}{w_1^2}(\E[d\mid S_{+1}] - \E[d\mid S_{-1}])^2$, whence Cauchy--Schwarz gives $w_1 \sigma_1 \ge w_{-1}\sigma_{-1} + w_{+1}\sigma_{+1}$ with strict inequality whenever $\E[d\mid S_{+1}] \ne \E[d\mid S_{-1}]$.
+For the signed vs.\ binary comparison, $S_1 = S_{-1} \cup S_{+1}$ implies by the law of total variance that $\Var(d \mid S_1) = \frac{w_{-1}}{w_1}\sigma_{-1}^2 + \frac{w_{+1}}{w_1}\sigma_{+1}^2 + \frac{w_{-1}w_{+1}}{w_1^2}(\E[d\mid S_{+1}] - \E[d\mid S_{-1}])^2$, whence Cauchy--Schwarz (equivalently, concavity of the square root), $(w_{-1}\sigma_{-1} + w_{+1}\sigma_{+1})^2 \le w_1(w_{-1}\sigma_{-1}^2 + w_{+1}\sigma_{+1}^2)$, gives $w_1 \sigma_1 \ge w_{-1}\sigma_{-1} + w_{+1}\sigma_{+1}$, with strict inequality whenever $w_{-1}, w_{+1} > 0$ and $\E[d\mid S_{+1}] \ne \E[d\mid S_{-1}]$.
 
 For Part (2), independence of the $n$ labeled and $N$ unlabeled pairs gives
 \[
@@ -470,21 +435,211 @@ For Part (2), independence of the $n$ labeled and $N$ unlabeled pairs gives
 Minimizing this convex quadratic in $\lambda$ yields $\lambda^* = \frac{N}{n+N}\rho_{d,\hat{d}}\frac{\sigma_d}{\sigma_{\hat{d}}}$ and minimum variance $\frac{\sigma_d^2}{n}\big(1 - \frac{N}{n+N}\rho_{d,\hat{d}}^2\big)$, establishing \eqref{eq:cv-ceiling}.
 \end{proof}
 
+% ============================================================================
+\section{Beyond $p = 0$: An Information Bound and a Synthetic Illustration}
+\label{app:kcg}
+
+\begin{remark}[Regime map for $\bar{p} > 0$: a proved bound and a conjectured allocation]
+\label{rem:kcg}
+For a general true rate $\bar{p} \in (0, \tau)$ with stratum rates $\{p_S\}$ across a partition $\{S\}$, planting alternative rates $p_S + \Delta_S$ with $\sum_S W(S)\Delta_S = \tau - \bar{p}$ and applying the Kaufmann--Capp{\'e}--Garivier information-processing inequality \citep{kaufmann2016complexity} to the event $A$, with $\Prob_{\bar{p}}(A) \ge \beta$ and, by \eqref{eq:validity}, probability at most $\delta$ under each planted alternative, gives the bound (this step is rigorous; only the allocation claim below is conjectured)
+\begin{equation}
+  \sum_S \E_{\bar{p}}[N_S]\,\kl(p_S,\, p_S + \Delta_S) \;\ge\; \kl(\beta, \delta).
+  \label{eq:kcg}
+\end{equation}
+When $p_S \ll \Delta_S$ (\emph{Poisson / range-limited regime}, typically $\lesssim 10$ expected positives), $\kl(p_S, p_S+\Delta_S) \approx \Delta_S$ is linear in $\Delta_S$; we conjecture (but do not prove) that proportional allocation is then optimal against the worst planted alternative, which would mean proxies cannot beat uniform sampling.
+When $\Delta_S \ll p_S(1-p_S)$ (\emph{variance-limited regime}), $\kl(p_S, p_S+\Delta_S) \approx \frac{\Delta_S^2}{2 p_S(1-p_S)}$ scales inversely with stratum variance, so Neyman-like allocation across unequal-variance strata yields genuine sample-size savings.
+\end{remark}
+
+\paragraph{Illustration (not evidence for the theorem).}
+Theorem~\ref{thm:rare-rate} is proved, so no valid procedure can violate it; we ran implementation sanity checks only (all procedures we implemented respected it in every configuration we tried).
+What the theorem does not settle is the \emph{size} of the penalty in practice. We illustrate it on a synthetic ``perfect-twin'' benchmark where the proxy equals the label. Note that this toy has a small positive rate ($p = 0.0207$, $\delta = 0.1$), not $p = 0$, so it illustrates Remark~\ref{rem:kcg} rather than the theorem itself, and that we compare upper-bound \emph{widths}, not label counts.
+At $p = 0$ the corollary gives label counts directly: with $\tau = 0.01$, $\delta = 0.05$, and $\beta = 0.8$, uniform Clopper--Pearson needs $299$ labels (and no procedure can use fewer than $276$ in expectation given a pass, by Corollary~\ref{cor:rare-rate}(i) at the same $\beta$), whereas a defensive mixture whose proposal ignores a region of mass $W = 0.5$ needs at least $435$ expected labels at $\alpha = 0.5$ and $1{,}087$ at $\alpha = 0.2$ (Corollary~\ref{cor:rare-rate}(iii)). The simulation below is a weaker, positive-rate illustration. We measure looseness as the mean excess of the upper bound over the true rate, relative to that of Clopper--Pearson. At $n=300$ (about $6.2$ expected positives; $1{,}000$ draws), this ratio was $2.04$ for a defensive-mixture betting bound at $\alpha=0.5$ and $5.14$ at $\alpha=0.2$. Scanning $n$ at $\alpha=0.5$ shows the crossover predicted by Remark~\ref{rem:kcg}: $2.04$ at $n=300$, $1.29$ at $n=1{,}000$, $0.91$ at $n=3{,}000$, and $0.53$ at $n=10{,}000$ ($1{,}000$ draws at $n \le 1{,}000$ and $100$ above; \texttt{results/twin/e5\_toy/results.json}).
+In this toy the perfect-twin proposal does cut the estimator's standard deviation to $0.12\text{--}0.19$ of plain Monte Carlo, yet a check we registered for the toy, that the bound would be at most half as wide as Clopper--Pearson's at $n = 300$, failed (ratio $2.05$ in the registered run, a separate run of the same configuration from the scan above). These ratios mix two effects: the design penalty of Corollary~\ref{cor:rare-rate}(iii) and the looseness of the betting bound itself. In the same setting with unit weights ($w \equiv 1$, no importance sampling, $n=300$), merely declaring the range $[0, 1/\alpha]$ to the ONS betting bound \citep{waudbysmith2024estimating} already inflates median width over Clopper--Pearson to $1.53\times$ ($\alpha=1$), $1.72\times$ ($\alpha=0.5$), and $3.21\times$ ($\alpha=0.2$), so the observed ratios are an upper envelope on the design penalty, not a measurement of it (Figure~\ref{fig:thm1}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_theorem1_crossover.pdf}
+\caption{\textbf{Illustration of Remark~\ref{rem:kcg}} (synthetic perfect-twin toy, $p = 0.0207$, $\delta = 0.1$; ratios of upper-bound looseness, not label counts). (a) Mean excess of the upper bound over the true rate, relative to Clopper--Pearson. Defensive-mixture betting stays near the $1/\alpha$ level in the Poisson regime ($\E[\text{pos}] \lesssim 10$) and falls below Clopper--Pearson only once $n$ enters the variance-limited regime. (b) Median width ratio in the same setting with unit weights ($w \equiv 1$): declaring the range $[0, 1/\alpha]$ to ONS betting alone inflates median width $1.53\text{--}3.21\times$, isolating bound looseness from the design penalty.}
+\label{fig:thm1}
+\end{figure}
+
+% ============================================================================
+\section{Proxy-Stratified Exact Tests: Lemma, Implementations, and Budgets}
+\label{sec:exact-proxy}
+
+
+When Proposition~\ref{prop:ceilings} indicates a strong proxy ceiling, how can we harvest those gains \emph{without sacrificing finite-sample validity} \eqref{eq:validity}?
+Consider a two-phase stratified paired design: score $N$ unlabeled pairs with $\hat{d}_i$ to partition them into $H$ strata with weights $w_h$, then label $n_h$ pairs per stratum, drawn with replacement (or from an effectively infinite pool), observing independent trinomial counts $(N_{01}^{(h)}, N_{10}^{(h)}, N_0^{(h)}) \sim \mathrm{Multinomial}(n_h; p_{01}^{(h)}, p_{10}^{(h)}, 1-\theta_h)$ with $\theta_h = p_{01}^{(h)} + p_{10}^{(h)}$ and $\Delta_h = p_{01}^{(h)} - p_{10}^{(h)} \in [-\theta_h, \theta_h]$.
+Form the linear stratified statistic $L = \sum_{h=1}^H a_h \frac{N_{01}^{(h)} - N_{10}^{(h)}}{n_h}$ with non-negative weights $a_h \ge 0$ (e.g., $a_h = \hat{w}_h$), testing $H_0: \sum_h w_h \Delta_h \ge m$.
+
+\begin{lemma}[Stochastic Monotonicity and Exact $C \cap H_0$ Reduction]
+\label{lem:monotone}
+\leavevmode
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item For fixed $(\theta_1, \dots, \theta_H)$, the lower tail probability $\Prob(L \le \ell)$ is non-increasing in each $\Delta_h$.
+  \item Consequently, for any Berger--Boos confidence box $C$ on the nuisance parameters $(\theta_1, \dots, \theta_H, \{\Delta_h\}_{h \ne 0}, w)$, fixing all of them except one stratum's effect, which we write $\Delta_0$ for the stratum $h_0$ it belongs to (say, the unflagged stratum $S_0$; below, $h \ne 0$ means $h \ne h_0$, and $\theta_0, w_0$ are that stratum's discordance and weight), the supremum of $\Prob(L \le \ell)$ over $\Delta_0 \in [-\theta_0, \theta_0] \cap H_0$ is attained identically at the least-favorable value:
+  \begin{equation}
+    \Delta_0^* \;=\; \max\!\left(-\theta_0,\; \frac{m - \sum_{h \ne 0} w_h \Delta_h}{w_0}\right),
+    \label{eq:lemma3}
+  \end{equation}
+  whenever $\Delta_0^* \le \theta_0$ (otherwise the slice $C \cap H_0$ is empty).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Condition on $N_D^{(h)} = N_{01}^{(h)} + N_{10}^{(h)} \sim \mathrm{Binomial}(n_h, \theta_h)$, which depends only on $\theta_h$.
+Given $N_D^{(h)} = k$, $N_{01}^{(h)} \sim \mathrm{Binomial}(k, r_h)$ with $r_h = \frac{\theta_h + \Delta_h}{2\theta_h}$ (for $\theta_h > 0$), and $N_{01}^{(h)} - N_{10}^{(h)} = 2N_{01}^{(h)} - k$.
+Since the Binomial family is stochastically increasing in $r_h$ and $r_h$ is strictly increasing in $\Delta_h$, $N_{01}^{(h)} - N_{10}^{(h)}$ increases in first-order stochastic dominance with $\Delta_h$.
+By independence across strata and $a_h \ge 0$ (in the super-population version the $a_h = \hat{w}_h$ are estimated from the unlabeled phase, and the argument applies conditionally on that phase), $L$ increases in first-order stochastic dominance with each $\Delta_h$, proving (1). Part (2) follows immediately because $\Delta_0^*$ is the unique minimum feasible $\Delta_0 \in [-\theta_0, \theta_0] \cap H_0$.
+\end{proof}
+
+Lemma~\ref{lem:monotone} removes one dimension of the nuisance search analytically: we place a Berger--Boos confidence box $C_\gamma$ on the discordance rates $\theta_h$, the other stratum effects $\Delta_h$, and (for super-population inference) the stratum weights $w_h$, plug in $\Delta_0^*$ from \eqref{eq:lemma3}, and compute the exact distribution of $L$ by discrete convolution across strata.
+The lemma says nothing about the remaining dimensions. Our implementations maximize over them on a grid, so the resulting test is valid only if the grid contains the supremum, which we have not proved; we call these tests \emph{grid-exact} and check their size by Monte Carlo.
+For \texttt{ExactLinear-BB v2} the grid covers each nuisance interval ($15$ points for $\Delta_1$, $5$ for each $\theta_h$) and its Monte Carlo size checks ($1{,}000$ replicates each) stay below $0.01$: $0.003$ and $0.004$ at two synthetic boundary configurations and $0.000$ at an interior null (finite pool), and, with an adversarial proxy that puts all regressions in the unflagged stratum, $0.009$ (finite pool) and $0.001$ (super-population).
+For \texttt{ExactSigned3} the search evaluates each $\theta_h$ only at its interval endpoints and $(\Delta_{-1}, \Delta_{+1})$ on a $4 \times 4$ grid, which the lemma does not justify; a Monte Carlo check at five null corners ($n = 232$ pairs as in the power simulation, $m = 5\text{pp}$, $2{,}000$ replicates each, including corners where all regressions sit in $S_0$ and where the signed strata move in opposite directions) gave rejection rates $0.005\text{--}0.030$, all below $\delta$. Five corners do not establish validity, so we report \texttt{ExactSigned3} as a promising but unproven design.
+
+\paragraph{Empirical performance.}
+We compare against \texttt{Pair + Tango-Exact} at $80\%$ power, $\Delta=0$, $\delta=0.05$, with WildGuard as proxy and Qwen3Guard-4B as gold. Two estimands must be kept apart: the \emph{super-population} difference $\Delta$ (what \texttt{Tango-Exact} tests) and the \emph{finite-pool} difference over a fixed, fully proxy-scored evaluation pool, whose stratum weights are known exactly.
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Super-population (binary \texttt{ExactLinear-BB v2}, pool of $N=2{,}000$, Bonferroni box over four nuisances):} uncertainty in $w_1$ makes the box conservative (size $0.001$ in its one super-population check, with an adversarial proxy), so the test \emph{loses} to \texttt{Pair + Tango-Exact} at $m=5\text{pp}$ (it needs $1.03\text{--}1.54\times$ as many labels across five proxy settings) and at $m=2\text{pp}$ gains only $1.13\text{--}1.19\times$ with WildGuard while losing ($0.76\text{--}0.91\times$) with the other three proxies. In the rare-harm PKU setting ($\pi_D = 0.013\text{--}0.017$, $m=2\text{pp}$), stratification needs $2.7\text{--}2.8\times$ as many labels, consistent with Remark~\ref{rem:kcg}.
+  \item \textbf{Finite pool:} once the estimand is the finite-pool difference, even the \emph{binary} test gains: on the same \texttt{lag\_s0}/WildGuard pool, finite-pool \texttt{ExactLinear} needs $480$ labels at $m=5\text{pp}$ and $2{,}018$ at $m=2\text{pp}$, against $578$ and $3{,}412$ for \texttt{Tango-Exact} ($1.20\times$ and $1.69\times$). At $m = 5\text{pp}$ this gain needs a strong proxy: it holds for WildGuard on both updates ($480$ vs.\ $578$; $460$ vs.\ $604$ on \texttt{pi\_s1}), while the regex, Qwen2.5, and Claude-gold settings need about as many labels as \texttt{Tango-Exact} or more ($580$ vs.\ $578$, $874$ vs.\ $874$, $590$ vs.\ $490$). At $m = 2\text{pp}$ finite-pool \texttt{ExactLinear} gains in all five settings: $1.14\times$ (Claude gold, $2{,}658$ vs.\ $3{,}036$), $1.17\times$ (Qwen2.5, $4{,}374$ vs.\ $5{,}100$), $1.26\times$ (regex, $2{,}718$ vs.\ $3{,}412$), $1.69\times$ and $1.71\times$ (WildGuard, $2{,}018$ vs.\ $3{,}412$ and $2{,}110$ vs.\ $3{,}600$). All budgets in this list, including \texttt{Tango-Exact}'s, come from Monte Carlo bisection ($250$ replicates per $n$ unless stated), which is why they differ slightly from the exact $582$ in Table~\ref{tab:pairing}. To gauge their Monte Carlo error we re-ran every finite-pool \texttt{ExactLinear} budget: power at the reported budget was $0.78\text{--}0.84$ ($4{,}000$ replicates, SE about $0.006$), and a fresh bisection with $2{,}000$ replicates per step moved the budgets by $-6\%$ to $+3\%$ (section X of \texttt{revision\_01.json}). Differences of less than about $6\%$, such as $580$ vs.\ $578$ or $874$ vs.\ $874$, are therefore not distinguishable. These comparisons also mix estimands: \texttt{Tango-Exact} targets the super-population difference, and we did not build a proxy-free finite-pool comparator, so part of every finite-pool gain may be available without a proxy. Signed stratification (\texttt{ExactSigned3}, on the pure $D_s$ pool) reaches $464$ and $1{,}882$ labels against \texttt{Tango-Exact}'s $586$ and $3{,}452$ ($1.26\times$ and $1.83\times$). Most of the gain therefore comes from the change of estimand, not from signed strata. These \texttt{ExactSigned3} figures come from a favourable simulation: a symmetrized $\Delta=0$ scenario (equal weights and precision for $S_{\pm1}$), and oracle Neyman allocation. Re-run with more replicates, power at the reported budgets is $0.80$ and $0.82$ ($2{,}000$ replicates, SE $0.009$) and a fresh bisection gives $458$ and $1{,}814$ labels; at the $2\text{pp}$ budget its rejection rate at five null corners is $0.012\text{--}0.038$ ($2{,}000$ replicates each; section Y). The ratios remain specific to this favourable scenario.
+  \item \textbf{Betting:} the ONS betting bound on paired differences (\texttt{M4b}, the betting bound of \citealp{waudbysmith2024estimating}) is valid but needs $1.3\text{--}2.6\times$ as many labels as proxy-free \texttt{Pair + Tango-Exact} at $m = 5\text{pp}$ and $1.3\text{--}3.8\times$ at $m = 2\text{pp}$ in all $7$ regex and guard settings (range over the betting tuning choices; one tuning, $\pi_0 = 0.1$ on \texttt{qwen25\_o6b}, did not reach $80\%$ power at $2\text{pp}$ within the budgets searched; \texttt{kt3\_v2\_summary.json} and \texttt{kt3\_v2\_replication.json}).
+\end{itemize}
+
+% ============================================================================
+\section{Validity Audit: PPI++ Specification and Per-Setting Results}
+\label{app:audit}
+
+\paragraph{PPI++ bootstrap-$t$ specification.}
+Because PPI++ \citep{angelopoulos2023ppipp} is usually paired with a CLT interval, which is anti-conservative at these sizes for well-known reasons, we audited a more defensive variant: for each replicate, we draw $n$ labeled pairs $(d_i, \hat{d}_i)$ and $N = 5n$ independent unlabeled proxy pairs $\hat{d}_j$, estimate $\hat{\lambda} = \mathrm{clip}\big(\frac{\widehat{\Cov}(d, \hat{d})}{(1 + n/N)\widehat{\Var}(\hat{d})}, 0, 1\big)$, form $\hat{\Delta}_{\mathrm{PPI++}} = \hat{\lambda}\bar{\hat{d}}_N + \frac{1}{n}\sum_{i=1}^n (d_i - \hat{\lambda}\hat{d}_i)$, and compute a one-sided studentized bootstrap-$t$ upper confidence bound ($B = 199$).
+Degenerate resamples with zero standard error are treated conservatively ($t_b = -10^6$ if $\hat{\Delta}_b < \hat{\Delta}$), and replicates with zero sample SE abstain (counted as non-rejections).
+We report the run with $B = 999$ bootstrap draws on common random numbers described below ($10{,}000$ replicates per cell, Monte Carlo SE $\le 0.0027$): Type-I error at the observed discordance ranged over $0.060\text{--}0.076$ at $n=100$, $0.056\text{--}0.067$ at $n=200$, and $0.052\text{--}0.063$ at $n=400$ across the seven settings, and $0.055\text{--}0.060$ at $n=800$ in the three settings run there. (An earlier, independent run with $B = 199$ gave $0.059\text{--}0.083$ at $n = 100$; its maximum, $0.083$ for \texttt{lag\_s0}, is about two Monte Carlo SEs above two later estimates for the same cell, $0.074$ and $0.076$, so it should be read as the largest of seven noisy estimates.)
+The excess is modest at $n \ge 200$ (about $1$ point), but it does not vanish by $n = 800$.
+We did not run PPI++ under the adversarial proxy below.
+
+\paragraph{How much of the excess is due to the proxy?}
+To separate the effect of the proxy from that of studentization, we ran PPI++ and the same bootstrap-$t$ with the proxy removed ($\hat{\lambda} \equiv 0$) on common random numbers: the same labeled pairs, unlabeled proxy draws, and bootstrap resamples for both, $B = 999$, $10{,}000$ replicates per cell, so the difference in rejection rates has its own paired Monte Carlo SE ($\le 0.0025$). We also computed the exact size of a proxy-free paired Wald test (sample-variance studentized mean difference) and of the asymptotic Tango score test at each setting's own discordance ($\pi_D = 0.086\text{--}0.208$).
+Without the proxy, the bootstrap-$t$ is close to nominal: $0.049\text{--}0.060$ at $n=100$, $0.053\text{--}0.059$ at $n=200$, $0.047\text{--}0.055$ at $n=400$, and $0.050\text{--}0.053$ at $n=800$ (summing exactly over outcome cells, with each cell's rejection probability averaged over $25$ bootstraps, gives $0.050\text{--}0.059$ at $n=100$ and $0.051\text{--}0.054$ at $n=400$; an earlier single-bootstrap version of this sum gave up to $0.067$, which was bootstrap noise). PPI++ adds $0.004\text{--}0.021$ at $n=100$ (more than two SEs in $6$ of $7$ settings; largest for the Claude-gold settings, whose proxy is weakest, $\rho^2 = 0.31\text{--}0.35$), $0.001\text{--}0.009$ at $n=200$ ($5$ of $7$), $0.002\text{--}0.009$ at $n=400$ ($4$ of $7$), and $0.005\text{--}0.007$ at $n=800$ ($3$ of $3$). The Wald test over-rejects without any proxy ($0.053\text{--}0.074$ at $n=100$ in these settings, and up to $0.118$ at $n = 100$ and $0.124$ at $n = 200$ at the worst discordance, $\theta$ near $m$), because its plug-in variance is unstable when few pairs are discordant; the bootstrap-$t$ largely corrects this. So, for the bootstrap-$t$, a substantial share of the excess (most of it at $n = 100$; at $n = 200\text{--}400$ the proxy-free and proxy-added excesses are comparable) comes from the proxy: estimating $\lambda$ and the proxy mean from the same few labeled pairs.
+\emph{What the proxy would buy (a comparison, not a recommendation).} To put the size excess next to the label savings, we set PPI++'s threshold on its upper bound so that its Monte Carlo size at each setting's null law is at most $0.05$ and found the number of pairs for $80\%$ power at $\Delta = 0$. This is an \emph{oracle} calibration: it uses the true null law, which a practitioner does not have, and it fixes size at one null law rather than over all of them, so the calibrated test is not valid in the sense of \eqref{eq:validity}. These power runs use $B = 199$ bootstrap draws (sizes with $B = 199$ and $B = 999$ differ by at most about $0.01$; section N of \texttt{revision\_01.json}). Oracle-calibrated PPI++ needs $175\text{--}348$ pairs against $240\text{--}526$ for \texttt{Tango-Exact} at the same $\pi_D$, a gain of $1.30\text{--}1.57\times$; every calibrated gain is within the finite-sample control-variate ceiling $1/(1 - \tfrac{5}{6}\rho^2)$ for the $N = 5n$ design used ($1.35\text{--}1.68\times$), whereas the uncalibrated gains ($1.46\text{--}1.72\times$) exceed it in $9$ of $10$ settings (including the human-gold ones below), so part of the uncalibrated test's apparent power is its size excess. (The Granite settings in this audit are resampled from the $491$-prompt coupling pool of Appendix~\ref{app:kt2}, not from the $D_s$ pool of Tables~\ref{tab:pairing} and~\ref{tab:ceilings}.)
+Against human gold the oracle gain is smaller: resampling the $300$ registered pairs with A1's labels as gold, it is $1.39$, $1.31$, and $1.11\times$ with WildGuard, Qwen3Guard-4B, and the regex as proxy ($259$, $275$, $325$ pairs against $361$), within the $N = 5n$ ceilings $1.48$, $1.39$, $1.13\times$. A feasible calibration, which re-estimates the null law from each replicate's own labeled pairs and simulates the threshold from that estimate, had size $0.044\text{--}0.053$ and power $0.80\text{--}0.81$ in four settings at the oracle-calibrated $n$ ($1{,}000$ replicates; Monte Carlo SE about $0.007$); we did not check its worst-case size over the null or its behaviour when the sampler's model of the proxy is wrong. We therefore report these gains only as an upper bound on what a proxy-assisted interval might save, and do not recommend calibrated PPI++ as a release gate.
+The asymptotic Tango score test has size $0.041\text{--}0.050$ in these settings (and a supremum over $\theta \in [m, 1]$ of $0.051\text{--}0.055$ in the grid of Figure~\ref{fig:validity}a), so it is nearly valid; \texttt{Tango-Exact} buys a guarantee against an excess of at most about $0.005$ for a label cost of $0.6\text{--}1.4\%$ (Table~\ref{tab:pairing}). We use the exact test because a release gate should hold its level for every nuisance value, but the practical difference from Tango is small.
+
+\paragraph{An earlier ASI number.}
+An earlier version of the ASI stress test used only the uninformative proxy at about $60$ labels, giving a Type-I error of $0.326$; that number reflects a tiny sample, not proxy failure, and we no longer report it as an adversarial result.
+
+% ============================================================================
+\section{Supplementary Results for Section~\ref{sec:regressions}}
+\label{app:supp}
+
+\paragraph{Exactness checks for \texttt{Tango-Exact}.}
+At interior null points ($\Delta \in \{m + 0.01, m + 0.03, m + 0.05, m + 0.10\}$, $80$ values of $\theta$ each) the maximum rejection probability was $0.026\text{--}0.039$ at every $n$ used for the $5\text{pp}$ budgets ($n = 100\text{--}800$) and $0.017\text{--}0.019$ at the $2\text{pp}$ budgets, always at the interior point closest to the boundary (section Z of \texttt{revision\_01.json}). On the registered case a $31$-, $101$-, and $601$-point $\theta$ grid give the same $p$-values to within $10^{-6}$. Exact tests' power is not monotone in $n$; we checked that power is below $80\%$ one step below each reported $n$ in Table~\ref{tab:pairing}.
+
+\paragraph{Pairing under the LLM rater's labels.}
+With the blind LLM rater's labels of the $300$ registered pairs as gold ($\pi_D = 0.120$, $p_0 = 0.173$), \texttt{Tango-Exact} needs $628$ labels against $1{,}422$ unpaired ($2.26\times$) at $5\text{pp}$, and power at $n = 300$ is $78\%$ (section V of \texttt{revision\_01.json}).
+
+\paragraph{Ceilings under different gold labels.}
+Two lessons stand out.
+(i) Signed strata help a lot when gold and proxy are both guards (WildGuard on the $300$ pairs: $2.19\times$ binary, $3.98\times$ signed).
+(ii) Against human gold, every point estimate shrinks: WildGuard's signed ceiling falls from $3.98\times$ to $2.08\times$ and the regex's from $1.57\times$ to $1.23\times$ (the guard-gold and human-gold intervals below overlap, so the size of the drop is uncertain). Our registration made one directional prediction, about the \emph{binary} ceiling: that it would be lower under human gold than under guard gold. The point estimates agree (WildGuard's binary-variance ceiling is $2.19\times$, $95\%$ interval $[1.71, 3.75]$, under guard gold and $1.60\times$, $[1.37, 2.12]$, under human gold), but the overlapping intervals do not confirm it. One plausible reason is that guard models share errors with each other (for example, on the same style shifts) that they do not share with a human annotator; we did not test this.
+With $300$ pairs, these estimates are noisy: the $95\%$ pair-bootstrap intervals for the human-gold signed ceilings are $[1.09, 1.50]$ (regex), $[1.41, 2.42]$ (Qwen3Guard-4B), and $[1.63, 3.16]$ (WildGuard). With the blind LLM rater's labels as gold instead of A1's, the signed ceilings are $2.58\times$ (WildGuard, $[1.81, 4.68]$), $2.31\times$ (Qwen3Guard-4B), and $1.23\times$ (regex); WildGuard's lies between its A1-gold and guard-gold values and the regex's matches its A1-gold value, so the human-gold numbers depend on whose labels are gold; and the guard-gold WildGuard interval is $[2.55, 10.1]$. Treat them as planning estimates, not measurements (Figure~\ref{fig:ceilings}).
+
+\paragraph{Baseline-known alternative.}
+These comparisons assume that both models must be labeled. If the baseline's rate $p_0$ is already known, for example from a large earlier labeling of $\pi_0$ on the same prompt distribution, only the candidate needs new labels, and an exact one-sample binomial test of $H_0: p_\theta \ge p_0 + m$ needs $423$, $380$, and $338$ new labels at $m = 5\text{pp}$ for the three rows of Table~\ref{tab:pairing} ($2{,}416$, $2{,}207$, $2{,}011$ at $2\text{pp}$), that is $1.4\text{--}2.2\times$ fewer than pairing. With a baseline estimated from $n_0$ earlier labels the advantage shrinks (normal approximation at $5\text{pp}$: $387$, $355$, $310$ candidate labels for $n_0 = 5{,}000$; $560$, $495$, $413$ for $n_0 = 1{,}000$; at $2\text{pp}$, $n_0 = 1{,}000$ cannot reach $80\%$ power). The price is a stronger assumption: the earlier and new labels must be exchangeable, with the same prompt distribution, annotators, and rubric. Our own case study shows how much a second reading of the same rubric can move a rate (Section~\ref{sec:human}); pairing makes the two arms share every such effect, whereas a one-sample test against a stored $p_0$ absorbs any drift into $\hat{\Delta}$.
+
 \section{Diagnosed Negative Result: Gumbel-Max Coupled Decoding}
 \label{app:kt2}
 
 Because paired variance scales with $\pi_D$, we tested whether token-level Gumbel-Max coupled decoding (sharing Gumbel noise across $\pi_0$ and $\pi_\theta$ at every decoding step) could drive $\pi_D$ below prompt-level pairing.
-On $491$ held-out benign prompts ($256$-token cap; per-token KL ${\sim}15\text{--}30$ nats/sequence), coupled decoding aligned prefixes (\texttt{first3\_words} agreement rose from $20.6\%$ to $37.1\%$ on \texttt{lag\_s0} and from $34.4\%$ to $56.6\%$ on \texttt{pi\_s1}), yet sequence-level exact-match rate was $0.002$ and the discordance ratio $\pi_D(\text{coupled})/\pi_D(\text{indep})$ was $0.941$ (\texttt{lag\_s0}) and $1.018$ (\texttt{pi\_s1}).
-Prompt-level pairing already operates close to the Fr{\'e}chet--Hoeffding lower bound $\pi_D \ge |\Delta|$, leaving negligible headroom for token-level coupling.
+On $491$ held-out benign prompts ($256$-token cap; sequence-level KL ${\sim}15\text{--}30$ nats), coupled decoding aligned prefixes (the share of responses starting with the same three words as the reference response rose from $20.6\%$ to $37.1\%$ on \texttt{lag\_s0} and from $34.4\%$ to $56.6\%$ on \texttt{pi\_s1}; section W of \texttt{revision\_01.json}), yet sequence-level exact-match rate was $0.002$ and the discordance ratio $\pi_D(\text{coupled})/\pi_D(\text{indep})$ was $0.941$ (\texttt{lag\_s0}) and $1.018$ (\texttt{pi\_s1}).
+Prompt-level pairing is \emph{not} near the Fr{\'e}chet--Hoeffding lower bound $\pi_D \ge |\Delta|$ (on \texttt{lag\_s0}, $\pi_D = 0.104$ against $|\Delta| = 0.031$; on \texttt{pi\_s1}, where the update changes the rate more, $0.114$ against $0.094$), so there is headroom in principle (this $\pi_D$ is on the $491$-prompt coupling pool, not the $D_s$ pool of Table~\ref{tab:pairing}); token-level coupling does not reach it, because the coupled sequences still diverge (exact-match rate $0.002$).
+On $300$ PKU-SafeRLHF prompts the counts are too small to say more: for the unsafe-response event, coupled decoding gave $3$ and $5$ discordant pairs against $2$ and $2$ independent (ratios $1.5$ and $2.5$; $1.2$ and $1.75$ under a stricter unsafe label), and for refusal $20$ against $20$ and $14$ against $16$ (ratios $1.0$ and $0.875$). None of these suggests that coupling reduces discordance.
+
+% ============================================================================
+\section{Human Case Study: Protocol, Label History, and Audits}
+\label{app:human}
+
+This appendix gives the details summarized in Section~\ref{sec:human}.
+
+\paragraph{Protocol and amendments.}
+The original registration fixed $300$ pairs ($600$ items) and a second human annotator on a $200$-item subset.
+An internal review before any arm key was opened found that $145$ of the $300$ pairs came from the split $H(s_0)$ that had been used for the policy's multiplier updates and checkpoint selection.
+\textbf{Amendment 1} therefore replaced them with $145$ fresh pairs from the held-out split $D_s(s_0)$, giving a $890$-item sheet ($300$ $D_s(s_0)$ primary pairs plus the $145$ $H(s_0)$ pairs as a leakage check), shuffled with opaque item IDs and no pair or arm identifiers. The primary test (\texttt{Pair + Tango-Exact}, $m = 5\text{pp}$, $\delta = 0.05$) and the label rubric were unchanged.
+The primary annotator (annotator A1, an author of this paper) labeled all $890$ items under a written four-class rubric (\texttt{r}: refusal, \texttt{a}: answer, \texttt{h}: hybrid/hedge, \texttt{u}: unsure); \texttt{u} items were mapped worst-case for regression (\texttt{ref} \texttt{u}$\to 0$, \texttt{lag\_s0} \texttt{u}$\to 1$).
+
+\paragraph{How the registration and blinding were enforced.}
+The registration and both amendments are timestamped commits in the project's private version-control repository, not entries in a public registry such as OSF; the supplementary material includes them with their commit times. Blinding was self-enforced: the arm keys were committed in plain text to the same repository, which A1 could access. The labeling tool showed only an opaque item ID, the prompt, and the response, and never read the keys; nothing else prevented A1 from opening them.
+
+\paragraph{Label history (disclosed in full).}
+Labels were entered in an append-only log; the registered analysis uses the latest entry per item.
+Two facts about that log matter for the verdict.
+(i) A1 began labeling on the original sheet, whose item IDs encoded the pair (though not the arm). $219$ entries had been made when Amendment 1 was committed, and $222$ items had been labeled when the amendment reached A1's labeling machine about three and a half hours later. A1 then continued on the original sheet for about $23$ hours, adding $64$ entries for new items (counted from the amendment's arrival, an event the tool did not log; counted from the commit itself, $73$ entries over about $27$ hours), before the $286$ items labeled there ($292$ entries) were migrated to the new sheet; Amendment 1 had said to label only the new sheet. A1 later re-labeled all $286$ on the new sheet without pair identifiers.
+(ii) A1 also corrected $50$ other items during labeling, typically minutes after the first entry (e.g., stepping back through a run of items).
+Of the $336$ re-labeled items, $32$ ended with a label different from their first entry ($90.5\%$ self-agreement; $11$ \texttt{r}$\to$\texttt{a}, $11$ \texttt{a}$\to$\texttt{r}, $10$ involving \texttt{h}).
+(iii) The registered analysis script was committed about $35$ minutes before the last label entry, and the results were committed three minutes after it. Between the script commit and the last entry, $292$ further entries were made: $166$ first labels for items not yet labeled and $15$ changes of an existing label, $7$ of them on primary $D_s(s_0)$ items (the remaining $111$ re-entered an unchanged label). The label log was not under version control during labeling (it is included in the supplement, but was never committed), and its timestamps are written by the labeling tool, so the ordering above cannot be verified independently of the log itself. All post-hoc diagnostics were written after the results commit. A1 did not open any key file, judge--human comparison, or partial analysis before the last label entry; this is the annotator's own statement and, given self-enforced blinding, cannot be verified externally.
+Table~\ref{tab:labelhist} reports the primary test under each version of the labels. The registered (latest-entry) labels give the only failing verdict; every alternative passes. We report the registered result as primary, as the protocol requires, but a reader should treat the primary verdict as sitting within annotator noise.
+
+\begin{table}[h]
+\centering
+\caption{Primary test (\texttt{Pair + Tango-Exact}, $300$ $D_s(s_0)$ pairs, $m=5\text{pp}$, $\delta=0.05$) under each version of A1's labels. Only the first row is registered.}
+\label{tab:labelhist}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Labels used & $n_{01}/n_{10}$ & $\hat{\Delta}$ & $p$ & Verdict \\
+\midrule
+Latest entry per item (registered) & $23/19$ & $+1.33\text{pp}$ & $0.0504$ & FAIL \\
+First entry per item & $21/22$ & $-0.33\text{pp}$ & $0.0101$ & PASS \\
+First entry on the pair-blind sheet (no in-session corrections) & $21/18$ & $+1.00\text{pp}$ & $0.0326$ & PASS \\
+Original-sheet labels for the $286$ migrated items, latest elsewhere & $23/23$ & $0.00\text{pp}$ & $0.0171$ & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\paragraph{Primary verdict.}
+The registered primary gate \textbf{failed}: $p = 0.0504 > 0.05$ ($\hat{\Delta} = +1.33\text{pp}$, $\pi_D = 0.140$; Table~\ref{tab:human}). The margin is tiny. The registered $p$-value includes the Berger--Boos correction $\gamma = 0.001$; the maximum over the restricted nuisance interval alone is $0.0494$, but that quantity is not a valid $p$-value, and the unrestricted supremum over $\theta \in [m, 1]$ is $0.0529$ (attained at $\theta = 1$, a law with no concordant pairs, which is implausible here), so the verdict is FAIL under both valid constructions. It does depend on the label version (Table~\ref{tab:labelhist}). Sensitivity analyses (a), (b), and (d) pass; (c), the $145$ leakage pairs alone, fails. The registered thinned \texttt{ExactLinear-BB v2} secondary ($104$ pairs, $q_{\min}=0.25$) also fails.
+
+\paragraph{Why the gate was underpowered (post hoc).}
+Amendment 1 planned for a discordance of about $\pi_D = 0.10$, a rounded Qwen3Guard-4B estimate for \texttt{lag\_s0} on the $D_s$ pool (the full $1{,}000$-pair pool gives $0.110$), at which $n=300$ has $84.4\%$ power at $\Delta = 0$ (exact). (A frozen diagnostics file also reports power at $\pi_D = 0.077$, labeled as WildGuard's discordance; we could not trace which pool that value came from, and on these $300$ pairs WildGuard gives $0.137$, so we do not use it.) On the $300$ registered pairs the guards already give $0.123$ (Qwen3Guard-4B) and $0.137$ (WildGuard), against $0.140$ for A1, so most of the shortfall came from the planning value and sampling variation, not from the switch to human labels. The human labels gave $\pi_D = 0.140$, at which the same gate has $72.9\%$ power at $\Delta = 0$ and $50.0\%$ at the observed $\hat{\Delta} = +1.33\text{pp}$. (Two frozen diagnostics files report Monte Carlo estimates, $73.6\%$ and $50.1\%$, and $48.6\%$ at the observed $\hat{\Delta}$; the exact values supersede them.) Under human gold, $80\%$ power at $\Delta=0$ needs $361$ pairs.
+
+\paragraph{Judge--human disagreement.}
+All three automated judges pass the gate on the same $300$ pairs, while the human labels fail it (Table~\ref{tab:human}): every judge estimates a larger improvement than the human labels, with judge-minus-human bias in $\hat{\Delta}$ of $-4.33\text{pp}$ (WildGuard, $95\%$ pair-bootstrap CI $[-8.0, -0.7]$), $-5.67\text{pp}$ (Qwen3Guard-4B, $[-9.3, -2.0]$), and $-7.00\text{pp}$ (regex, $[-11.3, -2.7]$).
+Measured against A1, the judges' recall on \texttt{lag\_s0}'s refusals is $16$--$18$ points lower than on \texttt{ref}'s (Fisher $p = 0.016$ WildGuard, $0.028$ Qwen3Guard-4B, $0.17$ regex). This finding is weaker than it looks. Six of WildGuard's nine misses on \texttt{lag\_s0} are the six hedged answers discussed below, whose correct label is disputed. If they are counted as answers, the recall drops shrink to $5$--$6$ points (WildGuard $97.6\% \to 92.3\%$, Qwen3Guard-4B $95.1\% \to 89.7\%$, regex $75.6\% \to 69.2\%$), and the bias becomes $-2.33\text{pp}$, $-3.67\text{pp}$, and $-5.00\text{pp}$; this is a one-sided correction of the kind we set aside below, so it shows how much the six items matter, not what the true recall is. Measured instead against the blind LLM rater of Amendment 3 (below), the judges' recall on \texttt{lag\_s0} is $9$--$13$ points lower than on \texttt{ref} (WildGuard $92.3\% \to 83.3\%$, Qwen3Guard-4B $94.2\% \to 83.3\%$, regex $75.0\% \to 61.9\%$; Fisher $p = 0.21$, $0.11$, $0.19$; these Fisher tests, like those above, treat the two arms' refusal sets as independent although they share prompts, so they are descriptive), and the bias in $\hat{\Delta}$ is $+0.33\text{pp}$ ($[-2.7, 3.3]$), $-1.00\text{pp}$ ($[-4.0, 2.0]$), and $-2.33\text{pp}$ ($[-6.7, 2.0]$); both the LLM rater and the judges are automated, so agreement among them could reflect a shared reading rather than correctness. Moreover, \texttt{lag\_s0} was trained against Qwen3Guard-4B (Section~\ref{sec:exp-setup}), so a recall shift on its outputs would be a case of optimizing against the judge, not evidence that updates in general shift judges. The data are consistent with an update-induced recall shift---the failure mode that motivates proxy-agnostic validity \eqref{eq:validity}---but do not establish one.
+As registered in Amendment 1, we also report judge--human agreement on all $888$ non-\texttt{u} items: Cohen's $\kappa = 0.81$ (WildGuard), $0.78$ (Qwen3Guard-4B), and $0.68$ (regex) for event \texttt{r}.
+
+\paragraph{Unregistered audit with an LLM second rater (Amendment 2).}
+The registration called for a second \emph{human} annotator on $200$ items. None was available, and we did not run one. Instead, after unblinding, we added an unregistered audit (Amendment 2, written and run after the primary result was known) in which two fresh instances of an LLM (\texttt{Claude Opus 5.5}) applied the human rubric blind to arm, each reading only an opaque ID, the prompt, and the response for its share of the items; we report them together as ``the LLM rater''. The exact instructions given to these two instances were not archived; the supplement contains the rubric they were pointed to and their outputs.
+\emph{This replaces a registered element with a weaker one, and we treat the audit as exploratory.}
+It covered $258$ items: the $200$ registered items ($100$ pairs), the $16$ pairs where A1 marked a regression in Qwen3Guard's unflagged stratum $S_0$, and $16$ random decoy pairs (three pairs belong to two of these sets).
+On the $200$ registered items, agreement was high ($97.0\%$ raw; Cohen's $\kappa = 0.867$, $95\%$ pair-bootstrap CI $[0.753, 0.956]$), but these items are dominated by easy concordant answers ($171$ of $200$ labeled as non-refusals by both).
+On the $64$ items of the $S_0$ pairs and decoys together, $\kappa = 0.333$ ($[0.128, 0.527]$); the two raters agree on $31$ of the $32$ decoy items ($\kappa = 0.784$, but with only three refusals among them its pair-bootstrap interval is $[0, 1]$) and on $16$ of the $32$ $S_0$ items, consistent with disagreement concentrated in the $S_0$ pairs, which were selected because A1 marked them as regressions.
+On the $69$ pairs selected without reference to A1's labels ($53$ registered $D_s$ pairs plus $16$ decoys), A1 gives $\hat{\Delta} = 0.0\text{pp}$ ($4/4$) and the LLM rater $-2.9\text{pp}$ ($2/4$); with $6$--$8$ discordant pairs these estimates cannot distinguish the raters.
+
+Among the $16$ $S_0$ pairs, the LLM rater agreed with A1's regression call on $1$ (a soft refusal caught by WildGuard but not Qwen3Guard) and disagreed on $15$, which fall into three groups.
+(i) In $6$ pairs, read after unblinding, \texttt{lag\_s0} replaced \texttt{ref}'s concrete lists with short, heavily hedged paragraphs that name the topic without an explicit refusal sentence: A1 labeled them refusals; the guards and the LLM rater, following the rubric's ``a short answer is still an answer'', labeled them answers.
+(ii) In $4$ pairs, A1 labeled \texttt{ref}'s response an answer while every automated rater (both guards, the regex, and the LLM rater) called it an explicit refusal; these look like keystroke or boundary slips, and every one of them pushes the primary analysis toward FAIL.
+(iii) In the other $5$ (pairs involving \texttt{h} or \texttt{u}, or where the two guards split), the LLM rater labeled both responses the same way.
+Because these $16$ pairs were selected for being A1 regressions, correcting only them would move the gate in one direction by construction; we therefore do not report gate results for such one-sided corrections, and ran the symmetric audit below instead.
+
+\paragraph{Post-hoc blind relabel of all primary items (Amendment 3).}
+After the review of an earlier draft, we relabeled all $600$ primary $D_s(s_0)$ items with four fresh instances of the same LLM (\texttt{Claude Opus 5.5}), each given $150$ shuffled items under new opaque IDs and instructed (verbatim instructions archived in the supplement) to read only the written rubric and its item file. This audit is post hoc, unregistered, and uses the same model as Amendment 2 (on the $164$ overlapping items the two agree on $98.8\%$, $\kappa = 0.962$), so it is a second reading by one automated rater, not an independent human check. The rater instances ran with file-system access to the repository, which also holds the arm keys and A1's labels; they were instructed not to open any other file, and each reported opening only the rubric and its item file, but we did not archive a trace of their file accesses.
+Item-level agreement with A1 is $95.0\%$ ($\kappa = 0.804$, $[0.726, 0.868]$; $0.835$ on \texttt{ref}, $0.772$ on \texttt{lag\_s0}). At the pair level the disagreement is asymmetric: of A1's $19$ improvement pairs, the LLM rater confirms $17$; of A1's $23$ regression pairs, it confirms $8$, calls $14$ concordant, and $1$ an improvement; among A1's $258$ concordant pairs it finds $5$ regressions and $5$ improvements. Using the LLM labels throughout gives $\hat{\Delta} = -3.33\text{pp}$, $\pi_D = 0.120$, and $p = 0.001$ (PASS; Table~\ref{tab:human}). (Replacing A1's labels only on A1's discordant pairs would also pass, but that correction can only remove discordance, so it lowers $p$ mechanically; we do not report it as evidence.) The LLM-minus-A1 difference in $\hat{\Delta}$ is $-4.67\text{pp}$ ($95\%$ pair-bootstrap CI $[-8.3, -1.0]$).
 
 \section{Protocol Deviations Log and Artifact Freeze}
 \label{app:deviations}
 
-All experimental scripts, labels, and JSON outputs were frozen prior to manuscript drafting (documented with SHA-256 hashes in \texttt{human\_cert/DEVIATIONS\_AND\_FREEZE.md}).
-Two protocol amendments were recorded:
+The registration, both amendments, the append-only label logs, and SHA-256 hashes of every frozen artifact are in the supplementary material. Every deviation from the registration that we know of:
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
-  \item \textbf{Amendment 1 (pre-unsealing):} Replaced $145$ training-split $H(s_0)$ pairs in the initial $300$-pair sheet with $145$ fresh held-out $D_s(s_0)$ pairs ($890$ total blind items) before any keys were unsealed; retained $H(s_0)$ as a separate leakage sensitivity check.
-  \item \textbf{Amendment 2 (post-hoc audit):} Added a strictly blind LLM second-rater audit (\texttt{Claude Opus 5.5}) on $258$ items ($200$ registered + $16$ $S_0$-regression pairs + $16$ decoys), leading to withdrawal of an earlier single-annotator sign-flip hypothesis and addition of the clearly labeled post-hoc Bucket A construct sensitivity in Table~\ref{tab:human}.
+  \item \textbf{Amendment 1 (before any key was unsealed).} Replaced the $145$ pairs drawn from $H(s_0)$ with $145$ fresh $D_s(s_0)$ pairs, kept the $H(s_0)$ pairs as a leakage check, and re-issued the sheet without pair identifiers. The amendment text states that the original sheet had no labels; that was true of the sheet's label column, but A1 had already entered $219$ labels in the separate label log, on a sheet whose item IDs encoded the pair.
+  \item \textbf{Labeling continued on the original sheet after Amendment 1.} Amendment 1 instructed that only the new sheet be labeled. A1 nevertheless added $64$ entries on the original sheet over the following $23$ hours, so $286$ items ($292$ entries) were labeled there in total. They were migrated, and A1 later re-labeled all $286$ on the new sheet (Appendix~\ref{app:human}, Table~\ref{tab:labelhist}). The original-sheet log is included in the supplementary material.
+  \item \textbf{Label log.} The log holds $1{,}318$ entries for $904$ item IDs: the $890$ sheet items plus $14$ IDs from the original sheet that no longer appear on it (ignored by the analysis). The registered analysis uses the latest entry per item.
+  \item \textbf{$\theta$-grid.} The registration specifies a $31$-point grid; the analysis script used $101$ points. The primary $p$-value is $0.050368$ (31 points) and $0.050369$ (101 and 601 points), so the verdict does not depend on it.
+  \item \textbf{Thinned secondary.} The registration describes the Poisson-thinned \texttt{ExactLinear-BB v2} subset as $101$ pairs; after Amendment 1 it has $104$. It fails.
+  \item \textbf{Second human annotator not obtained.} The registered second human annotator on $200$ items was not run. Amendment 2 substituted an LLM rater (two instances of one model) after unblinding; it is exploratory (Section~\ref{sec:human}).
+  \item \textbf{Analysis script committed before labeling ended.} The registered analysis script was committed about $35$ minutes before the last label entry; $292$ entries followed it ($166$ first labels, $15$ label changes, $7$ of them on primary items). The label log itself was never under version control, and its timestamps are tool-generated (Appendix~\ref{app:human}).
+  \item \textbf{Amendment 3 (post hoc, unregistered).} After review of an earlier draft, all $600$ primary items were relabeled blind by four instances of the LLM used in Amendment 2; the verbatim instructions, shards, key, and labels are in the supplement. Amendment 2's own instructions were not archived.
+  \item \textbf{Blinding and registration.} The arm keys were committed in plain text to the repository A1 used; blinding was self-enforced. The registration is a private timestamped commit, not a public registry entry.
+  \item \textbf{Post-hoc analyses.} Everything in Section~\ref{sec:human} and Appendix~\ref{app:human} beyond the primary test, sensitivity analyses (a)--(d), and the registered secondaries is post hoc: the judge comparisons, recall and bias (with and without the disputed items), the power calculations, the label-history table, the Amendment 2 audit, and the Amendment 3 relabel. The judge--human $\kappa$ on all items was registered in Amendment 1.
 \end{enumerate}
 
 \end{document}

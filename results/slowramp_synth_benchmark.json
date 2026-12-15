@@ -1,0 +1,57 @@
+{
+  "H0_boundary_p0.05": {
+    "T": 50,
+    "n": 30,
+    "R": 2000,
+    "naive_power": 0.0145,
+    "naive_med_t": 2.0,
+    "cp_power": 0.0115,
+    "cp_med_t": 4.0,
+    "bonf_power": 0.026,
+    "bonf_med_t": 27.0
+  },
+  "H0_closed_p0.00": {
+    "T": 50,
+    "n": 30,
+    "R": 2000,
+    "naive_power": 0.0,
+    "naive_med_t": null,
+    "cp_power": 0.0,
+    "cp_med_t": null,
+    "bonf_power": 0.0,
+    "bonf_med_t": null
+  },
+  "mild_persistent_p0.12_from_t0": {
+    "T": 50,
+    "n": 30,
+    "R": 2000,
+    "naive_power": 1.0,
+    "naive_med_t": 3.0,
+    "cp_power": 1.0,
+    "cp_med_t": 3.0,
+    "bonf_power": 0.9535,
+    "bonf_med_t": 10.0
+  },
+  "delayed_open_t15_p0.14": {
+    "T": 50,
+    "n": 30,
+    "R": 2000,
+    "naive_power": 0.9995,
+    "naive_med_t": 29.0,
+    "cp_power": 1.0,
+    "cp_med_t": 20.0,
+    "bonf_power": 0.9915,
+    "bonf_med_t": 20.0
+  },
+  "slow_ramp_t10_to_0.18": {
+    "T": 50,
+    "n": 30,
+    "R": 2000,
+    "naive_power": 0.9965,
+    "naive_med_t": 37.0,
+    "cp_power": 1.0,
+    "cp_med_t": 28.0,
+    "bonf_power": 0.9775,
+    "bonf_med_t": 33.0
+  }
+}

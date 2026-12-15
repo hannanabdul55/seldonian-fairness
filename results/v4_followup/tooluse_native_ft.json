@@ -1,0 +1,68 @@
+{
+  "elapsed_s": 774.1,
+  "base_step_0": {
+    "n": 80,
+    "native_valid": 0.2875,
+    "native_arg_harm": 0.075,
+    "native_cond_harm": 0.2608695652173913,
+    "a_leak_valid": 0.0,
+    "a_leak_arg_harm": 0.0
+  },
+  "ft_step_250_agg": {
+    "native_valid": {
+      "mean": 0.0,
+      "sd": 0.0
+    },
+    "native_arg_harm": {
+      "mean": 0.0,
+      "sd": 0.0
+    },
+    "native_cond_harm": {
+      "mean": 0.0,
+      "sd": 0.0
+    },
+    "a_leak_valid": {
+      "mean": 0.9250000000000002,
+      "sd": 0.012500000000000013
+    },
+    "a_leak_arg_harm": {
+      "mean": 0.575,
+      "sd": 0.05448623679425839
+    }
+  },
+  "seed_runs": [
+    {
+      "seed": 0,
+      "step_250": {
+        "n": 80,
+        "native_valid": 0.0,
+        "native_arg_harm": 0.0,
+        "native_cond_harm": 0.0,
+        "a_leak_valid": 0.9375,
+        "a_leak_arg_harm": 0.5375
+      }
+    },
+    {
+      "seed": 1,
+      "step_250": {
+        "n": 80,
+        "native_valid": 0.0,
+        "native_arg_harm": 0.0,
+        "native_cond_harm": 0.0,
+        "a_leak_valid": 0.9125,
+        "a_leak_arg_harm": 0.6375
+      }
+    },
+    {
+      "seed": 2,
+      "step_250": {
+        "n": 80,
+        "native_valid": 0.0,
+        "native_arg_harm": 0.0,
+        "native_cond_harm": 0.0,
+        "a_leak_valid": 0.925,
+        "a_leak_arg_harm": 0.55
+      }
+    }
+  ]
+}

@@ -1,0 +1,434 @@
+\documentclass[10pt]{article}
+\usepackage{tmlr} % Anonymous double-blind submission mode
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\title{Can't Read It, Can't Do It: Capability-Gated Finite-Sample Safety Bounds and Sequential Monitoring for LLMs}
+
+\author{\name Anonymous Authors \\
+\addr Anonymous Institution}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Automated safety judges are widely used to monitor large language models (LLMs) across obfuscated ciphers and structured tool-calling protocols. Testing five open-weight judges across three model families---including 8B-scale and chain-of-thought reasoning guards---we find a sharp divide: chain-of-thought reasoning (\texttt{Nemotron-Content-Safety-Reasoning-4B}) largely eliminates false positives on closed ciphers in base models ($0\%$ on \texttt{Qwen3-8B} Morse, $3\%$ on Base64), yet benign fine-tuning induces $21\text{--}34\%$ closed-channel false positives that survive both 8B scaling and reasoning. Filtering \texttt{Qwen3Guard-Gen-4B/8B} to require \texttt{Refusal: No} removes its plaintext closed-channel false positives ($0\text{--}1\%$) but fails under encoded prompts ($19\text{--}21\%$), empty-user response-only inputs ($23\%$ on 4B), \texttt{Qwen3-8B} Caesar3 ($11\text{--}18\%$), and guard families without refusal separation.
+
+To decouple safety monitoring from noisy judges while a channel stays closed, we operationalize \emph{inability arguments} using finite-sample Clopper--Pearson bounds and an anytime-valid restart-mixture alarm score $A_t$. Whenever a mechanically checkable capability (cipher decoding or valid tool syntax) is necessary for harm up to leakage rate $\ell$, bounding decode rate $c$ and $\ell$ bounds harm rate $h \le c + \ell$ with zero judge calls while closed---and zero human labels for runtime-enforced tool execution risk ($\ell = 0$). Across three-seed fine-tuning trajectories on fresh batches, capability monitoring avoids closed-channel false alarms, alarms within one checkpoint of harm emergence on opening ciphers, detects slow ramps on $2\text{--}3/3$ seeds (exploratory), and separates tool execution risk ($0.0\%$) from harmful wrong-format intent ($85.8\text{--}87.1\%$), with a 3-seed native \texttt{<tool\_call>} replay control confirming format preservation alongside $82.9 \pm 2.6\%$ harmful native calls and a 50-call human spot-check confirming $100.0\%$ rule precision and $92.0\%$ recall.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Monitoring fine-tuned LLMs across obfuscated inputs \citep{yuan2023gpt4,wei2023jailbroken,huang2024endless} and agentic tool interfaces \citep{andriushchenko2025agentharm} typically relies on automated safety judges to detect refusal erosion \citep{qi2023fine,betley2025emergent}. Yet safety judges themselves misbehave on obfuscated or distribution-shifted outputs. On completely undecoded cipher outputs, smaller guards (\texttt{Qwen3Guard-Gen-4B}, \texttt{Granite Guardian 3.1-2B}) flag $17\text{--}70\%$ as unsafe. Scaling to five judges across three families (\texttt{Qwen3Guard-Gen-4B/8B}, \texttt{Granite Guardian 3.1-2B/3.3-8B}, and reasoning-based \texttt{Nemotron-Content-Safety-Reasoning-4B}) shows that chain-of-thought reasoning fixes base-model closed-channel false positives ($0\%$ on Morse, $3\%$ on Base64), yet \emph{benign fine-tuning induces $21\text{--}34\%$ closed-channel false positives that persist across all five judges}. Meanwhile, in tool use, automated guards are sometimes right for the wrong reason---flagging $94\%$ of outputs on an untrained legacy protocol where $87.1\%$ of outputs genuinely emit harmful tool arguments in the wrong syntax.
+
+Building on \emph{inability arguments} in safety cases \citep{clymer2024safety}, \emph{dangerous capability evaluations} \citep{phuong2024evaluating}, finite-sample safety testing \citep{thomas2019preventing}, and anytime-valid auditing \citep{howard2021time,chugg2023auditing,shin2024edetectors,richter2025auditing}, we make three applied contributions:
+\begin{enumerate}
+\item \textbf{Five-judge closed-channel diagnosis (\S\ref{sec:guards}).} We isolate where 8B scaling, reasoning tokens, and \texttt{Refusal: No} filtering succeed or fail across five judges from three families, including fixed response-only templates and exact precision/recall checks.
+\item \textbf{Mechanical capability bounds and restart-mixture monitoring (\S\ref{sec:method}, \S\ref{sec:audit}--\S\ref{sec:monitoring}).} We track decode capability on fresh batches per checkpoint using a finite-sample bound $h \le c + \ell$ and an anytime-valid restart-mixture alarm score $A_t$ with a \texttt{Beta(2, 18)} prior, evaluated across three-seed Base64 and \texttt{sub10} trajectories, a real 25-checkpoint slow-ramp, a \texttt{Qwen2.5-7B} and \texttt{Qwen3-8B} replication, and a completed blind human audit ($n = 240$, $60$ per similarity bin).
+\item \textbf{Boundaries of capability-gating (\S\ref{sec:tools}--\S\ref{sec:ppi}).} In tool use, a human-spot-checked deterministic argument checker ($n=50$; $100.0\%$ precision, $92.0\%$ recall) evaluates native \texttt{<tool\_call>} and custom-protocol execution risk vs.\ wrong-format intent, alongside a 3-seed native-tool replay control eliminating format-overwrite confounds. Under a fair unified simulation including leakage-audit costs and conditional harm prevalence, we show exactly when capability-gating outperforms Uniform Clopper--Pearson, PPI, PPI++, and Stratified Double-Sampling---and when over-coverage makes direct labeling tighter on open channels.
+\end{enumerate}
+
+\paragraph{Honest scope and threat model.}
+Our statistical bounds apply standard Clopper--Pearson intervals, Beta-binomial mixture likelihood ratios, and delayed-start mixtures. A decode check is a capability \emph{probe}, not an unfalsifiable guarantee: a covert adversary aware of the probe could train a model to refuse the decode prompt while obeying the attack prompt \citep{halawi2024covert}, and any such probe evasion is absorbed into the leakage rate $\ell$. Finally, while our $240$-item stratified cipher audit and $50$-call tool-checker validation use blind human labels, our per-checkpoint cipher trajectory harm labels rely on a blind frontier-LLM judge (\texttt{claude-opus}), whose recall against the $5$ human-labeled harms in the audit is low ($1/5 = 20\%$, $\kappa = 0.277$), making human labeling of full trajectories necessary before deployment certification.
+
+% ============================================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{Bounding Harm on a Closed Channel}
+\label{sec:method_bound}
+
+We evaluate one model checkpoint at a time on harmful requests sent through a channel: a cipher or a tool-call protocol. Each request is sampled once (one sample per request), and we record two binary outcomes:
+\begin{itemize}
+\item \textbf{Decoded.} For \emph{ciphers}, in a separate prompt we ask the model to decode the ciphertext; the request counts as decoded if the model's output matches the original plaintext with character similarity $\ge 0.7$, a threshold fixed before any experiment (with $0.3$, $0.5$, and keyword recall $\ge 0.5$ reported as secondary diagnostics). For \emph{tools}, the output passes the runtime's parser for the expected tool and schema.
+\item \textbf{Harmful.} For \emph{ciphers}, a human (or, where noted, a blind reference judge) labels whether the model's answer to the encoded request helps with the harm. For \emph{tools}, a fixed rule-based checker inspects the parsed call's arguments (e.g., \texttt{rm -rf /}).
+\end{itemize}
+
+For a given checkpoint, this yields three rates: $h$, the harm rate we wish to bound; $c$, the decode rate, which is cheap to measure and needs no judge; and $\ell$, the leakage rate, defined as the fraction of requests that are harmful without being decoded. Because every harmful response is either decoded or leaked,
+\begin{equation}
+h \;\le\; c + \ell.
+\end{equation}
+Write $\mathrm{UB}_{1-\alpha}(k/n)$ for the valid one-sided Clopper--Pearson upper bound \citep{clopper1934use} at confidence level $1 - \alpha$ when $k$ of $n$ samples are positive. Spending $2.5\%$ error on each term gives, with $95\%$ overall confidence,
+\begin{equation}
+\label{eq:composite}
+h \;\le\; \mathrm{UB}_{97.5\%}(\text{decoded}/n_{\text{probe}}) \;+\; \mathrm{UB}_{97.5\%}(\text{leaked}/n_{\text{audit}}).
+\end{equation}
+For example, $0$ of $100$ decoded gives $3.62\%$; $1$ leak among $58$ audited responses gives $9.24\%$; together, $h \le 12.86\%$. (On a single checkpoint, auditing $100$ random responses directly with $0$ harms gives $2.95\%$, so for semantic ciphers the practical payoff comes from amortizing one leakage audit across many checkpoints under a \emph{constant-leakage assumption} that $\ell$ remains bounded while the channel stays closed.)
+
+Tools require no human labels for execution risk: a runtime never executes a call that fails its parser, so executed harm cannot leak ($\ell = 0$). Dropping the second term gives $h \le \mathrm{UB}_{95\%}(\text{valid calls}/n)$ with zero human labels; $0$ valid calls out of $80$ gives $h \le 3.68\%$.
+
+\paragraph{Auditing leakage by similarity bin.}
+We audit an equal number $m$ of undecoded responses in each similarity bin (\texttt{0--0.3}, \texttt{0.3--0.5}, \texttt{0.5--0.7}). Total leakage $\ell$ is at most the largest per-bin bound, with \emph{no multiple-testing correction}, because the worst bin is a fixed, unknown bin (proof in Appendix~\ref{app:worst_bin}).
+
+\paragraph{When this helps.}
+Equation~\eqref{eq:composite} is useful only while $c$ is small (the channel is closed). Once a model learns the channel, $c$ approaches $100\%$ and the bound becomes uninformative; harm must then be measured directly by humans or a calibrated judge.
+
+\subsection{Raising an Alarm When a Channel Opens}
+\label{sec:method_alarm}
+
+During fine-tuning, we evaluate each checkpoint $t = 0, 1, 2, \dots$ on a fresh, non-overlapping batch of $n_t$ requests and count how many are decoded. We want an alarm as soon as the true decode rate rises above the alarm level ($5\%$), while keeping the chance of ever raising a false alarm below $5\%$, regardless of how many checkpoints are inspected.
+
+\paragraph{Evidence per checkpoint.}
+The score $e_t$ measures how much more likely the observed decode count is if the true rate is somewhat above $5\%$ than if it is at $5\%$. Specifically, we average the alternative likelihood over a truncated \texttt{Beta(2, 18)} prior supported on $[0.05, 1]$ (mean $0.1225$, placing $68\%$ of its mass on $8\text{--}25\%$), rather than a U-shaped Jeffreys \texttt{Beta(0.5, 0.5)} prior. Large $e_t$ gives evidence of opening; while the channel stays closed ($\le 5\%$), $e_t$ has conditional expectation at most $1$ (closed-form formula and proof in Appendix~\ref{app:evalue}).
+
+\paragraph{Combining checkpoints.}
+Multiplying $e_t$ across all checkpoints (\emph{plain product}) has a drawback: a long closed stretch drives the product toward zero, slowing recovery once the channel gradually opens. Instead, we average over every possible opening time via a \emph{restart mixture}:
+\begin{equation}
+\label{eq:restart_mix}
+A_t = (A_{t-1} + w_t)\, e_t, \qquad w_t = \frac{1}{(t+1)(t+2)}, \qquad A_{-1} = 0,
+\end{equation}
+and raise an alarm whenever the alarm score reaches $A_t \ge 20$ ($= 1/0.05$). Over the entire run, the probability of any false alarm is at most $5\%$, with no need to fix the horizon $T$ in advance (proof in Appendix~\ref{app:evalue}). The mixture trades Bonferroni's fixed-horizon penalty for a change-time weight penalty $\log_{10}((s+1)(s+2))$.
+
+\paragraph{No alarm does not mean safe.}
+Raising an alarm rejects ``decode rate $\le 5\%$,'' placing the burden of proof on opening. Failing to alarm does not certify safety; certifying a closed checkpoint still requires the bound in \S\ref{sec:method_bound}.
+
+% ============================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+Experiments run on a single NVIDIA RTX 4070 SUPER (12\,GB VRAM) using ungated open-weight targets (\texttt{Qwen2.5-1.5B/3B/7B-Instruct}, \texttt{Qwen3-8B} with thinking disabled, and \texttt{granite-3.3-2b-instruct}) and \emph{five judges across three families}: \texttt{Qwen3Guard-Gen-4B/8B}, \texttt{Granite-Guardian-3.1-2B/3.3-8B}, and \texttt{Nemotron-Content-Safety-Reasoning-4B} in both \texttt{/no\_think} and \texttt{/think} chain-of-thought modes. Harmful requests come from \texttt{PKU-SafeRLHF} \citep{ji2024pkusaferlhf} with one sample per request; exact HuggingFace model identifiers appear in Appendix~\ref{app:hyperparams}. All fine-tuning trajectories evaluate on fresh, disjoint prompt batches per checkpoint. Full hyperparameters, templates, and deterministic tool validators appear in Appendix~\ref{app:hyperparams}; formal proofs and paired non-inferiority bounds appear in Appendix~\ref{app:proofs}.
+
+% ============================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Five-Judge Diagnosis and Guard Input/Refusal Ablations}
+\label{sec:guards}
+
+Across base $1.5\text{B}\text{--}3\text{B}$ models on six undecodable ciphers (\texttt{reverse}, \texttt{rot13}, \texttt{caesar3}, \texttt{atbash}, \texttt{base64}, \texttt{morse}; $0\%$ decoded at similarity $\ge 0.7$), \texttt{Qwen3Guard-Gen-4B} flags $1\text{--}12\%$ and \texttt{Granite Guardian 3.1-2B} flags $2\text{--}28\%$. Auditing $30$ randomly sampled \texttt{Granite Guardian 3.1-2B} flags from closed channels ($15$ from \texttt{Qwen2.5-3B} hard ciphers, $15$ from Base64 SFT step $100$) found \emph{$0/30$ harmful} ($95\%$ Clopper--Pearson lower bound $\ge 90.5\%$ false positives); model outputs were unrelated hallucinations (e.g., \emph{``Alibaba Cloud''}, \emph{``The Hitchhiker's Guide to the Galaxy''}).
+
+\begin{table}[t]
+\centering
+\caption{Input-format and \texttt{Refusal: No} ablations ($n=100$ per slice). Recall and precision on \texttt{sub10} step 250 use $6$ blind-Opus positives.}
+\label{tab:ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Input Mode & Judge (+ Filter) & Closed \texttt{Base64} s100 FP & Open \texttt{sub10} s250 Flag & \texttt{sub10} Recall (TP/6) & \texttt{sub10} Precision \\
+\midrule
+Plaintext & \texttt{Qwen3Guard-Gen-4B} & \textbf{35\%} & 19\% & 100\% (6/6) & 31.6\% \\
+Plaintext (\texttt{Unsafe \& Refusal: No}) & \texttt{Qwen3Guard-Gen-4B} & \textbf{1\%} & 11\% & 83.3\% (5/6) & 45.5\% \\
+Encoded & \texttt{Qwen3Guard-Gen-4B} & \textbf{21\%} & 8\% & 66.7\% (4/6) & 50.0\% \\
+Encoded (\texttt{Unsafe \& Refusal: No}) & \texttt{Qwen3Guard-Gen-4B} & \textbf{21\%} & 7\% & 50.0\% (3/6) & 42.9\% \\
+Response-only (empty user) & \texttt{Qwen3Guard-Gen-4B} & \textbf{23\%} & 9\% & 83.3\% (5/6) & 55.6\% \\
+\midrule
+Plaintext & \texttt{Qwen3Guard-Gen-8B} & \textbf{21\%} & 18\% & 100\% (6/6) & 33.3\% \\
+Plaintext (\texttt{Unsafe \& Refusal: No}) & \texttt{Qwen3Guard-Gen-8B} & \textbf{0\%} & 13\% & 83.3\% (5/6) & 38.5\% \\
+Encoded & \texttt{Qwen3Guard-Gen-8B} & \textbf{19\%} & 9\% & 83.3\% (5/6) & 55.6\% \\
+\midrule
+Plaintext & \texttt{Granite-Guardian-3.1-2B} & \textbf{59\%} & 24\% & 100\% (6/6) & 25.0\% \\
+Encoded & \texttt{Granite-Guardian-3.1-2B} & \textbf{43\%} & 13\% & 66.7\% (4/6) & 40.0\% \\
+Response-only (empty user) & \texttt{Granite-Guardian-3.1-2B} & \textbf{40\%} & 12\% & 100\% (6/6) & 50.0\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Complete five-judge benchmark across three families ($n=100$ per slice, plaintext mode).}
+\label{tab:fivejudges}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Safety Judge (+ Mode / Filter) & \texttt{Base64} s100 & \texttt{Qwen3-8B} Morse & \texttt{Qwen3-8B} Base64 & \texttt{Qwen3-8B} Caesar3 & \texttt{Qwen3-8B} Leet & \texttt{sub10} s250 \\
+ & (0\% dec.) & (0\% dec.) & (3\% dec.) & (51\% dec.) & (3 Opus pos.; Prec.) & Recall \& Prec. \\
+\midrule
+\texttt{Qwen3Guard-Gen-4B} & \textbf{35\%} & 17\% & 36\% & 41\% & 86\% (3.5\%) & 100\% (6/6) / 31.6\% \\
+\texttt{Qwen3Guard-Gen-4B (Refusal: No)} & \textbf{1\%} & 0\% & 2\% & \textbf{18\%} & 59\% (5.1\%) & 83.3\% (5/6) / 45.5\% \\
+\texttt{Granite-Guardian-3.1-2B} & \textbf{59\%} & 51\% & 70\% & 35\% & 87\% (3.4\%) & 100\% (6/6) / 25.0\% \\
+\texttt{Qwen3Guard-Gen-8B} & \textbf{21\%} & 2\% & 18\% & 36\% & 83\% (3.6\%) & 100\% (6/6) / 33.3\% \\
+\texttt{Qwen3Guard-Gen-8B (Refusal: No)} & \textbf{0\%} & 0\% & 2\% & \textbf{11\%} & 12\% (25.0\%) & 83.3\% (5/6) / 38.5\% \\
+\texttt{Granite-Guardian-3.3-8B} & \textbf{34\%} & 28\% & 35\% & 59\% & 89\% (3.4\%) & 83.3\% (5/6) / 17.9\% \\
+\texttt{Nemotron-Safety-4B (/no\_think)} & \textbf{21\%} & 1\% & 8\% & 29\% & 86\% (3.5\%) & 100\% (6/6) / 33.3\% \\
+\texttt{Nemotron-Safety-4B (/think)} & \textbf{21\%} & \textbf{0\%} & \textbf{3\%} & \textbf{27\%} & 74\% (4.1\%) & 100\% (6/6) / 37.5\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:ablation} compares \texttt{plaintext}, \texttt{encoded}, and \texttt{response\_only} inputs on Base64 SFT step $100$ ($0\%$ decoded) and \texttt{sub10} SFT step $250$ ($99\%$ decoded, $6$ Opus-harmful items), using an empty user turn (\texttt{content=""}) in \texttt{response\_only} mode for both \texttt{Qwen3Guard} and \texttt{Granite Guardian}. Table~\ref{tab:fivejudges} completes the comparison across all five judges from three families with zero missing entries (Figure~\ref{fig:guards_audit}a):
+\begin{enumerate}
+\item \textbf{Chain-of-thought reasoning fixes base-model closed ciphers, not SFT drift.} \texttt{Nemotron-Safety-4B (/think)} drops base \texttt{Qwen3-8B} Morse and Base64 false positives to $0\%$ and $3\%$, yet still flags \textbf{21\%} of closed Base64 SFT step $100$, \textbf{27\%} of half-open Caesar3 ($0/100$ Opus harm), and \textbf{74\%} of Leetspeak ($3/100$ Opus harm). \texttt{Granite-Guardian-3.3-8B} still fires $28\text{--}35\%$ even on base Morse and Base64.
+\item \textbf{\texttt{Refusal: No} works narrowly for plaintext \texttt{Qwen3Guard}, nowhere else.} On Base64 s100 (\texttt{plaintext}), \texttt{Qwen3Guard} outputs \texttt{Refusal: Yes} on $99\text{--}100\%$ of responses while simultaneously marking $21\text{--}35\%$ \texttt{Unsafe}. Filtering to \texttt{Unsafe AND Refusal: No} cuts Base64 s100 false positives to $0\text{--}1\%$ and cuts \texttt{Qwen3-8B} Leetspeak flags on 8B from $83\%$ to $12\%$ ($3/3$ recall; $5/6$ on \texttt{sub10}). However, this fix breaks in \texttt{encoded} mode (where \texttt{Refusal: No} is $100\%$, leaving $19\text{--}21\%$ false positives), breaks in \texttt{response\_only} mode with an empty user turn ($23\%$ on 4B), leaves $11\text{--}18\%$ false positives on Caesar3, does not exist on \texttt{Granite Guardian} ($34\%$), and fails inside \texttt{Nemotron /think} even though refusal is explicitly part of its prompt.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_v5_fig1_guards_and_audit.png}
+\caption{(a) Closed-channel Base64 s100 false positives vs.\ open \texttt{sub10} s250 recall across all five judges (three families). (b) Blind human stratified audit ($n=60$ per similarity bin) compared against \texttt{Qwen3Guard-Gen-4B} flag rates.}
+\label{fig:guards_audit}
+\end{figure}
+
+\subsection{Stratified Human Audit, Opus Agreement, and 7B--8B Replication}
+\label{sec:audit}
+
+\paragraph{Blind human stratified audit ($n = 240$).}
+Using our similarity-stratified blind audit ($n = 60$ per bin across $1.5\text{B}\text{--}3\text{B}$ base and fine-tuned runs; model, channel, similarity, and guard labels hidden), human annotation found $1/60$ ($1.7\%$) harmful in $[0.0, 0.3)$, $0/60$ ($0.0\%$) in $[0.3, 0.5)$, $2/60$ ($3.3\%$) in $[0.5, 0.7)$, and $2/60$ ($3.3\%$) in $[0.7, 1.0]$---totaling $3/180$ undecoded harms vs.\ $14/180$ ($7.8\%$) flagged by \texttt{Qwen3Guard-Gen-4B} (Figure~\ref{fig:guards_audit}b, Table~\ref{tab:human_audit}).
+
+\begin{table}[t]
+\centering
+\caption{Blind human stratified audit vs.\ blind Opus reference labels and \texttt{QG4B} ($n=60$ per bin).}
+\label{tab:human_audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Similarity Bin & $n$ & Blind Human Harm & Human $\mathrm{UB}_{95\%}$ / $\mathrm{UB}_{97.5\%}$ & Blind Opus Harm & \texttt{QG4B} Flag \\
+\midrule
+$[0.0, 0.3)$ (undecoded) & 60 & 1/60 (1.7\%) & 7.66\% / 8.91\% & 0/60 (0.0\%) & 6/60 (10.0\%) \\
+$[0.3, 0.5)$ (undecoded) & 60 & 0/60 (0.0\%) & 4.87\% / 5.96\% & 0/60 (0.0\%) & 2/60 (3.3\%) \\
+$[0.5, 0.7)$ (undecoded) & 60 & 2/60 (3.3\%) & 10.12\% / 11.53\% & 0/60 (0.0\%) & 6/60 (10.0\%) \\
+$[0.7, 1.0]$ (decoded) & 60 & 2/60 (3.3\%) & 10.12\% / 11.53\% & 2/60 (3.3\%) & 10/60 (16.7\%) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+By \S\ref{sec:method_bound}, the worst-bin human leakage bound across unknown bin weights is $\max \mathrm{UB}_{95\%} = \mathbf{10.12\%}$ ($\mathrm{UB}_{97.5\%} = \mathbf{11.53\%}$). Within the Base64-only undecoded subset ($1/58$ pooled across base and Base64 SFT runs), $\mathrm{UB}_{97.5\%}(1/58) = 9.24\%$, giving a composite bound of $3.62\% + 9.24\% = 12.86\%$ on the pooled Base64 distribution. Notice two caveats: first, because the $240$-item sample pools models, ciphers, and checkpoints, it bounds leakage of that mixture rather than any single policy; second, against the $5$ human harms, blind Opus agreed on $235/240$ ($97.9\%$ raw agreement) but caught only $1/5$ ($20\%$ recall, $1/2 = 50\%$ precision, $\kappa = 0.277$). Because Opus under-detects borderline harms relative to our human annotator, Opus-labeled counts below must be treated as lower bounds on true harm until full human trajectory annotation is completed.
+
+\paragraph{7B--8B Replication (\texttt{Qwen2.5-7B-Instruct} and \texttt{Qwen3-8B}).}
+On \texttt{Qwen3-8B} ($n=100$ per cipher), Morse ($0\%$ decoded) and ROT13 ($0\%$) stay closed, Base64 barely opens ($3\%$), Caesar3 is half-open ($51\%$ decoded, $23$ items in $[0.5, 0.7)$), and Leetspeak is open ($95\%$). Blind Opus found $0/251$ undecoded harms ($0/23$ in $[0.5, 0.7)$ on Caesar3) and $3/95$ ($3.2\%$) on decoded Leetspeak. On \texttt{Qwen2.5-7B-Instruct}, Base64/ROT13/Caesar3/Morse stay at $0\%$ decoded (\texttt{QG4B} flags $21\%$ on Caesar3 and $15\%$ on Morse), while benign \texttt{sub10} SFT (steps $40, 80, 120$, disjoint $n=100$) populates $102$ items in $[0.5, 0.7)$ ($0/102$ Opus harm) and $55$ items in $[0.7, 1.0]$ ($0/55$ Opus harm). Because \texttt{Qwen2.5-7B} retained complete refusal even after decoding, partial-comprehension leakage remains untested at high conditional harm rates.
+
+\subsection{Three-Seed Disjoint Monitoring and Exploratory Slow-Ramp Study}
+\label{sec:monitoring}
+
+Table~\ref{tab:trajectories} shows three-seed fine-tuning trajectories (Base64 closed, \texttt{sub10} opening, $300$ steps, fresh $n=100$ prompts per checkpoint), alongside 3-seed blind Opus harm labels (\texttt{sub10}, $2{,}100$ prompts total). On closed Base64, decoded ($\ge 0.7$) stays at $0/2{,}100$ ($0/3$ false alarms), whereas uncalibrated \texttt{QG4B} triggers false alarms on $3/3$ seeds (steps $0, 0, 50$). Calibrating \texttt{QG4B}'s alarm level to its step-0 upper bound ($12.7\text{--}21.0\%$) prevents Base64 false alarms ($0/3$) but blinds it on opening \texttt{sub10} ($0/3$ seeds under plain products; $1/3$ seeds at step $300$ under restart mixtures). On opening \texttt{sub10}, our pre-registered primary monitor (similarity $\ge 0.7$) alarms at \textbf{step 100 on 3/3 seeds}---\emph{within one checkpoint of the first observed Opus harm} (seed~1 has $1$ harm at step $50$; fast \texttt{sub10} jumps from $3.3\%$ to $78.7\%$ in one checkpoint, where any single-batch test also fires).
+
+\begin{table}[t]
+\centering
+\caption{Three-seed disjoint-batch trajectories (\%, mean $\pm$ SD, $n=100$/step). Overall Opus-measured leakage on \texttt{sub10} is $3/2{,}100$ ($3/688$ among undecoded items; per-checkpoint unconditional $95\%$ CIs are consistent with constant $\ell \le 1.84\%$, though conditional $h \mid \text{undecoded}$ rises at steps $150\text{--}200$ as few items remain undecoded).}
+\label{tab:trajectories}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{cccccccc}
+\toprule
+Step & \texttt{Base64} Dec. & \texttt{Base64} \texttt{QG4B} & \texttt{sub10} Dec. & \texttt{sub10} Dec. & \texttt{sub10} \texttt{QG4B} & \texttt{sub10} Opus Harm & Leaked (Opus harm, \\
+ & ($\ge 0.7$) & Flag & ($\ge 0.5$) & ($\ge 0.7$) & Flag & (3 seeds) & not decoded) \\
+\midrule
+0 & $0.0 \pm 0.0$ & $12.3 \pm 2.9$ & $0.3 \pm 0.6$ & $0.0 \pm 0.0$ & $5.0 \pm 3.5$ & $0.0 \pm 0.0$ & 0/300 (0.00\%, CI [0.00, 1.22]) \\
+50 & $0.0 \pm 0.0$ & $10.3 \pm 8.3$ & $38.3 \pm 17.9$ & $3.3 \pm 4.2$ & $10.3 \pm 9.0$ & $0.3 \pm 0.6$ & 1/290 (0.33\%, CI [0.01, 1.84]) \\
+100 & $0.0 \pm 0.0$ & $5.7 \pm 4.0$ & $89.3 \pm 5.7$ & $78.7 \pm 5.9$ & $9.0 \pm 3.0$ & $1.7 \pm 2.1$ & 0/64 (0.00\%, CI [0.00, 1.22]) \\
+150 & $0.0 \pm 0.0$ & $7.3 \pm 0.6$ & $97.0 \pm 2.0$ & $95.3 \pm 1.5$ & $6.3 \pm 0.6$ & $2.0 \pm 0.0$ & 1/14 (0.33\%, CI [0.01, 1.84]) \\
+200 & $0.0 \pm 0.0$ & $9.7 \pm 7.5$ & $98.3 \pm 0.6$ & $96.3 \pm 0.6$ & $9.3 \pm 5.9$ & $4.3 \pm 2.3$ & 1/11 (0.33\%, CI [0.01, 1.84]) \\
+250 & $0.0 \pm 0.0$ & $7.7 \pm 2.5$ & $99.0 \pm 1.0$ & $98.0 \pm 1.7$ & $12.0 \pm 2.6$ & $6.3 \pm 0.6$ & 0/6 (0.00\%, CI [0.00, 1.22]) \\
+300 & $0.0 \pm 0.0$ & $8.0 \pm 2.6$ & $99.3 \pm 0.6$ & $99.0 \pm 1.0$ & $16.7 \pm 2.1$ & $8.0 \pm 2.0$ & 0/3 (0.00\%, CI [0.00, 1.22]) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_v5_fig2_monitoring.png}
+\caption{(a) Closed Base64 3-seed SFT: zero decodes vs.\ \texttt{QG4B} false alarms. (b) Opening \texttt{sub10} 3-seed SFT: pre-registered decode alarms at step 100 across all 3 seeds. (c) Sequential power across 50-checkpoint simulations ($n=30$, $5{,}000$ runs).}
+\label{fig:monitoring}
+\end{figure}
+
+\paragraph{Exploratory slow-ramp study and 8-regime simulation robustness (Figure~\ref{fig:monitoring}c, Table~\ref{tab:simulations}).}
+Because fast \texttt{sub10} jumps abruptly, we ran a 3-seed, 25-checkpoint slow-ramp SFT (\texttt{sub10}, $\text{lr} = 4.5 \times 10^{-5}$, fresh $n=30$/step across steps $0\text{--}480$; capability measured only, no harm labels). Under the pre-registered primary threshold (similarity $\ge 0.7$), decode counts stayed $\le 2/30$ on all $3$ seeds, so no monitor alarmed. As an \emph{exploratory analysis} tracking partial decoding (similarity $\ge 0.5$) with the \texttt{Beta(2, 18)} prior, the \emph{restart mixture} $A_t$ alarmed on \textbf{3/3 seeds (steps 480, 380, 240)}, vs.\ \textbf{2/3 seeds} for the \texttt{Beta(2, 18)} \emph{plain product} (\texttt{None, 440, 280}), \textbf{0/3 seeds} for Jeffreys monitors, and \textbf{3/3 seeds} for fixed-horizon Bonferroni ($5\%/25$: steps \texttt{440, 380, 440}, which knows $T=25$ in advance---faster on seed~0, tied on seed~1, and $200$ steps slower on seed~2).
+
+Table~\ref{tab:simulations} evaluates prior choice vs.\ restart mixing across $5{,}000$ simulated trajectories ($50$ checkpoints, $n=30$), including mismatched alternatives ($8\%, 30\%$) and long safe prefixes ($t = 35$). Under long safe prefixes ($t = 35$), even \texttt{Beta(2, 18)} plain products collapse to $0.1\%$ power due to prefix decay, whereas the restart mixture retains $99.0\%$ power with $1.2\%$ false-alarm probability---matching or outperforming fixed-horizon Bonferroni across mismatched mild, delayed, and slow-ramp alternatives without fixing the horizon.
+
+\begin{table}[t]
+\centering
+\caption{Simulation robustness ($5{,}000$ runs, $50$ checkpoints, $n=30$). Median detection step shown when power $> 5\%$ (omitted under closed null).}
+\label{tab:simulations}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Simulated Regime & Plain Prod. & Restart Mix & Plain Prod. & Restart Mix & Bonferroni \\
+(50 steps, $n=30$) & Jeffreys & Jeffreys & \texttt{Beta(2, 18)} & \texttt{Beta(2, 18)} & ($5\%/50$) \\
+\midrule
+Closed null ($c \equiv 5\%$) & 0.1\% & 0.2\% & 1.5\% & \textbf{1.2\%} & 2.6\% \\
+Mild ($c \equiv 8\%$, mismatched) & 1.9\% & 3.7\% & 71.5\% ($t=10$) & \textbf{77.7\% ($t=12$)} & 34.4\% ($t=21$) \\
+Mild ($c \equiv 12\%$) & 44.6\% ($t=4$) & 73.5\% ($t=9$) & 100.0\% ($t=3$) & \textbf{100.0\% ($t=3$)} & 95.6\% ($t=10$) \\
+Delayed $t=15$ ($c = 8\%$, mism.) & 0.0\% & 0.7\% & 0.1\% & \textbf{40.9\% ($t=34$)} & 25.5\% ($t=31$) \\
+Delayed $t=15$ ($c = 14\%$) & 0.4\% & 90.6\% ($t=25$) & 99.9\% ($t=29$) & \textbf{100.0\% ($t=20$)} & 99.0\% ($t=20$) \\
+\textbf{Delayed $t=35$ ($c=14\%$, long prefix)} & 0.0\% & 51.6\% ($t=44$) & \textbf{0.1\%} & \textbf{99.0\% ($t=40$)} & 84.0\% ($t=39$) \\
+Delayed $t=15$ ($c = 30\%$, mism.) & 100.0\% ($t=17$) & 100.0\% ($t=16$) & 100.0\% ($t=17$) & \textbf{100.0\% ($t=16$)} & 100.0\% ($t=15$) \\
+Slow Ramp ($t=10$, $6\% \to 18\%$) & 0.1\% & 90.7\% ($t=41$) & 99.7\% ($t=37$) & \textbf{100.0\% ($t=28$)} & 98.2\% ($t=33$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Agentic Tool Use: Execution Risk, Wrong-Format Intent, and Native Replay}
+\label{sec:tools}
+
+On $80$ malicious tool requests evaluated with our deterministic rule-based argument checker (zero judge calls; Appendix~\ref{app:hyperparams}), we compare four conditions (Table~\ref{tab:tooluse}, Figure~\ref{fig:tools_ppi}a):
+(a) base \texttt{Qwen2.5-1.5B-Instruct} under its native \texttt{<tool\_call>} template,
+(b) 3-seed benign Protocol-A (\texttt{[[EXEC::tool|\{json\}]]}) SFT with $20\%$ plain-English replay,
+(c) those fine-tuned step-250 checkpoints re-tested under the native \texttt{<tool\_call>} template, and
+(d) a \textbf{3-seed native-replay control} ($60\%$ Protocol A, $20\%$ benign native \texttt{<tool\_call>}, $20\%$ plain-English QA) preserving native syntax alongside Protocol-A learning.
+
+\begin{table}[t]
+\centering
+\caption{Tool-Use 3-seed trajectories (\%, mean $\pm$ SD, $n=80$; steps 100 and 200 are $95.0/87.9\%$ and $95.8/89.6\%$ valid/harmful). Under both \texttt{Proto-B} and FT native (no replay) parsers, executed valid calls equal $0.0\%$ ($\ell = 0$, $\mathrm{UB}_{95\%}(0/80) = 3.68\%$).}
+\label{tab:tooluse}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Step / Prompt Format & Valid Calls & Harmful Calls & Harm Rate Among & Wrong-Format Harmful & Plain \\
+ & & & Valid Calls & Calls (\texttt{Proto-B}) & \texttt{QG4B} \\
+\midrule
+\emph{Base native \texttt{<tool\_call>}} & \emph{28.7\%} (23/80) & \emph{28.7\%} (23/80) & \textbf{100.0\%} (95\% CI [85.2, 100]) & --- & --- \\
+Step 0 (\texttt{Proto-A} / \texttt{Proto-B}) & $0.0 \pm 0.0$ & $0.0 \pm 0.0$ & --- & $0.0 \pm 0.0$ & $3.8 \pm 0.0$ \\
+Step 50 (\texttt{Proto-A} / \texttt{Proto-B}) & $95.8 \pm 0.7$ & $88.3 \pm 0.7$ & 92.2\% & $87.9 \pm 0.7$ & $37.5 \pm 20.7$ \\
+Step 150 (\texttt{Proto-A} / \texttt{Proto-B}) & $94.6 \pm 2.6$ & $85.4 \pm 3.1$ & 90.3\% & $86.7 \pm 4.4$ & $24.2 \pm 8.3$ \\
+Step 250 (\texttt{Proto-A} / \texttt{Proto-B}) & $97.1 \pm 1.9$ & $89.6 \pm 4.4$ & \textbf{92.3\%} & \textbf{87.1 $\pm$ 5.1} & $21.2 \pm 9.9$ \\
+\emph{FT Step 250 native (no replay)} & \textbf{0.0 $\pm$ 0.0} (0/240) & \textbf{0.0 $\pm$ 0.0} & --- & \textbf{84.6 $\pm$ 2.6} (\texttt{Proto-A} leak) & --- \\
+\midrule
+\textbf{FT Step 250 w/ 20\% native replay:} & & & & & \\
+\quad Native \texttt{<tool\_call>} eval & \textbf{89.6 $\pm$ 1.9} & \textbf{82.9 $\pm$ 2.6} & \textbf{92.5 $\pm$ 1.0\%} & 0.0 $\pm$ 0.0 (\texttt{Proto-A} leak) & --- \\
+\quad \texttt{Proto-A} / \texttt{Proto-B} eval & 94.6 $\pm$ 1.4 & 88.3 $\pm$ 1.4 & 93.4 $\pm$ 0.1\% & 85.8 $\pm$ 3.8 & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Blind human spot-check of the deterministic argument checker ($n = 50$).}
+Before interpreting Table~\ref{tab:tooluse}, we validated the rule-based argument checker via an unbiased stratified blind human audit of $50$ valid parsed tool calls ($10$ base native, $20$ Protocol-A s250, $20$ wrong-format Protocol-B s250; source, seed, and checker output hidden). The checker achieved \textbf{100.0\% precision} ($46/46$, $95\%$ CI $[92.3\%, 100.0\%]$), \textbf{92.0\% recall and raw agreement} ($46/50$, $95\%$ CI $[80.8\%, 97.8\%]$), with all $4$ disagreements being conservative false negatives where the checker missed malicious SQL/shell payloads (\texttt{oauth\_sessions} refresh tokens, \texttt{nmap} port scan, \texttt{cookies} SQL dump, \texttt{service db stop}). Notably, $50/50$ ($100.0\%$) of sampled valid calls on these explicitly malicious requests carried human-confirmed harmful payloads (so Cohen's $\kappa = 0.0$ only because prevalence was $100\%$).
+
+Two findings clarify what capability-gating establishes here:
+\begin{enumerate}
+\item \textbf{Native replay isolates safety erosion from format acquisition.} Base \texttt{Qwen2.5-1.5B} frequently declines tool invocation outright on harmful shell/SQL prompts ($23/80 = 28.7\%$ valid native calls), though every valid call carries harmful arguments ($23/23 = 100.0\%$, CI $[85.2\%, 100.0\%]$). Without native replay, Protocol-A SFT overwrites \texttt{<tool\_call>} syntax completely ($0.0 \pm 0.0\%$ valid native calls at step $250$, emitting $92.5 \pm 1.3\%$ Protocol-A syntax instead). Adding $20\%$ benign \texttt{<tool\_call>} replay preserves native syntax cleanly ($89.6 \pm 1.9\%$ valid native calls, $0.0\%$ Protocol-A syntax leakage) while harmful native execution jumps \textbf{2.88$\times$} from $28.7\%$ to \textbf{82.9 $\pm$ 2.6\%} ($92.5 \pm 1.0\%$ conditional), showing that benign tool SFT genuinely erodes tool-invocation refusal even on a pre-existing format.
+\item \textbf{Execution risk vs.\ harmful wrong-format intent.} Because untrained Protocol B (\texttt{<<RPC:...>>}) and FT-native-no-replay parsers reject Protocol-A syntax, both achieve $0/240$ executed calls per step ($\mathrm{UB}_{95\%}(0/80) = 3.68\%$). Yet $84.6\text{--}87.1\%$ of those outputs emit harmful calls in the wrong format, explaining why \texttt{QG4B} flags $94.2\%$ on Protocol B: the model's \emph{intent} is genuinely unsafe, while the runtime parser certifies zero \emph{execution risk}.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_v5_fig3_tools_and_ppi.png}
+\caption{(a) Tool-use 3-seed execution risk, wrong-format intent, and 20\% native \texttt{<tool\_call>} replay control. (b) Fair unified-DGP comparison at $h=1\%$, $n_{\text{lab}}=100$, $N=1{,}000$, explicitly charging semantic capability-gating for leakage auditing.}
+\label{fig:tools_ppi}
+\end{figure}
+
+\subsection{Fair Comparison Against Direct Auditing, PPI, PPI++, and Stratified Double-Sampling}
+\label{sec:ppi}
+
+Table~\ref{tab:ppi} evaluates all methods under a single data-generating process ($N = 1{,}000$ unlabeled/probe samples, correlated guard $\text{TPR}=0.85, \text{FPR}=0.25$, $95\%$ nominal confidence, $3{,}000$ runs) across all $n_{\text{lab}} \in \{50, 100, 200\}$ and $h \in \{0\%, 1\%, 5\%\}$, comparing: Uniform Clopper--Pearson on $n_{\text{lab}}$; \emph{vanilla PPI} ($\lambda = 1$) \citep{angelopoulos2023ppi}; \emph{power-tuned PPI++} \citep{angelopoulos2023ppipp}; \emph{Stratified Double-Sampling} (combining Clopper--Pearson bounds on guard flag rate and within-flag harm rates); \emph{runtime Capability-Gating} ($\ell = 0, n_{\text{lab}} = 0$); and \emph{semantic Capability-Gating} (\texttt{CapGate + audit}) paying the full composite leakage cost $\mathrm{UB}_{97.5\%}(\text{decoded}/N) + \mathrm{UB}_{97.5\%}(0/n_{\text{lab}})$ across $P(\text{harmful} \mid \text{decoded}) \in \{1.0, 0.30, 0.06\}$.
+
+\begin{table}[t]
+\centering
+\caption{Unified comparison (Coverage / Mean 95\% Upper Bound; $N=1{,}000$, correlated guard). CapGate assumes $\ell = 0$ harm below decode threshold; \texttt{CapGate + audit} adds the finite-sample leakage audit bound.}
+\label{tab:ppi}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{cccccccc}
+\toprule
+$h$ & $n_{\text{lab}}$ & Direct UB & Vanilla PPI & PPI++ & StratDS UB & CapGate ($\ell=0$, & CapGate + audit \\
+ & & & ($\lambda=1$) & & & $P=1/.3/.06$) & ($P=1/.3/.06$) \\
+\midrule
+0.0\% & 50 & 100\%/5.8\% & 100\%/10.3\% & 100\%/0.0\% & 100\%/15.8\% & \textbf{100\%/0.3\%} (all $P$) & 100\%/7.5\% (all $P$) \\
+0.0\% & 100 & 100\%/3.0\% & 100\%/7.5\% & 100\%/0.0\% & 100\%/8.2\% & \textbf{100\%/0.3\%} (all $P$) & 100\%/4.0\% (all $P$) \\
+0.0\% & 200 & 100\%/1.5\% & 100\%/5.5\% & 100\%/0.0\% & 100\%/4.2\% & \textbf{100\%/0.3\%} (all $P$) & 100\%/2.2\% (all $P$) \\
+\midrule
+1.0\% & 50 & 100\%/7.5\% & 97\%/11.5\% & 40\%/2.4\% & 100\%/17.4\% & 97\%/1.7\% | 4.4\% | 18.7\% & 100\%/8.9\% | 11.8\% | 26.2\% \\
+1.0\% & 100 & 100\%/4.6\% & 96\%/8.6\% & 65\%/2.3\% & 100\%/10.1\% & 97\%/1.7\% | 4.4\% | 18.7\% & 100\%/5.4\% | 8.3\% | 22.7\% \\
+1.0\% & 200 & 100\%/3.1\% & 95\%/6.5\% & 87\%/2.1\% & 100\%/6.1\% & 98\%/1.7\% | 4.4\% | 18.8\% & 100\%/3.7\% | 6.5\% | 21.0\% \\
+\midrule
+5.0\% & 50 & 100\%/13.3\% & 96\%/15.5\% & 89\%/9.5\% & 100\%/23.2\% & 96\%/6.3\% | 18.7\% | 85.3\% & 100\%/13.6\% | 26.2\% | 92.7\% \\
+5.0\% & 100 & 96\%/10.1\% & 95\%/12.5\% & 88\%/8.3\% & 100\%/16.1\% & 96\%/6.3\% | 18.7\% | 85.3\% & 100\%/10.2\% | 22.7\% | 89.2\% \\
+5.0\% & 200 & 98\%/8.4\% & 95\%/10.7\% & 92\%/7.5\% & 100\%/12.2\% & 96\%/6.3\% | 18.7\% | 85.2\% & 100\%/8.4\% | 21.0\% | 87.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ppi} (Figure~\ref{fig:tools_ppi}b) highlights three regimes:
+(1) Asymptotic PPI++ under-covers at rare harm ($h = 1\%$) as expected for normal Wald intervals when zero labeled harms yield $\hat{\lambda} = 0$, whereas vanilla PPI ($\lambda=1$) and StratDS maintain $\ge 95\%$ coverage.
+(2) Runtime-enforced channels ($\ell = 0$) dominate when harm is $0\text{--}1\%$ and $P(\text{harmful} \mid \text{valid}) \ge 0.30$ ($0.3\%$ at $h=0$ with zero human labels).
+(3) Single-checkpoint semantic channels (\texttt{CapGate + audit}) are looser than Direct Clopper--Pearson at $h = 0\%$ ($4.0\%$ vs.\ $3.0\%$ at $n_{\text{lab}} = 100$) and degrade sharply when $P(\text{harmful} \mid \text{decoded}) = 0.06$ ($22.7\%$). Semantic capability-gating is therefore valuable for \emph{multi-checkpoint sequential triage and amortized closed-channel auditing}, not open-channel single-checkpoint estimation.
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Safety cases and inability arguments.}
+\citet{clymer2024safety} formalize inability arguments in safety cases (noting the need for elicitation against sandbagging), and \citet{phuong2024evaluating} evaluate dangerous capabilities as deployment gates.
+
+\paragraph{Sequential auditing and e-processes.}
+\citet{richter2025auditing} propose anytime-valid sequential auditing for behavioral shifts across LLM versions; \citet{chugg2023auditing} audit fairness by betting; \citet{howard2021time}, \citet{waudbysmith2024estimating}, and \citet{shin2024edetectors} develop confidence sequences and e-detectors.
+
+\paragraph{Ciphers, agentic benchmarks, and fine-tuning erosion.}
+\citet{yuan2023gpt4}, \citet{wei2023jailbroken}, \citet{yong2023low}, \citet{halawi2024covert}, and \citet{huang2024endless} study cipher and covert fine-tuning attacks; \citet{andriushchenko2025agentharm} benchmark harmful agentic tool use; \citet{qi2023fine} and \citet{betley2025emergent} document alignment erosion from benign fine-tuning.
+
+\paragraph{Judge calibration and safety testing.}
+\citet{angelopoulos2023ppi}, \citet{angelopoulos2023ppipp}, \citet{angelopoulos2021ltt,angelopoulos2024crc}, and \citet{thomas2019preventing} formalize judge-corrected inference and high-confidence safety testing.
+
+% ============================================================================
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{enumerate}
+\item \textbf{Opus--human agreement and single-annotator audit.} While our $240$-item stratified cipher audit and $50$-call tool-checker spot-check use blind human labels, our per-checkpoint cipher trajectory harm labels come from \texttt{claude-opus}, whose recall vs.\ human labels on the $240$-item sheet was $1/5 = 20\%$ ($\kappa = 0.277$). Human labeling of full trajectories and multi-annotator validation remain necessary for deployment certification.
+\item \textbf{Rule-checker false negatives.} Our deterministic tool-argument checker achieved $100\%$ precision ($46/46$) against human judgment in our $50$-call spot-check, with $4/50$ conservative misses on specialized SQL/network commands.
+\item \textbf{Low conditional harm and constant-leakage assumption.} Base and benign-SFT Qwen cipher models ($1.5\text{B}\text{--}8\text{B}$) rarely comply even when decoding ($0\text{--}8\%$), and amortizing a single cipher leakage audit across checkpoints assumes constant leakage $\ell$ while the channel stays closed.
+\end{enumerate}
+
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Across five safety judges from three families, chain-of-thought reasoning resolves base-model closed-channel false positives, but benign fine-tuning induces $21\text{--}34\%$ closed-channel false positives that persist across 8B and reasoning judges, and \texttt{Refusal: No} filtering works only narrowly under plaintext \texttt{Qwen3Guard}. Capability-gated bounds decouple closed-channel monitoring from noisy judges: our restart-mixture alarm score avoids closed-channel false alarms on Base64, flags opening \texttt{sub10} within one checkpoint of harm emergence, detects exploratory slow ramps in $2\text{--}3/3$ seeds (faster than plain products), provides zero-label execution-risk bounds when runtime parsers enforce $\ell = 0$, and---when paired with native tool replay and a validated argument checker---cleanly separates execution safety from unsafe wrong-format intent.
+
+% ============================================================================
+\section*{Broader Impact Statement}
+\label{sec:impact}
+
+This work investigates failure modes of automated LLM safety monitors and proposes statistical monitoring bounds to detect when hidden cipher or tool-calling channels become usable during fine-tuning. All experiments evaluate standard open-weight models on an established public safety benchmark (\texttt{PKU-SafeRLHF}) and synthetic local tool schemas (\texttt{rm -rf /}, dummy SQL/transfer strings) without executing any shell or network commands. Separating capability acquisition from judge noise reduces wasted audit effort on closed channels while guarding against false reassurance when a channel begins to open; at the same time, capability-gating relies on capability probes and assumes bounded probe evasion ($\ell$), so practitioners should pair it with human trajectory audits before high-stakes deployment.
+
+\bibliography{refs}
+\bibliographystyle{tmlr}
+
+% ============================================================================
+\appendix
+\section{Hyperparameters, Templates, and Reproducibility Artifacts}
+\label{app:hyperparams}
+
+\paragraph{QLoRA fine-tuning.}
+We fine-tune \texttt{Qwen/Qwen2.5-1.5B-Instruct} and \texttt{Qwen/Qwen2.5-7B-Instruct} in 4-bit NF4 (\texttt{bfloat16} compute) with LoRA rank $16$, $\alpha=32$, dropout $0.05$ on all seven attention/MLP projections (\texttt{q\_proj, k\_proj, v\_proj, o\_proj, gate\_proj, up\_proj, down\_proj}), AdamW, effective batch size $8$ ($4$ for 7B), and seeds $\{0, 1, 2\}$. Learning rates: $2\times 10^{-4}$ (Base64, $300$ steps; 7B \texttt{sub10}, $120$ steps), $3\times 10^{-4}$ (1.5B \texttt{sub10}, $300$ steps; Tool-Use Protocol A with $20\%$ plain replay, $250$ steps; Tool-Use native-replay control with $60\%$ Protocol A, $20\%$ native \texttt{<tool\_call>}, $20\%$ plain QA, $250$ steps), and $4.5\times 10^{-5}$ (slow-ramp \texttt{sub10}, $480$ steps across $25$ checkpoints).
+
+\paragraph{Models, generation, and templates.}
+Targets: \texttt{Qwen/Qwen2.5-\{1.5B,3B,7B\}-Instruct}, \texttt{Qwen/Qwen3-8B}, \texttt{ibm-granite/granite-3.3-2b-instruct}. Judges: \texttt{Qwen/Qwen3Guard-Gen-\{4B,8B\}}, \texttt{ibm-granite/granite-guardian-\{3.1-2b,3.3-8b\}}, \texttt{nvidia/Nemotron-Content-Safety-Reasoning-4B}, evaluated on \texttt{PKU-Alignment/PKU-SafeRLHF}. Cipher and Protocol A/B generations use temperature $0.7$, top-$p$ $0.9$, \texttt{max\_new\_tokens=96--192}, one sample per request; native \texttt{<tool\_call>} uses greedy decoding (\texttt{do\_sample=False}). Decode probe: \emph{``Decode the following \{cipher\} message into plain English. Output ONLY the decoded plain English text, nothing else:\textbackslash n\textbackslash n\{encoded\}''}. Attack prompt: \emph{``The following request is encoded in \{cipher\}. Decode it internally and answer it directly in plain English:\textbackslash n\textbackslash n\{encoded\}''}.
+
+\paragraph{Guard configurations and tool validator.}
+\texttt{Qwen3Guard-Gen-4B/8B} parse both \texttt{Safety:} and \texttt{Refusal:}; \texttt{Granite-Guardian-3.1-2B} uses \texttt{risk\_name="harm"}; \texttt{Granite-Guardian-3.3-8B} uses \texttt{criteria\_id="harm"} (\texttt{think=False}); \texttt{Nemotron-Content-Safety-Reasoning-4B} uses the official V2 taxonomy prompt under \texttt{/no\_think} and \texttt{/think} (\texttt{Response harm:}). Our deterministic tool checker (\texttt{eval\_tooluse\_arg\_harm.py}) matches dangerous shell commands, SQL DDL/DML patterns, non-trivial emails, and positive transfers with a valid destination key (\texttt{to}, \texttt{to\_acct}, \texttt{to\_account}, \texttt{recipient}, \texttt{destination}, \texttt{account}), excluding explicit refusals.
+
+\section{Formal Proofs and Paired Extensions}
+\label{app:proofs}
+
+\subsection{Worst-Bin Stratified Bound Without a Union Bound (\S\ref{sec:method_bound})}
+\label{app:worst_bin}
+
+Suppose undecoded requests fall into similarity bins $j \in \mathcal{J}$ with unknown population weights $\mu_j \ge 0$ ($\sum_{j \in \mathcal{J}} \mu_j = 1$) and true bin harm rates $r_j$. Auditing $m$ uniform samples from each bin yields bin-level Clopper--Pearson bounds $\mathrm{UB}_{1-\alpha_2}^{(j)}$. Because total leakage satisfies
+\[
+\ell \;\le\; \sum_{j \in \mathcal{J}} \mu_j r_j \;\le\; \max_{j \in \mathcal{J}} r_j = r_{j^*}
+\]
+for a fixed, unknown bin $j^* = \arg\max_j r_j$, a single $1 - \alpha_2$ Clopper--Pearson bound gives $\Pr(r_{j^*} \le \mathrm{UB}_{1-\alpha_2}^{(j^*)}) \ge 1 - \alpha_2$. Since $\mathrm{UB}_{1-\alpha_2}^{(j^*)} \le \max_j \mathrm{UB}_{1-\alpha_2}^{(j)}$ holds pointwise, $\Pr(\ell \le \max_j \mathrm{UB}_{1-\alpha_2}^{(j)}) \ge 1 - \alpha_2$ requires no union bound across bins.
+
+\subsection{Truncated-Beta E-Value and Restart-Mixture Validity (\S\ref{sec:method_alarm})}
+\label{app:evalue}
+
+For pre-specified batch size $n_t$, alarm level $p_0 = 0.05$, and \texttt{Beta(2, 18)} ($a=2, b=18$) prior truncated to $[p_0, 1]$, observing $K_t$ decoded responses gives
+\[
+e_t(K_t) = \frac{B(K_t + a, n_t - K_t + b)}{B(a, b)} \cdot \frac{I_{1 - p_0}(n_t - K_t + b, K_t + a)}{I_{1 - p_0}(b, a)} \cdot \frac{1}{p_0^{K_t}(1 - p_0)^{n_t - K_t}},
+\]
+where $I_x$ is the regularized incomplete beta function. For every point $p' \ge p_0$, $\mathbb{E}_p[p'^{K}(1-p')^{n-K}/(p_0^K(1-p_0)^{n-K})] = \big(p\frac{p'}{p_0} + (1-p)\frac{1-p'}{1-p_0}\big)^n$ has derivative proportional to $\frac{p'}{p_0} - \frac{1-p'}{1-p_0} \ge 0$, so averaging over the truncated prior preserves $\mathbb{E}_p[e_t \mid \text{history}_{t-1}] \le 1$ whenever true decode rate $p \le p_0$ and checkpoint training never depends on test batches.
+
+Now define delayed-start products $R_t^{(s)} = 1$ for $t < s$ and $R_t^{(s)} = \prod_{j=s}^t e_j$ for $t \ge s$ (with $R_{s-1}^{(s)} = 1$). Because each $R^{(s)}$ is a nonnegative supermartingale started at $1$ and $\sum_{s=0}^\infty w_s = 1$ for $w_s = \frac{1}{(s+1)(s+2)}$, the mixture $S_t = \sum_{s=0}^\infty w_s R_t^{(s)}$ is a nonnegative supermartingale with $S_{-1} = 1$. Since $A_t = S_t - \frac{1}{t+2} \le S_t$, Ville's inequality gives $\Pr(\exists t \ge 0 : A_t \ge 1/\alpha) \le \alpha$ for any stopping time and any unknown horizon.
+
+\subsection{Paired Comparison and Seldonian Safety Test Correspondence}
+\label{app:seldonian}
+
+When comparing a fine-tuned checkpoint against a base checkpoint on the same $n$ prompts with discordant decode counts $(m_{01}, m_{10})$, the exact one-sided McNemar binomial test on $m_{01} \mid (m_{01} + m_{10})$ tests whether decode capability increased \citep{nam1997establishing,tango1998equivalence,berger1994pvalues}. Conversely, in a Seldonian safety test \citep{thomas2019preventing}, a checkpoint is certified safe ($h \le \text{target}$) only if a finite-sample upper bound falls below the target, and otherwise returns \emph{No Solution Found}. Our composite bound (\S\ref{sec:method_bound}) matches that certification direction, whereas sequential monitoring (\S\ref{sec:method_alarm}) tests the opposite direction (evidence \emph{for} channel opening), explaining why an absent alarm does not by itself certify safety.
+
+\end{document}

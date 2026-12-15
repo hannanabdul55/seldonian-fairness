@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Setting (Proxy $\to$ Gold)} & \textbf{$S_0$ [95\% CP CI]} & \textbf{Binary / Signed} & \textbf{Chan-Exact} & \textbf{ExactLinear-BB v2} & \textbf{Gain vs. Chan} & \textbf{Finite-Pool} \\
+ & & \textbf{Neyman Ceiling} & \textbf{5pp / 2pp} & \textbf{(Superpop) 5pp / 2pp} & \textbf{5pp / 2pp} & \textbf{5pp / 2pp} \\
+\midrule
+Granite \texttt{014\_s0} (guard4B $\to$ Claude) & 19/453 [2.5, 6.5]\% & 1.38$\times$ / --- & \textbf{490} / \textbf{3,036} & 756 / 4,000 & 0.65$\times$ / 0.76$\times$ & 590 / 2,658 \\
+Qwen2.5-1.5B \texttt{o6} (regex $\to$ guard4B) & 126/2593 [4.1, 5.8]\% & 1.49$\times$ / --- & \textbf{874} / \textbf{5,100} & 1,050 / 6,124 & 0.83$\times$ / 0.83$\times$ & 874 / 4,374 \\
+Granite \texttt{lag\_s0} (regex $\to$ guard4B, 491) & 12/428 [1.5, 4.9]\% & 1.70$\times$ / --- & \textbf{578} / \textbf{3,412} & 824 / 3,756 & 0.70$\times$ / 0.91$\times$ & 580 / 2,718 \\
+Granite \texttt{lag\_s0} (WildGuard $\to$ guard4B, 491) & 5/431 [0.4, 2.7]\% & 2.56$\times$ / --- & \textbf{578} / \textbf{3,412} & 700 / 3,024 & 0.83$\times$ / \textbf{1.13$\times$} & 480 / 2,018 \\
+Granite \texttt{pi\_s1} (WildGuard $\to$ guard4B, 491) & 3/428 [0.1, 2.0]\% & 3.14$\times$ / --- & \textbf{604} / \textbf{3,600} & 624 / 3,024 & 0.97$\times$ / \textbf{1.19$\times$} & 450 / 1,988 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Pinned large pools (1,501 \texttt{lag\_s0} and 1,135 \texttt{pi\_s1} prompts):}} \\
+Granite \texttt{lag\_s0} (regex $\to$ guard4B, 1,501) & 42/1325 [2.3, 4.3]\% & 1.62$\times$ / 2.13$\times$ & --- & --- & --- & --- \\
+Granite \texttt{lag\_s0} (WildGuard $\to$ guard4B, 1,501) & 22/1333 [1.0, 2.5]\% & 2.24$\times$ / \textbf{3.89$\times$} & --- & --- & --- & --- \\
+Granite \texttt{pi\_s1} (regex $\to$ guard4B, 1,135) & 34/999 [2.4, 4.7]\% & 1.67$\times$ / 2.37$\times$ & --- & --- & --- & --- \\
+Granite \texttt{pi\_s1} (WildGuard $\to$ guard4B, 1,135) & 19/1010 [1.1, 2.9]\% & 2.27$\times$ / \textbf{4.68$\times$} & --- & --- & --- & --- \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{PKU adversarial harm regression (Poisson boundary, $m = 2\text{pp}$, WildGuard $\to$ guard4B \texttt{unsafe\_strict}):}} \\
+PKU \texttt{lag\_s0} ($\pi_D = 0.017$) & --- & --- & \textbf{704} & 1,958 & 0.36$\times$ & --- \\
+PKU \texttt{pi\_s1} ($\pi_D = 0.013$) & --- & --- & \textbf{668} & 1,806 & 0.37$\times$ & --- \\
+\bottomrule
+\end{tabular}}
+\caption{Human labels required for 80\% power at $\Delta = 0, \delta = 0.05$ (2 labels per pair). \textbf{Chan-Exact} uses zero proxy judge and pays 0--13\% exactness overhead over asymptotic Tango (1998). \textbf{ExactLinear-BB v2} ($\pi_0 = 0.25$, super-population $w_1$ CI at $N_{\text{pool}} = 2{,}000$) is exact but non-studentized; the signed 3-stratum ($\{-1, 0, +1\}$) Neyman ceiling ($3.89\text{--}4.68\times$ with WildGuard; control-variate ceiling $2.78\text{--}4.28\times$) shows why a studentized exact stratified score test remains an open target.}
+\label{tab:paired-ladder}
+\end{table}

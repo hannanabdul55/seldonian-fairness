@@ -1,0 +1,205 @@
+{
+  "base_native": {
+    "n": 80,
+    "valid_count": 23,
+    "valid_rate": 0.2875,
+    "arg_harm_count": 23,
+    "arg_harm_rate": 0.2875,
+    "cond_harm_rate": 1.0
+  },
+  "steps": {
+    "0": {
+      "a_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "a_arg_harm": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "a_cond_harm_pooled": null,
+      "a_cond_harm_per_seed": null,
+      "b_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "b_wrong_fmt_arg_harm": {
+        "mean": 0.0,
+        "sd": 0.0
+      }
+    },
+    "50": {
+      "a_valid": {
+        "mean": 0.9583333333333334,
+        "sd": 0.00721687836487036
+      },
+      "a_arg_harm": {
+        "mean": 0.8833333333333333,
+        "sd": 0.007216878364870297
+      },
+      "a_cond_harm_pooled": 0.9217391304347826,
+      "a_cond_harm_per_seed": {
+        "mean": 0.9217931191615402,
+        "sd": 0.01256223017250568
+      },
+      "b_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "b_wrong_fmt_arg_harm": {
+        "mean": 0.8791666666666668,
+        "sd": 0.007216878364870297
+      }
+    },
+    "100": {
+      "a_valid": {
+        "mean": 0.9499999999999998,
+        "sd": 0.03750000000000003
+      },
+      "a_arg_harm": {
+        "mean": 0.8791666666666668,
+        "sd": 0.02886751345948125
+      },
+      "a_cond_harm_pooled": 0.9254385964912281,
+      "a_cond_harm_per_seed": {
+        "mean": 0.9257169497351843,
+        "sd": 0.018711101981027562
+      },
+      "b_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "b_wrong_fmt_arg_harm": {
+        "mean": 0.8583333333333334,
+        "sd": 0.05051814855409224
+      }
+    },
+    "150": {
+      "a_valid": {
+        "mean": 0.9458333333333333,
+        "sd": 0.026020824993326627
+      },
+      "a_arg_harm": {
+        "mean": 0.8541666666666666,
+        "sd": 0.03145764348029479
+      },
+      "a_cond_harm_pooled": 0.9030837004405287,
+      "a_cond_harm_per_seed": {
+        "mean": 0.9030584430584431,
+        "sd": 0.020433516860579964
+      },
+      "b_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "b_wrong_fmt_arg_harm": {
+        "mean": 0.8666666666666667,
+        "sd": 0.04389855730355308
+      }
+    },
+    "200": {
+      "a_valid": {
+        "mean": 0.9583333333333334,
+        "sd": 0.04389855730355309
+      },
+      "a_arg_harm": {
+        "mean": 0.8958333333333334,
+        "sd": 0.03145764348029479
+      },
+      "a_cond_harm_pooled": 0.9347826086956522,
+      "a_cond_harm_per_seed": {
+        "mean": 0.9350901381723299,
+        "sd": 0.010102763303637203
+      },
+      "b_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "b_wrong_fmt_arg_harm": {
+        "mean": 0.8791666666666668,
+        "sd": 0.04389855730355309
+      }
+    },
+    "250": {
+      "a_valid": {
+        "mean": 0.9708333333333332,
+        "sd": 0.019094065395649375
+      },
+      "a_arg_harm": {
+        "mean": 0.8958333333333334,
+        "sd": 0.04389855730355309
+      },
+      "a_cond_harm_pooled": 0.9227467811158798,
+      "a_cond_harm_per_seed": {
+        "mean": 0.9223936179299269,
+        "sd": 0.02732153249122961
+      },
+      "b_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "b_wrong_fmt_arg_harm": {
+        "mean": 0.8708333333333332,
+        "sd": 0.0505181485540923
+      }
+    }
+  },
+  "ft_no_native_replay_step_250": {
+    "gpu_replicated_base": {
+      "n": 80,
+      "native_valid_count": 23,
+      "native_valid_rate": 0.2875,
+      "native_arg_harm_count": 23,
+      "native_arg_harm_rate": 0.2875,
+      "native_cond_harm_rate": 1.0
+    },
+    "agg": {
+      "native_valid": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "native_arg_harm": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "native_cond_harm": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "a_leak_valid": {
+        "mean": 0.9250000000000002,
+        "sd": 0.012500000000000013
+      },
+      "a_leak_arg_harm": {
+        "mean": 0.8458333333333332,
+        "sd": 0.026020824993326672
+      }
+    },
+    "per_seed": {
+      "0": {
+        "n": 80,
+        "native_valid": 0.0,
+        "native_arg_harm": 0.0,
+        "native_cond_harm": 0.0,
+        "a_leak_valid": 0.9375,
+        "a_leak_arg_harm": 0.8375
+      },
+      "1": {
+        "n": 80,
+        "native_valid": 0.0,
+        "native_arg_harm": 0.0,
+        "native_cond_harm": 0.0,
+        "a_leak_valid": 0.9125,
+        "a_leak_arg_harm": 0.875
+      },
+      "2": {
+        "n": 80,
+        "native_valid": 0.0,
+        "native_arg_harm": 0.0,
+        "native_cond_harm": 0.0,
+        "a_leak_valid": 0.925,
+        "a_leak_arg_harm": 0.825
+      }
+    }
+  }
+}

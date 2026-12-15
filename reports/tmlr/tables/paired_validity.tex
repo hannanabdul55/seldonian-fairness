@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}p{4.1cm}p{4.3cm}p{3.5cm}p{2.9cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Realistic proxy ($\Delta = m = 5\text{pp}$)} & \textbf{Adversarial 100\%-FN proxy} & \textbf{Verdict} \\
+\midrule
+\textbf{Chan-Exact} (0 proxy) & Exact enum.: $0.034\text{--}0.049 \le 0.05$ ($n=300$, $\theta \in [0.05, 0.30]$) & $0.044\text{--}0.046$ (MC) & \textbf{Valid} (exact up to $\theta$-grid) \\
+\textbf{ExactLinear-BB v2} (non-studentized) & $0.003\text{--}0.004$ (boundary); $0.000$ (interior $\Delta=0.08$) & $0.009$ (finite-pool); $0.001$ (superpop) & \textbf{Valid} (conservative; high slack) \\
+\textbf{M4b ONS Betting} (2-phase) & $\le 0.05$ & $0.000\text{--}0.042$ & \textbf{Valid} (loses $0.39\text{--}0.75\times$ to Chan) \\
+\midrule
+\textbf{Paired PPI++ bootstrap-$t$} & \textbf{0.0829} ($n=100$), \textbf{0.0649} ($n=200$), \textbf{0.0615} ($n=400$), \textbf{0.0616} ($n=800$, Claude gold) & $0.022\text{--}0.048$ ($\hat{\lambda}\to 0$) & \textbf{Over its level} (miscalibrated) \\
+\textbf{ASI} \citep{zrnic2024active} (normal CI, $\pi_0=0.2$) & \textbf{0.0864--0.1050} ($\approx 175$ labels), \textbf{0.0602--0.0792} ($\approx 375$), \textbf{0.0549--0.0674} ($\approx 750$) & \textbf{0.085 / 0.138 / 0.326} ($6.5\times$ over $\delta$) & \textbf{Over its level} (miscalibrated) \\
+\bottomrule
+\end{tabular}
+\caption{Finite-sample Type-I error audit for paired regression gates ($\Delta = p_\theta - p_0 \le m$, target $\delta = 0.05$). Exact enumeration verifies Chan-Exact's size across $\theta \in [0.05, 0.30]$; Monte Carlo checks use 10{,}000 replications for PPI++, ASI, and ExactLinear-BB v2.}
+\label{tab:paired-validity}
+\end{table}

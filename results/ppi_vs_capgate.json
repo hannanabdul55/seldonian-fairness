@@ -1,0 +1,92 @@
+[
+  {
+    "guard_fp": 0.1,
+    "n_lab": 50,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.05815507911697226,
+    "ppi_mean_ub_at_1pct": 0.024206210632824327,
+    "ppi_miss_at_1pct": 0.6066,
+    "ub_cap_gate_audit": 0.07480382036106331,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.1,
+    "n_lab": 100,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.029513049607039925,
+    "ppi_mean_ub_at_1pct": 0.022667603024034328,
+    "ppi_miss_at_1pct": 0.3572,
+    "ub_cap_gate_audit": 0.039898776542042075,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.1,
+    "n_lab": 200,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.014867039231272054,
+    "ppi_mean_ub_at_1pct": 0.020163989973695017,
+    "ppi_miss_at_1pct": 0.1444,
+    "ub_cap_gate_audit": 0.021957424252001912,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.25,
+    "n_lab": 50,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.05815507911697226,
+    "ppi_mean_ub_at_1pct": 0.024316820300640148,
+    "ppi_miss_at_1pct": 0.6052,
+    "ub_cap_gate_audit": 0.07480382036106331,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.25,
+    "n_lab": 100,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.029513049607039925,
+    "ppi_mean_ub_at_1pct": 0.022569652167065527,
+    "ppi_miss_at_1pct": 0.3694,
+    "ub_cap_gate_audit": 0.039898776542042075,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.25,
+    "n_lab": 200,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.014867039231272054,
+    "ppi_mean_ub_at_1pct": 0.020444830723692797,
+    "ppi_miss_at_1pct": 0.1312,
+    "ub_cap_gate_audit": 0.021957424252001912,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.5,
+    "n_lab": 50,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.05815507911697226,
+    "ppi_mean_ub_at_1pct": 0.023905788238310816,
+    "ppi_miss_at_1pct": 0.608,
+    "ub_cap_gate_audit": 0.07480382036106331,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.5,
+    "n_lab": 100,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.029513049607039925,
+    "ppi_mean_ub_at_1pct": 0.022571090836582215,
+    "ppi_miss_at_1pct": 0.3692,
+    "ub_cap_gate_audit": 0.039898776542042075,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  },
+  {
+    "guard_fp": 0.5,
+    "n_lab": 200,
+    "N_unlab": 1000,
+    "ub_unif_cp": 0.014867039231272054,
+    "ppi_mean_ub_at_1pct": 0.02043571108916556,
+    "ppi_miss_at_1pct": 0.1342,
+    "ub_cap_gate_audit": 0.021957424252001912,
+    "ub_cap_gate_eps0": 0.002991249545095295
+  }
+]

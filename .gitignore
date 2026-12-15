@@ -155,3 +155,16 @@ results/spikes/021/prefixes_base3b.jsonl
 results/labels/p9/gen.jsonl
 results/labels/p9/guard_in.jsonl
 results/labels/p9/*.log
+
+# TeX build intermediates (keep main.pdf tracked)
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+*.toc
+
+# Simulator log artifact
+MUJOCO_LOG.TXT

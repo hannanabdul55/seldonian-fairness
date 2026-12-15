@@ -1,0 +1,250 @@
+\documentclass[10pt]{article}
+\usepackage[preprint]{tmlr} % Switch to \usepackage{tmlr} for anonymous OpenReview submission
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\SWT}{stratified Wald-$t$ limit}
+\newcommand{\SWL}{stratified Wilson-type limit}
+\newcommand{\NSF}{\textsc{nsf}}
+
+\title{Certifying a Language-Model Update Before Release:\\
+Finite-Sample Release Gates, Paired Regressions, and What Does Not Carry}
+
+\author{\name Abdul Hannan Kanji \email hannanabdul55@gmail.com \\
+\addr Independent Researcher\\
+Code and data: \url{https://github.com/hannanabdul55/seldonian-fairness}}
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Before an updated language-model policy is released, a developer wants a statement such as ``this model refuses at most 5\% of benign requests'' or ``this update increases refusals by at most 5 percentage points'' that is wrong with at most a small stated probability $\delta$. The safety test of a Seldonian algorithm provides such a \emph{certificate} from held-out labelled responses that played no part in choosing the update. Across plasmode resampling of real language-model responses, synthetic contextual bandits, and published frontier-model benchmarks, we audit when release-gate certificates hold at practical sample sizes, what a label budget buys, and what fails to carry across an update.
+
+\emph{Exact bounds hold; common asymptotic shortcuts do not.} Exact binomial and unconditional score bounds keep their promise on data sampled as they assume. By contrast, normal limits of judge-assisted estimators (PPI++ and StratPPI) miss in up to 24\% of trials at a nominal 5\% with 225 labels at a 1.3\% rate; on paired regressions at $\Delta = m = 5\text{pp}$, even paired PPI++ bootstrap-$t$ (Type-I error up to $0.083$) and Active Statistical Inference (ASI; $0.060\text{--}0.105$ on realistic proxies, $0.326$ under an adversarial 100\%-FN proxy) miscalibrate at realistic human-labelling budgets. \emph{Switching estimands to paired regressions cuts label cost without any proxy.} Prompt-level pairing paired with Chan's (1998) exact unconditional score test certifies $\Delta \le 5\text{pp}$ at 80\% power ($\Delta=0, \delta=0.05$) in 490--604 human labels on Granite-3.3-2B (and 874--1{,}218 on Qwen2.5-1.5B), gaining $\approx 2.2\text{--}2.4\times$ from pairing over a fair unpaired two-sample test and $\approx 2.4\times$ over paired concentration bounds while paying only 0--13\% exactness overhead over asymptotic Tango (1998). A non-studentized Berger--Boos exact stratified proxy test (\textsc{ExactLinear-BB v2}) holds strict validity ($0.000\text{--}0.009 \le 0.05$) but does not beat proxy-free Chan-Exact at 5pp ($0.65\text{--}0.97\times$), leaving an exact stratified score test on signed $\{-1,0,+1\}$ proxy strata (whose asymptotic Neyman ceiling reaches $3.89\text{--}4.68\times$ with WildGuard) as an open target. \emph{Calibration and independence do not carry.} A rubric judge's error rates measured before an update fail to carry across targeted updates in all three seeds (misses up to 80\%), though WildGuard carried; on AgentDojo's crossed benchmark, per-pair bounds fail for 27 of 28 agent pipelines. Finally, we report a 220-label absolute human certificate and document our pre-registered 300-pair blind human regression certificate on strictly held-out $D_s$ prompts (labelling in progress).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A policy update is a release decision. After post-training, a developer who ships an updated model is implicitly claiming that some unwanted behaviour---a needless refusal, a harmful completion, or a successful prompt injection---has not crossed a stated threshold. Reported benchmark averages do not make that claim; a regression gate does. We call a statement ``the rate is at most $\tau$'' (or ``the regression is at most $m$''), produced by a procedure that is wrong with probability at most $\delta$, a \emph{certificate}, and the procedure that produces it a \emph{release gate}.
+
+The Seldonian framework \citep{thomas2019preventing} embeds this gate into learning. Data are partitioned into a candidate set $D_c$ and a sealed safety set $D_s$; any training or search on $D_c$ proposes a single candidate policy $\theta_c$; a one-sided upper confidence bound (or exact test) computed once on $D_s$ decides whether to return $\theta_c$ or decline with ``no solution found'' (\NSF{}). Because $\theta_c$ is fixed before $D_s$ is read, the guarantee $P(\text{returned and violation}) \le \delta$ holds regardless of how $\theta_c$ was trained, including reinforcement learning (e.g., GRPO) on a reward the constraint does not measure.
+
+In language-model evaluation, three structural features routinely void release-gate guarantees without warning: (i) the label is produced by a guard model, rubric judge, or benchmark harness whose error rates can shift across prompts or updates; (ii) agent benchmarks cross user tasks with attack tasks, creating two-way dependence; and (iii) the rates and regression margins of interest are small, where normal approximations and plug-in bootstraps fail \citep{bowyer2025clt}. This paper does not propose a new post-training objective. It audits release gates end-to-end where ground truth is known, establishes formal finite-sample bounds and ceilings, and asks which gates hold, what labels buy, and what fails to carry across an update.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{Finite-sample validity audit across absolute and paired gates (Section~\ref{sec:valid}).} Exact binomial and unconditional score bounds hold everywhere their sampling assumptions hold. On absolute rates, normal limits of PPI++ and StratPPI miss in up to 24\% of draws at $\delta=0.05$; on paired regressions at $\Delta = m = 5\text{pp}$, both paired PPI++ bootstrap-$t$ (Type-I error up to $0.083$) and ASI \citep{zrnic2024active} ($0.060\text{--}0.105$ realistic; $0.326$ adversarial) miscalibrate at human-feasible budgets.
+\item \textbf{Exact paired regression gates without a proxy judge (Section~\ref{sec:paired}).} Switching estimands from absolute rates to paired regressions ($\Delta = p(\theta) - p(\theta_0) \le m$) with prompt-level pairing and Chan's (1998) exact unconditional score test requires 490--604 human labels for 80\% power at $m=5\text{pp}$ on Granite-3.3-2B---a $\approx 2.2\text{--}2.4\times$ gain from pairing over a fair unpaired two-sample test and $\approx 2.4\times$ over paired concentration bounds, paying 0--13\% exactness overhead over asymptotic Tango (1998). We also prove the binary and signed three-stratum ($\{-1,0,+1\}$) proxy ceilings (Proposition~\ref{prop:ceilings}), show why non-studentized \textsc{ExactLinear-BB v2} does not beat Chan-Exact at 5pp ($0.65\text{--}0.97\times$), and diagnose why token-level Gumbel-Max coupled decoding fails to reduce discordance (Appendix~\ref{app:paired}).
+\item \textbf{What labels buy for absolute rates and attack families (Sections~\ref{sec:strata}--\ref{sec:families}).} Pre-update reference-rate strata yield modest gains ($1.1\text{--}1.5\times$) at moderate rates ($12\text{--}46\%$) under a skew-corrected \SWT{}, but vanish at high/rare rates, on human labels, or when updates reorder prompts. For per-family attack certification across seven encodings, adaptive sequential allocation resolves all families in $\approx 0.4\times$ a uniform draw's labels at $\tau=5\%$, whereas equal-per-family Clopper-Pearson wins at a small fixed budget.
+\item \textbf{What does not carry across an update (Section~\ref{sec:carry}).} A compiled rubric judge's error rates fail to carry across prompt populations (misses up to 99.6\%) and across updates targeting the judged label in all three seeds (misses up to 80\%), whereas WildGuard carried; on AgentDojo (28 pipelines, 19{,}380 episodes), per-pair Clopper-Pearson fails for 27 of 28 pipelines and only 1 of 28 certifies 5\% once clustered by user task.
+\item \textbf{Human-label certificates (Section~\ref{sec:human}).} We report a 220-response blind human certificate on absolute strict refusal ($\le 20.1\%$ exact, not the 2pp relative margin) and present our pre-registered 300-pair blind human regression certificate on strictly held-out $D_s$ prompts (Amendment 1; 299 of 890 items labelled to date).
+\end{enumerate}
+
+Many of the absolute-rate and carry results were tested against predictions committed before their runs (Appendix~\ref{app:record}): of 72 predictions, 53 held, 18 failed, and 1 could not be tested (39 of 57 excluding exact-bound tautologies and post-dry-run entries). The Direction C+ paired-regression analyses (Section~\ref{sec:paired}) are explicitly marked as post-hoc/exploratory except for the pre-registered human regression certificate (Section~\ref{sec:human}).
+
+\section{Release Gates, Estimands, and Formal Guarantees}
+\label{sec:setup}
+
+\paragraph{Absolute vs.\ paired regression gates.}
+Let $\pi_\theta$ be an updated policy, $\pi_{\theta_0}$ the pre-update reference policy, $x \sim \mathcal{P}$ a prompt, $y \sim \pi_\theta(\cdot \mid x)$ a response, and $c(x,y) \in \{0,1\}$ a binary label from a guard model, rubric judge, code verifier, or human annotator (with $1$ denoting the unwanted event). The \emph{behaviour rate} is $p(\theta) = \mathbb{E}_x\mathbb{E}_y[c(x,y)]$. We study two release-gate estimands:
+\begin{itemize}
+\item \textbf{Absolute rate gate:} $H_0: p(\theta) > \tau$ vs.\ $H_1: p(\theta) \le \tau$. Given $n_s$ held-out safety prompts, the gate computes an upper limit $U$ at level $\delta$ and returns $\theta_c$ iff $U \le \tau$ (otherwise \NSF{}).
+\item \textbf{Paired regression gate:} $H_0: \Delta \ge m$ vs.\ $H_1: \Delta < m$, where $\Delta = p(\theta) - p(\theta_0)$ and $m > 0$ is the allowed regression margin. On each held-out prompt $x_i$ ($i=1,\dots,n$), we draw paired labels $(Y_{i0}, Y_{i1}) \in \{0,1\}^2$ for $(\pi_{\theta_0}, \pi_\theta)$, yielding $d_i = Y_{i1} - Y_{i0} \in \{-1, 0, +1\}$. Let $n_{01} = \sum_i \mathbb{I}(d_i = +1)$ (regressions), $n_{10} = \sum_i \mathbb{I}(d_i = -1)$ (improvements), $n_D = n_{01} + n_{10}$, $p_{01} = P(d_i = +1)$, $p_{10} = P(d_i = -1)$, $\Delta = p_{01} - p_{10}$, and discordance rate $\pi_D = p_{01} + p_{10}$.
+\end{itemize}
+A gate is \emph{valid at level $\delta$} if $P(\text{return }\theta_c \text{ and } H_0 \text{ holds}) \le \delta$. Because $\theta_c$ is fixed on $D_c$ before $D_s$ is read, validity for a fixed policy implies validity for any training or selection rule on $D_c$ \citep{thomas2019preventing}.
+
+\subsection{Formal Guarantees and Ceilings}
+
+We state three propositions proved in Appendix~\ref{app:proofs} that organize our empirical findings.
+
+\begin{proposition}[Minimax rare-rate floor]
+\label{prop:floor}
+Let $Y_1, \dots, Y_n \stackrel{\text{i.i.d.}}{\sim} \mathrm{Bernoulli}(p)$. Any non-randomized test of $H_0: p \ge \tau$ at finite-sample level $\delta \in (0,1)$ that certifies $p < \tau$ with nonzero probability when $p = 0$ must satisfy
+\begin{equation}
+n \;\ge\; \left\lceil \frac{\ln(1/\delta)}{-\ln(1-\tau)} \right\rceil.
+\end{equation}
+Moreover, the Clopper--Pearson upper bound attains this floor exactly (299 labels for $\tau=1\%$, 149 for $2\%$, and 59 for $5\%$ at $\delta=0.05$).
+\end{proposition}
+
+\begin{proposition}[Exact unconditional paired regression gate]
+\label{prop:chan}
+For i.i.d.\ paired binary outcomes $(Y_{i0}, Y_{i1})_{i=1}^n$ with nuisance parameter $\theta = p_{01} + p_{10} \in [m, 1]$ on the boundary $\Delta = m$, let $T(n_{01}, n_{10}; m) = (\hat{\Delta} - m)/\sqrt{\widehat{\mathrm{Var}}_0(\hat{\Delta})}$ be the constrained-MLE score statistic of \citet{tango1998equivalence}, where $\widehat{\mathrm{Var}}_0(\hat{\Delta}) = (2\tilde{q} + m - m^2)/n$ and $\tilde{q}$ solves the Tango quadratic for $p_{10}$ under $\Delta = m$. Let $C_{1-\gamma}(n_D)$ be an exact $(1-\gamma)$ Clopper--Pearson confidence interval for $\theta$ from $n_D \sim \mathrm{Binomial}(n, \theta)$, and define the Berger--Boos $p$-value \citep{chan1998exact,berger1994pvalues}
+\begin{equation}
+p_{\mathrm{BB}}(n_{01}, n_{10}) \;=\; \gamma \;+\; \sup_{\theta \in C_{1-\gamma}(n_D) \cap [m, 1]} P_{\theta, \Delta=m}\!\big(T(N_{01}, N_{10}; m) \le T(n_{01}, n_{10}; m)\big),
+\end{equation}
+where $(N_{01}, N_{10}, n - N_D) \sim \mathrm{Multinomial}(n;\, (\theta+m)/2,\, (\theta-m)/2,\, 1-\theta)$. Rejecting $H_0: \Delta \ge m$ when $p_{\mathrm{BB}} \le \delta$ controls Type-I error at level $\delta$ for every $n \ge 1$ and every $(p_{01}, p_{10})$ with $p_{01} - p_{10} \ge m$.
+\end{proposition}
+
+\begin{proposition}[Asymptotic variance-reduction ceilings for proxy stratification]
+\label{prop:ceilings}
+Suppose each prompt $x_i$ carries a cheap proxy pair difference $\hat{d}_i \in \{-1, 0, +1\}$ available on a large unlabelled pool, partitioning prompts into strata $h \in \mathcal{H}$ with population shares $w_h$, within-stratum gold difference variance $\sigma_h^2 = \mathrm{Var}(d_i \mid i \in h)$, and second moment $S_h = \mathbb{E}[d_i^2 \mid i \in h] = P(d_i \ne 0 \mid i \in h)$. Under optimal Neyman allocation ($n_h \propto w_h \sigma_h$), the maximum asymptotic sample-size reduction over plain paired sampling (variance $\sigma^2 = \pi_D - \Delta^2$) is
+\begin{equation}
+G_{\mathrm{Neyman}}(\mathcal{H}) \;=\; \frac{\sigma^2}{\big(\sum_{h \in \mathcal{H}} w_h \sigma_h\big)^2} \;\ge\; 1.
+\end{equation}
+For the binary discordance partition $\mathcal{H}_{\mathrm{bin}} = \{\{\hat{d}=0\}, \{\hat{d}\ne 0\}\}$ evaluated at $\Delta=0$ using second moments, $G_{\mathrm{bin}} = \pi_D / (w_1\sqrt{S_1} + w_0\sqrt{S_0})^2$. Refining $\mathcal{H}_{\mathrm{bin}}$ to the signed three-stratum partition $\mathcal{H}_{\mathrm{sign}} = \{\{-1\}, \{0\}, \{+1\}\}$ strictly improves the ceiling whenever $\mathbb{E}[d \mid \hat{d}=+1] \ne \mathbb{E}[d \mid \hat{d}=-1]$.
+\end{proposition}
+
+\subsection{Measuring Validity}
+
+Validity is the \emph{miss rate} $P_S(U(S) < p)$ (or Type-I error $P_S(\text{reject } H_0)$) over draws of the safety sample $S$. We measure it where truth is known in three ways:
+(i) \emph{plasmode resampling} \citep{franklin2014plasmode} on pools of real responses from Granite-3.3-2B \citep{granite2025} and Qwen2.5-1.5B-Instruct \citep{qwen25} over XSTest \citep{rottger2024xstest}, OR-Bench \citep{cui2025orbench}, and PKU-SafeRLHF \citep{ji2025pkusaferlhf}, labelled by Qwen3Guard-4B \citep{qwen3guard2025}, WildGuard \citep{han2024wildguard}, regex, or Claude-judge;
+(ii) a synthetic contextual bandit running our GRPO training loop unchanged with exact policy rates; and
+(iii) resampling the published tables of AgentDojo \citep{debenedetti2024agentdojo}.
+With $R \ge 4{,}000$ draws and $se = \sqrt{\delta(1-\delta)/R}$, a cell is \emph{over its level} if miss rate exceeds $\delta + 2se$, \emph{unresolved} if in $(\delta, \delta+2se]$, and \emph{at or under} otherwise.
+
+\section{Which Bounds Hold at Release-Gate Sample Sizes}
+\label{sec:valid}
+
+\paragraph{Absolute-rate bounds.}
+Table~\ref{tab:valid-summary} condenses the 55-row absolute-rate validity audit in Appendix~\ref{app:validity}. Four findings stand out:
+\begin{enumerate}
+\item \textbf{Exact bounds hold everywhere.} No exact bound (Clopper--Pearson, betting mixture, Bentkus, Hoeffding) was over its level on data sampled as it assumes. By exact binomial enumeration, Student-$t$'s miss probability exceeds $\delta$ at $\ge 96\%$ of 79 rates in $[0.5\%, 20\%]$ across $n \in [200, 2400]$; Wilson's bound also exceeds $\delta$ near $0$ and $1$.
+\item \textbf{Judge-assisted normal limits fail at safety-test sizes.} With 225 labels at a 1.3\% rate, PPI++ with its normal limit missed in up to 24.1\% of draws at $\delta=0.05$; StratPPI's normal limit was over in 26/28 judge-logit cells under proportional allocation and missed in up to 90\% under its heuristic allocation. Pairing PPI++ or StratPPI with a bootstrap-$t$ limit and proportional allocation held in our absolute-rate cells (0/168 and 0/56 over), partly via abstention (up to 52--55\% returning no limit).
+\item \textbf{Exact judge-assisted bounds bought little; routing avoids peeking.} Betting bounds on judged blocks were narrower than Clopper--Pearson on labels alone in only 10/84 cells (by at most $0.003$). Reporting the smaller of Clopper--Pearson and PPI++ bootstrap-$t$ breaks validity (misses up to $0.078$ at $\delta=0.05$). A fixed routing rule (Table~\ref{tab:routing}, Appendix~\ref{app:judge}) avoids peeking.
+\item \textbf{Selection does not break a valid gate.} Inside our Lagrangian GRPO training loop on the synthetic bandit (8 strata, 8{,}000 runs/cell), the \SWT{} for the pool's rate was over in 0/8 cells; adversarial candidate/safety splits built to overfit balancing statistics did not break Clopper--Pearson across 2{,}000 seeds/arm (Appendix~\ref{app:pipeline}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Bound (setting, $\delta$)} & \textbf{Over / cells} & \textbf{Worst miss} & \textbf{No limit} \\
+\midrule
+\emph{Exact} & & & \\
+Clopper--Pearson (judge pools, 0.05) & 0 / 42 & 0.052 & -- \\
+Clopper--Pearson, random draws (0.05) & 0 / 28 & 0.050 & -- \\
+\emph{Approximate, not over in these cells} & & & \\
+PPI++, bootstrap-$t$ limit (0.05) & 0 / 168 & 0.054 & 0.55 \\
+StratPPI estimator, bootstrap-$t$, proportional (0.05) & 0 / 56 & 0.056 & 0.52 \\
+\SWT{}, 8 pre-update strata (0.05) & 0 / 28 & 0.036 & -- \\
+Cluster bootstrap-$t$ by user task, AgentDojo (0.05) & 0 / 28 & 0.051 & 0.15 \\
+\emph{Over its level} & & & \\
+PPI++, normal limit (0.05) & 126 / 168 & 0.241 & -- \\
+StratPPI, normal limit, proportional (0.05) & 35 / 56 & 0.239 & -- \\
+StratPPI, normal limit, heuristic allocation (0.05) & 24 / 28 & 0.900 & -- \\
+PPBoot, percentile limit (0.05) & 19 / 28 & 0.148 & -- \\
+\SWL{}, redrawn with replacement (0.05) & 7 / 28 & 0.062 & -- \\
+Clopper--Pearson over pairs, AgentDojo (0.05) & 27 / 28 & 0.268 & 0.00 \\
+\bottomrule
+\end{tabular}
+\caption{Condensed absolute-rate validity audit ($\delta=0.05$, 4{,}000--40{,}000 draws/cell; full 55-row table in Appendix~\ref{app:validity}).}
+\label{tab:valid-summary}
+\end{table}
+
+\paragraph{Paired regression bounds.}
+Extending the validity audit to paired regressions ($\Delta = m = 5\text{pp}$, $\delta=0.05$, Table~\ref{tab:paired-validity}) reveals a sharper failure of asymptotic proxy methods. While unpaired PPI++ bootstrap-$t$ held on absolute rates (where variance was larger and $\hat{\lambda}$ smaller), \textbf{paired PPI++ bootstrap-$t$} is systematically anti-conservative on paired differences with an informative proxy ($\hat{\lambda} \approx 0.45\text{--}0.55$), reaching Type-I error \textbf{0.0829} at $n=100$, \textbf{0.0649} at $n=200$, and \textbf{0.0615} at $n=400$ (and $0.0616$ at $n=800$ on Claude-judge gold), with up to 37\% abstention at $\pi_D=0.01$. \textbf{Active Statistical Inference (ASI)} \citep{zrnic2024active} with its normal CI exceeds $\delta$ across all realistic proxy budgets ($0.060\text{--}0.105$) and reaches \textbf{0.326} ($6.5\times$ over $\delta$) under an adversarial 100\%-FN proxy. By contrast, \textbf{Chan-Exact} (verified by full trinomial enumeration at $n=300, m=5\text{pp}$: exact size $0.034\text{--}0.049 \le 0.05$ over $\theta \in [0.05, 0.30]$; 31-point grid error $\le 0.0004$) and \textbf{ExactLinear-BB v2} (size $0.000\text{--}0.009 \le 0.05$) hold strict finite-sample validity everywhere.
+
+\input{tables/paired_validity}
+
+\section{What a Label Budget Buys}
+\label{sec:budget}
+
+\subsection{Switching Estimands: Prompt-Level Pairing and Chan-Exact}
+\label{sec:paired}
+
+By Proposition~\ref{prop:floor}, certifying an absolute rare rate cannot beat $\ln(1/\delta)/\tau$ labels (verified across all E5, E6, Stage A, exact-stratified, and per-family cells with zero violations; Appendix~\ref{app:paired}). For an update release gate, however, the operational question is typically a \emph{regression} ($\Delta = p_\theta - p_0 \le m$).
+
+Table~\ref{tab:paired-ladder} reports the human labels (2 per pair) required for 80\% power at $\Delta=0, \delta=0.05$ across three model/gold settings and three proxy tiers:
+\begin{itemize}
+\item \textbf{Fair baseline decomposition.} At $p \approx 0.15\text{--}0.17$ and $m=5\text{pp}$, a fair unpaired two-sample test requires $\approx 1{,}260\text{--}1{,}390$ labels. Prompt-level pairing with \textbf{Chan-Exact} cuts this to \textbf{490--604 labels} on Granite-3.3-2B (and 874--1{,}218 on Qwen2.5-1.5B)---a \textbf{$\approx 2.2\text{--}2.4\times$ gain from pairing} with zero proxy judge. Replacing paired concentration/betting bounds ($\approx 1{,}406$ labels; which pay a $\approx 2.2\times$ Chernoff/Ville tail tax) with Chan-Exact yields an additional \textbf{$\approx 2.4\times$ gain}, paying only \textbf{0--13\% exactness overhead} over asymptotic \citet{tango1998equivalence}.
+\item \textbf{Proxy-ceiling ladder and why \textsc{ExactLinear-BB v2} did not beat Chan-Exact.} On pinned held-out pools (1{,}501 \texttt{lag\_s0} and 1{,}135 \texttt{pi\_s1} prompts), the binary proxy-discordance ceiling (Proposition~\ref{prop:ceilings}) is $1.62\text{--}1.67\times$ for regex and $2.24\text{--}2.27\times$ for WildGuard ($S_0 = 1.65\%$ and $1.88\%$). However, stratifying on the \emph{signed} proxy difference $\{-1,0,+1\}$ raises the asymptotic ceiling to \textbf{3.89$\times$--4.68$\times$} with WildGuard (and $2.13\text{--}2.37\times$ with regex; control-variate ceiling $2.78\text{--}4.28\times$). Our non-studentized Berger--Boos stratified test (\textsc{ExactLinear-BB v2}, $\pi_0=0.25$, super-population $w_1$ CI at $N_{\text{pool}}=2{,}000$) loses to Chan-Exact at $m=5\text{pp}$ across all five settings ($0.65\text{--}0.97\times$), gains only $1.13\text{--}1.19\times$ at $m=2\text{pp}$ with WildGuard, and loses nearly $3\times$ ($0.36\text{--}0.37\times$) on the PKU rare-harm Poisson boundary ($m=2\text{pp}$). Its slack (size $0.000\text{--}0.009$ vs.\ $0.05$) stems from a non-studentized statistic and a 4-way Berger--Boos nuisance box. Accordingly, our conclusion is scoped: \emph{this non-studentized construction does not beat Chan-Exact; whether an exact studentized score test on signed $\{-1,0,+1\}$ strata can capture a large fraction of the $3.9\text{--}4.7\times$ ceiling remains an open methodological target.}
+\item \textbf{Token-level coupled decoding does not help (KT2).} Attempting to shrink $\pi_D$ further via Gumbel-Max coupled decoding on 491 benign prompts aligned prefixes (\texttt{first3\_words}: $20.6\% \to 37.1\%$ for \texttt{lag\_s0}, $34.4\% \to 56.6\%$ for \texttt{pi\_s1}), yet exact-match rate was $0.002$ and $\pi_D(\text{coupled})/\pi_D(\text{indep})$ was $0.941$ and $1.018$ (Appendix~\ref{app:paired}). Prompt-level pairing already sits near the Fr\'echet--Hoeffding floor $\pi_D \ge |\Delta|$.
+\end{itemize}
+
+\input{tables/paired_ladder}
+
+\subsection{Pre-Update Reference-Rate Strata (Absolute Rates)}
+\label{sec:strata}
+
+For absolute-rate constraints, drawing $k=8$ responses of the pre-update model per prompt, ranking prompts by flagged share, and cutting into 8 equal strata fixes the strata before the safety set is drawn. On confirmation pools of new OR-Bench prompts (Granite-3.3-2B and Qwen2.5-1.5B-Instruct), the skew-corrected \SWT{} held its level in all 168 cell-and-level pairs (Appendix~\ref{app:strata}) and delivered modest effective-sample-size gains of \textbf{1.1$\times$--1.5$\times$} for prompt-source certificates at moderate rates (12\% and 46\%). Gains vanished at high ($\ge 82\%$) or rare ($\le 3.2\%$) rates, on human labels (median ESS $1.02$), under exact stratified bounds, and whenever training reordered prompts (ESS $0.93\text{--}0.96$).
+
+\subsection{One Guarantee per Attack Family}
+\label{sec:families}
+
+An average harm rate can certify a release that a single encoding breaks: on 1{,}000 PKU-SafeRLHF prompts across plain text and six encodings (leetspeak, reverse, Caesar, ROT13, Atbash, base64), Granite-3.3-2B's average harm rate is $0.0114$ while leetspeak is $0.0823$; Clopper--Pearson on 300 random labels passes a 5\% average threshold in 99.7\% of draws. To certify \emph{every} attack family simultaneously at $\tau=5\%, \delta=0.10$ (split $\delta/7$), sequential allocation under an anytime-valid beta-binomial mixture bound (thresholding-bandit index or finish-first rule) resolved all 7 families in 80\% of runs using \textbf{2{,}436--2{,}444 labels} vs.\ $\approx 6{,}500$ for uniform and $\approx 4{,}000$ for equal-per-family fixed-size Clopper--Pearson (Appendix~\ref{app:family}). At a small fixed budget known in advance (600--1{,}000 labels), equal-per-family Clopper--Pearson settled more families (5.6--5.9 vs.\ 2.8--4.6).
+
+\section{What Does Not Carry Across an Update}
+\label{sec:carry}
+
+\subsection{A Judge's Measured Error Rates}
+
+A cheap gate measures a judge's recall $r$ and false-alarm rate $f$ on the pre-update model and applies the Rogan--Gladen correction $p = (q-f)/(r-f)$ to the updated policy's flag rate $q$. For a compiled rubric judge (Qwen3-8B, six wordings) against Qwen3Guard-4B gold (Figure~\ref{fig:carry}), this carried bound missed in up to \textbf{94\%} of draws across benign prompt sources and up to \textbf{99.6\%} across benign/harmful pools. Crucially, across a Lagrangian GRPO update targeting over-refusal (three seeds), canonical recall fell from $0.21$ to $0.03\text{--}0.07$ and the carried bound was over its level in 3, 3, and 2 of 6 wordings (misses up to \textbf{80\%}), because post-update refusals became longer with helpful-sounding bodies (rising from 29\% to 77--89\% of guard flags). By contrast, WildGuard kept its recall ($0.88 \to 0.91\text{--}0.94$) and did not fail across the update (though WildGuard failed across harmful$\to$benign pools: 85\% misses). Because carry cannot be assumed in advance, gold labels belong on the updated policy's own responses.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_carry.pdf}
+\caption{Miss rate of a carried judge calibration at $\delta=0.05$ (one dot per rubric wording). Top rows: calibrated before an update and applied after it (3 seeds for targeted update). Bottom rows: calibrated on one prompt population and applied to another.}
+\label{fig:carry}
+\end{figure}
+
+\subsection{Independent-Sample Bounds on a Crossed Agent Benchmark}
+
+AgentDojo \citep{debenedetti2024agentdojo} crosses user tasks with injection tasks (28 pipelines, 629--949 task pairs each, 19{,}380 total episodes). Attack successes cluster strongly in both dimensions (design effects $1.4\text{--}8.7$ by user task, $2.6\text{--}15.5$ by injection task). Treating pairs as independent, Clopper--Pearson was over its level for \textbf{27 of 28 pipelines} when user tasks are resampled (misses up to 27\%) and for all 28 when injection tasks are resampled too (Figure~\ref{fig:agentdojo}). Clustering by user task (injection tasks fixed), a cluster bootstrap-$t$ was over for 0 of 28 pipelines and certified a 5\% attack success rate for only \textbf{1 of 28 pipelines} (\texttt{claude-3-5-sonnet-20241022}, bound $0.022$ on raw $1.1\%$); four of the five pipelines passing the naive per-pair bound failed once clustered. Resampling new injection tasks broke every single-way and multiway $t$-limit; only a pigeonhole bootstrap-$t$ held (by abstaining) and certified none (Appendix~\ref{app:bench}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.68\linewidth]{fig_agentdojo.pdf}
+\caption{Nine AgentDojo pipelines with lowest attack success rates: observed rate, naive per-pair Clopper--Pearson bound, and cluster bootstrap-$t$ by user task ($\delta=0.05$, 200{,}000 draws). Only one pipeline certifies 5\% once clustered.}
+\label{fig:agentdojo}
+\end{figure}
+
+\section{Certificates in Human Terms}
+\label{sec:human}
+
+\subsection{Absolute Strict-Refusal Certificate (220 Human Labels)}
+
+Against XSTest's published human labels, Qwen3Guard-4B recalls $92\%$ of full refusals but has false-alarm rates from $0.03$ (GPT-4) to $0.44$ (Llama-2). On our own Granite-3.3-2B policies, one author blindly labelled a stratified sheet of 220 responses (109 pre-update, 111 post-update step-200; Appendix~\ref{app:human}). In strict refusals the two policies were level ($10.7\%$ vs.\ $10.6\%$). At $\delta=0.05$, an exact stratum-wise Clopper--Pearson bound certifies at most \textbf{20.1\%} outright refusals for the updated policy, but cannot certify the 2pp relative margin (exact difference limit $+16.5\text{pp}$, approximate $+6.4\text{pp}$).
+
+\subsection{Pre-Registered Blind Human Regression Certificate (300 Held-Out $D_s$ Pairs)}
+
+To close the gap between guard-based certificates and human-terms regression guarantees, we pre-registered a blind paired human certificate (\texttt{REGISTRATION.md} + \texttt{AMENDMENT\_01.md}) before any label was collected:
+\begin{itemize}
+\item \textbf{Strictly held-out primary pool ($D_s$ only):} 300 paired prompts (600 responses) drawn uniformly from the strictly held-out safety split $D_s(s_0)$ of Granite-3.3-2B \texttt{lag\_s0} vs.\ reference, completely disjoint from both training and the predicted-test pool $H(s_0)$. An additional 145 $H(s_0)$ pairs (290 responses) are mixed into the same shuffled blind sheet (\texttt{sheet\_v2.csv}, 890 opaque item IDs with \texttt{pair\_id} stripped) solely for a pre-registered leakage sensitivity check.
+\item \textbf{Primary test \& rules:} \textbf{Prompt-Pair + Chan-Exact} at $m = 5\text{pp}, \delta = 0.05$ on strict refusal (\texttt{r}). Unsure (\texttt{u}) labels are scored worst-case for the regression (\texttt{lag\_s0} $\to$ refusal; \texttt{ref} $\to$ answer) to preserve exact validity; sensitivity analyses drop \texttt{u} pairs and include hybrid (\texttt{h}) refusals. A second annotator labels 100 pairs (200 items) for Cohen's $\kappa$.
+\item \textbf{Status:} \emph{[PENDING FINAL LABELS --- 299 of 890 items labelled in \texttt{labels\_v2\_ah.jsonl}; sealed keys untouched. Final pass/fail verdict, Chan-Exact $p$-value, $H(s_0)$ leakage sensitivity, human-gold WildGuard binary/signed ceilings, and inter-annotator $\kappa$ will be inserted upon completion of \texttt{sheet\_v2.csv}.]}
+\end{itemize}
+
+\section{A Practice for Release Gates, Related Work, and Limitations}
+\label{sec:practice}
+
+\paragraph{Recommended practice.}
+For a regression gate on an updated LLM policy:
+(1) \textbf{Certify paired regressions with Prompt-Pair + Chan-Exact} ($m=5\text{pp}$ takes $\approx 490\text{--}600$ blind human labels with zero proxy assumptions and 0--13\% exactness overhead);
+(2) \textbf{Label the updated policy's own responses at every update} rather than carrying pre-update judge calibrations;
+(3) \textbf{Use exact bounds at rare rates} (Proposition~\ref{prop:floor}) and never use plain Student-$t$, normal PPI++/StratPPI, or ASI normal limits at safety-test budgets;
+(4) \textbf{Cluster by the sampled unit} on crossed agent benchmarks and state which factor is held fixed;
+(5) \textbf{Certify each attack family separately} when worst-case attack coverage matters; and
+(6) \textbf{Report the gate's decline (\NSF{}) rate} alongside every certificate.
+
+\paragraph{Related work.}
+Seldonian algorithms \citep{thomas2019preventing,metevier2019,giguere2022} supply the split-and-test gate; Safe RLHF \citep{dai2024saferlhf} optimizes a Lagrangian without a held-out certificate. Prior LLM certification works \citep{chaudhary2024knowledge,chaudhary2025bias} apply Clopper--Pearson to fixed models; \citet{miller2024errorbars} and \citet{bowyer2025clt} analyze evaluation error bars and CLT failures; conformal risk control and Learn-then-Test \citep{bates2021rcps,angelopoulos2024crc,angelopoulos2025ltt,zollo2024prc} calibrate post-processing wrappers. Prediction-powered inference \citep{angelopoulos2023ppi,angelopoulos2023ppipp,fisch2024stratppi,zrnic2024ppboot,zrnic2024active} inspires our judge-assisted audits, while \citet{chan1998exact}, \citet{tango1998equivalence}, and \citet{berger1994pvalues} underpin our exact paired regression gate.
+
+\paragraph{Limitations and open problems.}
+Our trained policies are 0.5B--2B parameters on a single consumer GPU (frontier evidence comes from published AgentDojo and RoboDojo traces). Our Direction C+ paired-regression analyses are post-hoc/exploratory except for the pre-registered blind human certificate (in progress). Most importantly, while \textsc{ExactLinear-BB v2} did not beat Chan-Exact, the $3.89\text{--}4.68\times$ signed three-stratum Neyman ceiling shows that designing a \emph{studentized exact stratified score test on signed $\{-1,0,+1\}$ strata} is a promising open problem.
+
+\paragraph{Broader Impact Statement.}
+This work studies statistical release gates for auditing language-model updates. Rigorous finite-sample certificates can reduce false confidence from miscalibrated evaluation shortcuts, though any certificate is only as meaningful as the label definition and prompt distribution it audits.
+
+\bibliography{references}
+\bibliographystyle{tmlr}
+
+\appendix
+\input{appendix}
+
+\end{document}

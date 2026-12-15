@@ -1,0 +1,35 @@
+{
+ "n_migrated_items": 286,
+ "latest_registered": {
+  "n": 300,
+  "n01": 23,
+  "n10": 19,
+  "delta_hat_pp": 1.33,
+  "p": 0.05037,
+  "verdict": "FAIL"
+ },
+ "first": {
+  "n": 300,
+  "n01": 21,
+  "n10": 22,
+  "delta_hat_pp": -0.33,
+  "p": 0.01009,
+  "verdict": "PASS"
+ },
+ "first_blind": {
+  "n": 300,
+  "n01": 21,
+  "n10": 18,
+  "delta_hat_pp": 1.0,
+  "p": 0.03259,
+  "verdict": "PASS"
+ },
+ "orig_sheet_for_migrated": {
+  "n": 300,
+  "n01": 23,
+  "n10": 23,
+  "delta_hat_pp": 0.0,
+  "p": 0.01709,
+  "verdict": "PASS"
+ }
+}

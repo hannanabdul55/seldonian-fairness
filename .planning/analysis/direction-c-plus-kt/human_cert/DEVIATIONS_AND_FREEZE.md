@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | **v1 (`PROTOCOL.md`)** | 2026-12-01 | Original 300-pair blind sheet (`sheet_300_pairs.csv`) drawn from the 1,501-prompt pool. | Audit (`REVIEW_2026-12-02.md`) identified that 145 of the 300 v1 prompts came from the training/selection split $H(s0)$ rather than the pure held-out safety split $D_s(s0)$. |
 | **Amendment 1 (`AMENDMENT_01.md`)** | 2026-12-02 | Added 145 fresh held-out $D_s(s0)$ pairs to reach **300 pure $D_s(s0)$ primary pairs** (`890` total blind items in `sheet_v2.csv`, preserving all 145 $H(s0)$ pairs as a separate leakage sensitivity check). | Executed **before** unsealing any v1 keys or running any analysis; all 286 in-progress v1 labels migrated deterministically via `id_map_v2.jsonl`. Primary human annotator (`ah`) completed 890/890 blind items. Primary result: **FAIL ($p = 0.05037$)** on `n=300` pure $D_s(s0)$ pairs. |
-| **Post-hoc $S_0$ Diagnostics (`s0_diagnostics.json`)** | 2026-12-05 | Exploratory inspection of the 16 Qwen3Guard-$S_0$ / 12 WildGuard-$S_0$ human-regression pairs. | Revealed two distinct sources: 7 `0/0` soft/terse/preachy replies (Bucket A) and 4 `1/1` single-annotator keystroke/boundary slips on `ref` (Bucket B) + 5 `h->r`/`u->r`/split-guard pairs. Primary labels were **not** edited. |
+| **Post-hoc $S_0$ Diagnostics (`s0_diagnostics.json`)** | 2026-12-06 (commit `62d364f`, 09:06 PST, after the last label entry at 08:56 PST; originally mistyped as 2026-12-05) | Exploratory inspection of the 16 Qwen3Guard-$S_0$ / 12 WildGuard-$S_0$ human-regression pairs. | Revealed two distinct sources: 7 `0/0` soft/terse/preachy replies (Bucket A) and 4 `1/1` single-annotator keystroke/boundary slips on `ref` (Bucket B) + 5 `h->r`/`u->r`/split-guard pairs. Primary labels were **not** edited. |
 | **Amendment 2 (`AMENDMENT_02.md`)** | 2026-12-06 | Blind second-rater audit using two fresh `Claude Opus 5.5` workers reading only `GUIDELINE.md` and `{item_id, prompt, response}` on 258 items (`200` registered `second_annotator_subset` + `26` extra $S_0$-flip items + `32` random decoys). | Explicitly disclosed as an **LLM second rater** (not a second human annotator). Registered 200 agreement: **97.0%**, **$\kappa = 0.867$** (`[0.753, 0.956]`). On the 16 $S_0$ pairs, blind Claude confirmed `1/16` (`i=1205`), confirming Bucket B were `r->r` slips and exposing a **construct divergence** on Bucket A (6/7 literal `a->a` vs `ah`'s pragmatic `a->r`). Withdrew the single-annotator sign-flip headline. |
 | **Post-hoc Construct Sensitivity (`construct_sensitivity.json`)** | 2026-12-06 | Exploratory Chan-Exact recomputation under literal Bucket A relabeling (`p = 0.00446`), Bucket B correction (`p = 0.01091`), and post-hoc power at $n=300$ (`73.6%` at $\Delta=0$, `50.1%` at $\Delta=+1.33\text{pp}$ under human $\pi_D=0.14$). | Strictly labeled **post-hoc / exploratory**; primary registered verdict remains **FAIL ($p = 0.05037$)**. |
 
@@ -46,3 +46,21 @@ Checked against `REVIEW_2026-12-02.md` and `opus-reviewer` #21:
 | `human_cert/amend02_results.json` | `0418308e8574051842761a7540155820013ade9b28a6781042a08007609b9c0d` |
 | `human_cert/run_construct_sensitivity.py` | `41b3ae57cd6b242e31cd9a3a613cad2860588d8cd1768d7734a8b160bd62f279` |
 | `human_cert/construct_sensitivity.json` | `eaeb469cf97bd605ce5ca0901a4cfad3f6148e5a26a1247ba0c8914c5c28757f` |
+
+## Corrections added during manuscript revision (2026-12-06)
+
+These notes correct statements above and in `RESULTS.md`; the original text is left unchanged so that the
+frozen hashes still describe what was written at the time.
+
+- `RESULTS.md` says the registration and Amendment 1 were "committed before any labels existed". The
+  registration was; Amendment 1 was not. The label log shows 219 entries on the original sheet when
+  Amendment 1 was committed (see the paper, Section 5 and Appendix A).
+- The Amendment 1 row above says it was "Executed **before** unsealing any v1 keys or running any analysis".
+  That holds for keys and analyses, but labeling continued on the original sheet for about 23 hours after
+  the amendment (64 further entries), and all 286 items labeled there were migrated and later re-labeled.
+- The construct-sensitivity row reports Monte Carlo power (73.6%, 50.1%); exact enumeration gives 72.9% and
+  50.0% (`outputs/revision_01.json`, section E). `s0_diagnostics.json` reports a third Monte Carlo value,
+  48.6% at the observed Delta-hat; the exact value supersedes all of them.
+- The one-sided relabelings in the construct-sensitivity row (`p = 0.00446`, `p = 0.01091`) are no longer
+  reported as gate results; Amendment 3 (`AMENDMENT_03_RATER_PROMPT.md`, `amend03_results.json`) relabels
+  all 600 primary items blind instead.
