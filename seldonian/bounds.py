@@ -721,6 +721,63 @@ def _mixture_lower01(x, n, delta, size, ratio):
     return _refine_root_decreasing(score, lo, mean, log_target)
 
 
+def betting_mixture_upper_only(samples, delta, n=None, predict=False, b=1.0, size=24):
+    """
+    One-sided upper confidence bound via order-free mixture betting requiring ONLY a
+    finite upper endpoint ``b`` (no lower endpoint ``a`` needed).
+
+    Transforms ``Y_i = max(b - Z_i, 0) >= 0`` and tests ``E[Y] <= m`` via the nonnegative
+    mixture capital ``M_n(m) = sum_j w_j prod_i (1 + u_j (Y_i - m) / m)`` with
+    ``u_j in (0, 1)``. Because ``Y_i >= 0``, every factor ``(1 - u_j) + u_j Y_i / m > 0``
+    regardless of how negative ``Z_i`` is, and ``E[M_n(m)] <= 1`` whenever ``E[Z] >= b - m``.
+    Inverting ``M_n(m) >= 1 / delta`` gives a non-asymptotic ``(1 - delta)`` upper bound
+    ``b - m_lcb`` on ``E[Z]``.
+    """
+    z = _as_float_array(samples)
+    tol = 1e-9 * max(abs(float(b)), 1.0)
+    if z.max() > b + tol:
+        raise ValueError(f"samples exceed upper endpoint b={b} (observed max={z.max()})")
+    y = np.maximum(float(b) - z, 0.0)
+    m_eff = _effective_n(y, n)
+    z_mean = float(z.mean())
+    y_mean = float(y.mean())
+    if y_mean <= 1e-12 * max(abs(float(b)), 1.0):
+        return RandomVariable(z_mean, lower=-np.inf, upper=float(b))
+
+    vals, counts = np.unique(y, return_counts=True)
+    log_target = np.log(1.0 / delta)
+    u_lo = min(1e-4, 1.0 / (20.0 * m_eff))
+    u_grid = np.geomspace(u_lo, 1.0 - 1e-6, int(max(size, 4)))
+    log_w = np.full(u_grid.size, -np.log(u_grid.size))
+
+    def score(mu_y):
+        return _mixture_log_capital(vals, counts, m_eff, mu_y, u_grid, log_w)
+
+    lo = 1e-11 * max(y_mean, 1.0)
+    if score(lo) < log_target:
+        mu_y_lcb = 0.0
+    elif score(y_mean) >= log_target:
+        mu_y_lcb = y_mean
+    else:
+        try:
+            mu_y_lcb = float(brentq(
+                lambda m: score(m) - log_target,
+                lo,
+                y_mean,
+                xtol=1e-10 * max(y_mean, 1.0),
+                rtol=1e-10,
+                maxiter=200,
+            ))
+        except ValueError:
+            mu_y_lcb = 0.0
+
+    upper = float(b) - mu_y_lcb
+    if predict:
+        upper = z_mean + 2.0 * (upper - z_mean)
+    upper = float(min(max(upper, z_mean), float(b)))
+    return RandomVariable(z_mean, lower=-np.inf, upper=upper)
+
+
 def betting_mixture_bounds(samples, delta, n=None, predict=False, a=0.0, b=1.0, size=12,
                            ratio=1.6):
     """
@@ -741,7 +798,13 @@ def betting_mixture_bounds(samples, delta, n=None, predict=False, a=0.0, b=1.0, 
     empirical distribution, so evaluating it at another ``n`` simply rescales the average
     log growth. Mixing costs about ``log(2)`` in log-capital relative to the reference bet
     and ``log(2 (k - 1))`` relative to the best of the other bets.
+
+    When ``a is None``, dispatches to :func:`betting_mixture_upper_only` (requiring only the
+    upper endpoint ``b``, avoiding lower-endpoint rescaling distortion).
     """
+    if a is None:
+        return betting_mixture_upper_only(samples, delta, n=n, predict=predict, b=b,
+                                          size=max(size, 24))
     x = _unit_interval(samples, a, b)
     m = _effective_n(x, n)
     mean = float(x.mean())

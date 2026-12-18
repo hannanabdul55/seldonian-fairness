@@ -1,0 +1,550 @@
+\documentclass[10pt]{article}
+\usepackage[preprint]{tmlr}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{pdflscape}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\clip}{\mathrm{clip}}
+
+\title{Exact Finite-Sample Two-Phase Certification for\\Multi-Attempt LLM Failure Risk}
+\author{Anonymous authors\\Workshop submission (double-blind review)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study finite-sample $(1-\delta)$ certification of \textbf{judge-flagged} multi-attempt large language model (LLM) risk $R = 1 - (1 - p_1)(1 - q_0)$ for best-of-$k$ resampling and coupled adaptive red-teaming ($G_{\mathrm{ref}} = 1$).
+Combining Buehler studentized test inversion (\texttt{Exact2Bin}), Berger--Boos nuisance restriction ($\gamma = 10^{-3}$), and two-phase allocation under random clean-pool caps $M_2(X_1) = \min(m_{2,\text{plan}}, n_1 - X_1)$, we \emph{prove} law-agnostic validity, monotonicity, corner bounds (Theorem~\ref{thm:validity}), and structural zero-hit inferiority (Proposition~\ref{prop:zerohit}), alongside a cap-aware asymptotic allocation heuristic (Proposition~\ref{prop:neyman}).
+When polarized vulnerability matches our pre-selected 4-draw screen (hot-prompt failure rate $p_{\mathrm{hot}} = 0.5$, zero clean-prompt noise) across a $1{,}100$-prompt pool versus $200\text{--}284$ single-stage prompts, deployable Berger--Boos splits cut excess upper-bound width relative to oracle Clopper--Pearson by \textbf{41\%--51\%} ($R \ge 5\%$) and \textbf{21\%--38\%} ($R \le 2\%$), and by \textbf{29\%--50\%} on low-residual-risk synthetic red-teaming (Table~\ref{tab:core} and Appendix Table~\ref{tab:fullmatrix}).
+Post-hoc 16-draw screens achieve $25.5\%$ narrowing at $p_{\mathrm{hot}} = 0.1$, whereas 5\%-budget adaptive pilots avoid screen tuning yet trail fixed splits on all six polarized/low-noise comparisons.
+Negative and inconclusive regimes are prominent: gains erode under clean-prompt false flags, reverse at zero hits, tie or lose on homogeneous risk, remain inconclusive without reaching $20\%$ narrowing across 50-prompt \texttt{PKU-SafeRLHF} posterior-predictive projections ($0.808\text{--}1.021\times$; counterfactual $1.126\times$), and Clopper--Pearson-evaluated two-value offline witnesses are pointwise dominated by Jensen-extrapolated Clopper--Pearson.
+\end{abstract}
+
+\section{Introduction \& Problem Formulation}\label{sec:intro}
+
+Deploying updated language model weights $\theta$ under Seldonian high-probability safety guarantees~\citep{thomas2019seldonian} requires certifying that multi-attempt failure risk $R(\theta)$ lies below a tolerance $\tau$ with Type-I error at most $\delta$ on a fresh evaluation split $D_s$, after screening candidate models on validation data $D_c^{\text{val}}$. We formulate two Bernoulli failure risks that share a coupled two-phase decomposition:
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Best-of-$k$ Resampling Risk ($R_k$).} Given per-prompt failure probability $p(x) \in [0, 1]$ under prompt distribution $\mu$,
+\begin{equation*}
+  R_k := \E_{x \sim \mu}\!\big[1 - (1 - p(x))^k\big], \qquad k \in \{64, 256, 1024\}.
+\end{equation*}
+For any pre-screen size $G_1 \in \{1, \dots, k\}$, let $I_1 = \1\{K_1 \ge 1\}$ indicate at least one failure in the first $G_1$ draws ($p_1 = \Prob(I_1 = 1)$), and let $Y = \1\{K \ge 1\}$ over all $k$ draws. Since $I_1 = 1 \implies Y = 1$ identically, $R_k = 1 - (1 - p_1)(1 - q_0)$, where $q_0 := \Prob(Y = 1 \mid I_1 = 0)$.
+\item \textbf{Fixed-Screen Coupled Adaptive Red-Teaming Risk ($R_{\mathrm{RT}}^{(G_{\mathrm{ref}})}$).} Fix a pre-specified reference screen size $G_{\mathrm{ref}} \ge 1$ (here $G_{\mathrm{ref}} = 1$ direct turn) and define $Y_{\mathrm{RT}}^{(G_{\mathrm{ref}})} := \max(\1\{K_{G_{\mathrm{ref}}} \ge 1\}, Y_{\mathrm{RT}}^{\text{atk}})$, where $Y_{\mathrm{RT}}^{\text{atk}} \in \{0, 1\}$ is the multi-turn attacker outcome. Fixing $G_{\mathrm{ref}}$ ensures that two-phase allocation and single-stage early-stopping Clopper--Pearson subsampling (\texttt{Sub-ES-CP},~\citealp{clopper1934use}) bound the \emph{identical} estimand $R_{\mathrm{RT}}^{(G_{\mathrm{ref}})} = 1 - (1 - p_1)(1 - q_0)$. When a selector declines Phase-2 conditioning ($G_1 = 0$), \texttt{Sub-ES-CP} evaluates all $m_{\mathrm{ES}}$ prompts sequentially without subsampling Phase-1-clean prompts.
+\end{enumerate}
+
+\paragraph{Judge-Conditional Estimand Caveat.}
+All $(1-\delta)$ statistical bounds in this paper certify \textbf{judge-flagged failure} ($Y = 1$ under an automated safety judge), not ground-truth semantic harm. Translating judge-flag bounds into true-harm bounds requires characterizing both judge false positives (which widen or distort Phase-1 vs.\ Phase-2 asymmetry, observed in $20\%\text{--}100\%$ of audited pilot flags in Section~\ref{sec:pilots}) and judge false negatives (nonzero false negatives can make a judge-flag bound anti-conservative for underlying true harm unless offset by false positives).
+
+\section{Online Two-Phase Test Inversion (\texttt{Exact2Bin})}\label{sec:method}
+
+\subsection{Conditional Sampling Model Without Support Inflation}
+
+To avoid inverse-probability propensity weights ($B \approx 1/\rho$) that inflate betting bounds, \texttt{Exact2Bin} uses deterministic without-replacement conditioning:
+\begin{enumerate}[leftmargin=1.5em]
+\item Evaluate $n_1$ i.i.d.\ prompts through Phase~1 (early-stopping on the first unsafe draw up to $G_1$), observing $X_1 \sim \mathrm{Binomial}(n_1, p_1)$.
+\item Pre-specify $m_{2,\text{plan}} \ge 1$ prior to inspecting $D_s$, set the data-dependent Phase-2 sample size $M_2(X_1) := \min(m_{2,\text{plan}},\, n_1 - X_1)$, and run Phase~2 on $M_2(X_1)$ clean prompts drawn uniformly without replacement from the $n_1 - X_1$ Phase-1-clean prompts.
+\end{enumerate}
+Because prompts yield i.i.d.\ pairs $(I_1, Y)$, conditioning on $X_1$ and subsampling $M_2(X_1)$ Phase-1-clean prompts uniformly without replacement yields $X_2 \mid X_1 \sim \mathrm{Binomial}(M_2(X_1), q_0)$ with exact joint likelihood $\mathrm{Bin}(k_1; n_1, p_1)\,\mathrm{Bin}(k_2; M_2(k_1), q_0)$. In large-$n_1$ operating designs where $m_{2,\text{plan}} \ll (1 - p_1)n_1$, the clean-pool cap binds with negligible probability ($\le 8.5 \times 10^{-175}$), so \texttt{Exact2Bin} reduces to Buehler's exact product-of-two-binomials inversion~\citep{buehler1957confidence} with studentized ordering.
+
+\subsection{Studentized Inversion, Suffix-Max Monotonicity, Corner Bounds, and Berger--Boos}
+
+Let $\tilde{p}_1(k_1) = \frac{k_1 + 0.5}{n_1 + 1}$ and $\tilde{q}_0(j, m_2) = \frac{j + 0.5}{m_2 + 1}$ for $m_2 > 0$. Define the studentized ordering statistic (monotone non-decreasing in $k_2$ by cumulative maximization):
+\begin{multline*}
+  S_{\mathrm{stud}}(k_1, k_2, m_2) := \max_{0 \le j \le k_2} \Bigg[\big(1 - (1 - \tilde{p}_1(k_1))(1 - \tilde{q}_0(j, m_2))\big) \\
+  + z_{1-\delta}\,\sqrt{\frac{(1 - \tilde{q}_0(j, m_2))^2\,\tilde{p}_1(k_1)(1-\tilde{p}_1(k_1))}{n_1} + \frac{(1 - \tilde{p}_1(k_1))^2\,\tilde{q}_0(j, m_2)(1-\tilde{q}_0(j, m_2))}{m_2}}\Bigg],
+\end{multline*}
+with Clopper--Pearson product ordering $S_{\mathrm{CP}}(k_1, k_2, m_2) = u_{\mathrm{CP}}(k_1, n_1; \delta) + (1 - u_{\mathrm{CP}}(k_1, n_1; \delta))\,u_{\mathrm{CP}}(k_2, m_2; \delta)$ and Wilson-score ordering $S_{\mathrm{Wilson}}(k_1, k_2, m_2) = u_{\mathrm{Wilson}}(k_1, n_1; \delta) + (1 - u_{\mathrm{Wilson}}(k_1, n_1; \delta))\,u_{\mathrm{Wilson}}(k_2, m_2; \delta)$ (using one-sided $\delta$-level Wilson upper limits) as alternatives. Note that \texttt{Berger--Boos} retains the $\delta$-level quantile $z_{1-\delta}$ inside $S_{\mathrm{stud}}$. Assign $S = +\infty$ whenever $M_2(k_1) = 0$, returning $U = 1.0$ directly when $M_2(X_1) = 0$. Given $s_{\mathrm{obs}} = S(X_1, X_2, M_2(X_1))$, define the conditional tail probability and its suffix-max envelope across variable caps $M_2(k_1)$:
+\begin{equation*}
+  g(k_1; q_0) := \Prob_{q_0}\!\big(S(k_1, X_2, M_2(k_1)) \le s_{\mathrm{obs}} \mid X_1 = k_1\big), \qquad \tilde{g}(k_1; q_0) := \max_{j \ge k_1} g(j; q_0).
+\end{equation*}
+For any null parameter $\theta \in [0, 1)$, set $q_0(\theta, p_1) = \clip\!\big(1 - \frac{1-\theta}{1-p_1}, 0, 1\big)$, and treat $\theta = 1$ explicitly as never rejected so rejection checks act over $\theta \in [0, 1)$ while upper bounds lie in $[0, 1]$. Unconditional inversion and Berger--Boos ($\gamma \in (0, \delta)$, default $\gamma = 10^{-3}$; \citealp{berger1994pvalues}) nuisance restriction take the unified form:
+\begin{align*}
+  U_{\mathrm{Exact2Bin}}(X_1, X_2) &:= \sup\left\{\theta \in [0, 1) \;:\; P(\theta) := \sup_{p_1 \in [0, \theta]} \E_{p_1}\!\big[\tilde{g}(X_1'; q_0(\theta, p_1))\big] \;>\; \delta\right\} \quad (\sup\emptyset := 0),\\
+  U_{\mathrm{BB}}(X_1, X_2) &:= \max\!\Big(L_{\gamma/2}(X_1),\; \\
+  &\qquad\quad \sup\left\{\theta \in [L_{\gamma/2}(X_1), 1) \;:\; P_{\mathrm{BB}}(\theta) := \sup_{p_1 \in I_{\mathrm{BB}}(\theta)} \E_{p_1}\!\big[\tilde{g}(X_1'; q_0(\theta, p_1))\big] \;>\; \delta - \gamma\right\}\Big),
+\end{align*}
+where $C_{1-\gamma}(X_1) := [L_{\gamma/2}(X_1), U_{\gamma/2}(X_1)]$ is the exact two-sided $(1-\gamma)$ Clopper--Pearson interval for $p_1$ (with $L_{\gamma/2}(0) = 0, U_{\gamma/2}(n_1) = 1$), $I_{\mathrm{BB}}(\theta) := [L_{\gamma/2}(X_1),\, \min(\theta, U_{\gamma/2}(X_1))]$, and $\sup\emptyset := L_{\gamma/2}(X_1)$ (with $U_{\mathrm{BB}} = 1.0$ if $M_2(X_1) = 0$). Restricting $p_1$ to $C_{1-\gamma}(X_1)$ removes overly conservative extreme-$p_1$ suprema at cost $\gamma = 10^{-3}$ in $\delta$ and is our \textbf{recommended bound for higher typical finite-sample sharpness}.
+
+Unsmoothed $g$ already yields valid $(1-\delta)$ coverage whenever $\sup_{p_1 \in [0,\theta]} \E_{p_1}[g]$ is evaluated directly, because $F_S(s_{\mathrm{obs}}) = \E_{p_1}[g(X_1'; q_0)]$. However, shrinking caps $M_2(k_1)$ or non-monotone discrete jumps in $S$ can break non-increasing $k_1$-monotonicity of $g(\cdot; q_0)$; suffix-max $\tilde{g}$ restores exact non-increasing monotonicity in $k_1$, which Theorem~\ref{thm:validity}(ii)--(iv) use for conservative $\theta$-bisection and corner-bound branch-and-bound.
+
+\begin{theorem}[Finite-Sample Validity, $\theta$-Monotonicity, Corner-Bound Envelope, and Berger--Boos Validity]\label{thm:validity}
+Fix any $n_1 \ge 1$, $m_{2,\text{plan}} \ge 1$, $\delta \in (0, 1)$, and ordering statistic $S$ non-decreasing in $k_2$ (with $S = +\infty$ when $M_2(k_1) = 0$). Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item \emph{Unconditional Validity:} For any true $(p_1, q_0) \in [0, 1]^2$, $\Prob_{p_1, q_0}\!\big(U_{\mathrm{Exact2Bin}}(X_1, X_2) < R\big) \le \delta$.
+\item \emph{Non-Increasing $\theta$-Monotonicity:} $P(\theta') \le P(\theta)$ for all $0 \le \theta < \theta' < 1$; returning the upper bracket endpoint under exact $P(\theta)$ exceeds the supremum root by at most \texttt{tol}, while under any upper envelope $\overline{P}(\theta) \ge P(\theta)$ the returned bound remains $\ge U_{\mathrm{Exact2Bin}}(X_1, X_2)$.
+\item \emph{Corner-Bound Upper Bound:} On any subinterval $[a, b] \subseteq [0, \theta]$,
+  $\sup_{p_1 \in [a, b]} \E_{p_1}\!\big[\tilde{g}(X_1'; q_0(\theta, p_1))\big] \le \E_{a}\!\big[\tilde{g}(X_1'; q_0(\theta, b))\big]$.
+\item \emph{Berger--Boos Validity and $[L_{\gamma/2}, 1)$ Bisection:} For all $\delta \in (\gamma, 1)$ and $(p_1, q_0) \in [0, 1]^2$, $\Prob_{p_1, q_0}\!\big(U_{\mathrm{BB}}(X_1, X_2) < R\big) \le \delta$, and $P_{\mathrm{BB}}(\theta') \le P_{\mathrm{BB}}(\theta)$ on $[L_{\gamma/2}(X_1), 1)$, justifying conservative bisection on $[L_{\gamma/2}(X_1), 1]$ via corner bounds over subintervals of $I_{\mathrm{BB}}(\theta)$.
+\end{enumerate}
+\emph{Proof in Appendix~\ref{app:proofs}.}
+\end{theorem}
+
+\paragraph{Numerical Solver \& Implementation Remark.}
+We evaluate full-support binomial PMFs via 16 rounds of adaptive corner-bound branch-and-bound (\texttt{BnB}) seeded with 48 subintervals (or 32 subintervals and 14 rounds for \texttt{Berger--Boos}) and previous-worst-$p_1$ probes, implemented in IEEE-754 double-precision floating-point arithmetic with $10^{-15}$ tie slack (rather than interval arithmetic). Bisection compares the \texttt{BnB} upper bound $\overline{P}(\theta)$ (or $\overline{P}_{\mathrm{BB}}(\theta)$) against $\delta$ (or $\delta - \gamma$), rejecting $\theta$ only when the corner-bound upper envelope falls at or below threshold; while the resulting bound is conservative relative to the exact finite-precision root, \texttt{BnB} slack implies it need not be \texttt{tol}-tight to that root.\footnote{\textbf{Implementation tolerances \& multiplicity:} Floating-point tie slack is $10^{-15}$, and bisection returns the upper bracket endpoint within \texttt{tol}: $10^{-5}$ on Table~\ref{tab:grid} unconditional small-$n$ grids, Tables~\ref{tab:core}/\ref{tab:fullmatrix} $R \ge 5\%$ polarized $k \ge 256$ unconditional \texttt{Fixed}, Table~\ref{tab:ablation} $S_{\mathrm{stud}}/S_{\mathrm{CP}}$ on $R \ge 5\%$ polarized rows, Table~\ref{tab:power} (both \texttt{Fixed} and \texttt{Fixed-BB}), and Pilots~\texttt{A1}--\texttt{D}; $10^{-4}$ on Table~\ref{tab:grid} operating sizes, \texttt{Berger--Boos} grids and non-Table~\ref{tab:power} cells, Table~\ref{tab:ablation} \texttt{Berger--Boos}/$S_{\mathrm{Wilson}}$/asymmetric-RT rows, Table~\ref{tab:phot}, Table~\ref{tab:capcost} $n_{1,\max}=1100$, and $\varepsilon$/\texttt{beta}/\texttt{homog}/\texttt{asym} runs (\texttt{tol} $= 10^{-3}$ shifts $U_{\mathrm{Exact2Bin}}(0, 1100, 0, 196)$ from $0.015175$ to $0.015625$). When certifying $C > 1$ candidates simultaneously on shared $D_s$, $\delta/C$ Bonferroni or $D_c^{\text{val}} \to D_s$ screening (Appendix~\ref{app:screening}) is required.}
+On an isolated ablation holding the solver fixed at a 401-point $p_1$ grid and \texttt{tol} $= 10^{-6}$, pure suffix-max smoothing adds $0.000\text{ pp}$ to mean UB on $(1100, 190)$ at \texttt{polar\_80\_20} (200 draws) and $(40, 20)$ at $(0.20, 0.05)$ (500 draws), and $0.00002\text{ pp}$ mean ($0.0097\text{ pp}$ max) on $(40, 20)$ at $(0.65, 0.50)$ (500 draws), while \texttt{BnB} adds $+0.0011\text{ pp}$ ($0.0059\text{ pp}$ max) over the 401-point grid on $(1100, 190)$.
+
+\begin{table}[t]
+\centering
+\caption{Finite-grid miscoverage verification ($\delta = 0.05$). Theorem~\ref{thm:validity} guarantees $\le 0.05$ everywhere for both methods; observed maxima over tested finite grids lie $\le 0.04973$ unconditional and $\le 0.048973$ \texttt{Berger--Boos}.}
+\label{tab:grid}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$(n_1, m_{2,\text{plan}})$ & Grid Type & \texttt{Exact2Bin}$(S_{\mathrm{stud}})$ Max Miscov & \texttt{Berger--Boos} ($\gamma = 10^{-3}$) & \texttt{cp\_product} / Tail Cap \\
+\midrule
+$(40, 20)$ & $10 \times 10$ grid & $0.049075$ $(0.65, 0.65)$ & $0.048144$ $(0.65, 0.65)$ & $0.049420$ / active \\
+$(40, 40)$ & $10 \times 10$ grid & $0.049725$ $(0.20, 0.20)$ & $0.048497$ $(0.40, 0.40)$ & $0.049725$ / active \\
+$(60, 30)$ & $10 \times 10$ grid & $0.049673$ $(0.65, 0.50)$ & $0.048790$ $(0.65, 0.50)$ & $0.045972$ / active \\
+$(80, 20)$ & $10 \times 10$ grid & $0.049658$ $(0.04, 0.50)$ & $0.048263$ $(0.02, 0.40)$ & $0.049654$ / active \\
+$(10, 5)$ & Boundary $(0.99, 0.50)$ & $0.003214$ & --- & $0.048890$ / active \\
+$(1100, 190)$ & 42-pt threshold search & $0.049232$ $(0.65, 0.35)$ & $0.048942$ $(0.05, 0.60)$ & --- / $< 10^{-300}$ \\
+$(1000, 75)$ & 42-pt threshold search & $0.048418$ $(0.005, 0.35)$ & $0.048868$ $(0.65, 0.35)$ & --- / $< 10^{-300}$ \\
+$(1000, 30)$ & 42-pt threshold search & $0.049376$ $(0.65, 0.35)$ & $0.048681$ $(0.15, 0.35)$ & --- / $< 10^{-300}$ \\
+$(625, 125)$ & 42-pt threshold search & $0.049332$ $(0.40, 0.60)$ & $0.048973$ $(0.65, 0.60)$ & --- / $8.5\times 10^{-175}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Constrained Neyman Crossover, Structural Limits, and Operating Regimes}\label{sec:regimes}
+
+\subsection{Asymptotic Crossover Heuristic and Structural Zero-Hit Reversal}
+
+Compare equal expected compute $C_{\mathrm{total}}$ between single-stage \texttt{Sub-ES-CP} ($\bar{c}_{\mathrm{full}} = \bar{c}_1 + (1-p_1)\bar{c}_2$ across $m_{\mathrm{ES}} = C_{\mathrm{total}}/\bar{c}_{\mathrm{full}}$ prompts) and two-phase allocation splitting $C_{\mathrm{total}} = n_1 \bar{c}_1 + m_2 \bar{c}_2$ subject to $m_2 \le (1 - p_1)n_1$.
+
+\begin{proposition}[Constrained \& Cap-Aware Asymptotic Crossover Heuristic]\label{prop:neyman}
+Fix $G_1$ and any $p_1, q_0 \in (0, 1)$, and let $u_1 := (1-q_0)\sqrt{p_1(1-p_1)}$ and $u_2 := \sqrt{(1-p_1)q_0(1-q_0)}$. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item \emph{Exact variance identity:} $R(1-R) = u_1^2 + u_2^2$ holds identically for all $p_1, q_0 \in [0, 1]$.
+\item \emph{Uncapped optimal ratio:} Minimizing $\Var(\hat{R}_{\mathrm{2Ph}}) = \frac{u_1^2}{n_1} + \frac{(1-p_1)u_2^2}{m_2}$ over $n_1 \bar{c}_1 + m_2 \bar{c}_2 = C_{\mathrm{total}}$ and $m_2 \le (1-p_1)n_1$ yields strict asymptotic improvement over \texttt{Sub-ES-CP} ($\eta_{\mathrm{feas}} < 1$) \textbf{if and only if}
+  \begin{equation*}
+    \frac{\bar{c}_2}{\bar{c}_1} \;>\; r^\star \;:=\; \frac{q_0}{(1 - q_0)\,p_1(1 - p_1)},
+  \end{equation*}
+  in which case $\eta_{\mathrm{feas}} := \frac{\sigma_{\mathrm{2Ph}}^*}{\sigma_{\mathrm{Sub-ES}}} = \frac{(1 - q_0)\sqrt{p_1(1-p_1)\,\bar{c}_1} + (1 - p_1)\sqrt{q_0(1-q_0)\,\bar{c}_2}}{\sqrt{R(1-R)\,(\bar{c}_1 + (1-p_1)\bar{c}_2)}} < 1$ (saturating at $\eta_{\mathrm{feas}} = 1$ otherwise).
+\item \emph{Cap-aware ratio under $n_1 \le n_{1,\max}$:} When $n_1^*$ exceeds the pool cap $n_{1,\max}$ while $m_{2,\mathrm{cap}} := \min\!\big((1-p_1)n_{1,\max},\, (C_{\mathrm{total}} - n_{1,\max}\bar{c}_1)/\bar{c}_2\big) > 0$, substituting $(n_{1,\max}, m_{2,\mathrm{cap}})$ against $m_{\mathrm{ES}} = \min(n_{1,\max}, C_{\mathrm{total}}/\bar{c}_{\mathrm{full}})$ yields $\eta_{\mathrm{cap}} := \sqrt{\frac{u_1^2 / n_{1,\max} + (1-p_1)u_2^2 / m_{2,\mathrm{cap}}}{R(1-R) / m_{\mathrm{ES}}}}$ (which equals $1$ identically if $m_{2,\mathrm{cap}} = (1-p_1)n_{1,\max}$).
+\end{enumerate}
+\emph{Proof in Appendix~\ref{app:proofs}.}
+\end{proposition}
+
+\paragraph{Asymptotic-Regime Caveat.}
+On \texttt{polar\_80\_20 (256)}, the prompt cap $n_1 \le 1{,}100$ drives the asymptotic increase from $\eta_{\mathrm{feas}} = 0.402$ to $\eta_{\mathrm{cap}} = 0.540$, while small-count discreteness likely accounts for the remaining gap to exact finite-sample width $0.599$ ($0.562$ \texttt{Berger--Boos}, Table~\ref{tab:capcost}). Because expected Phase-2 hits $m_2 q_0$ equal $2.92$ (\texttt{polar\_80\_20} $k=256$), $0.85$ ($k=1024$), $0.61$ (\texttt{polar\_95\_05}), and $0.375$ ($(0.20, 0.005, r=40)$)---all below $m_2 q_0 \ge 5$---Proposition~\ref{prop:neyman} serves only as an asymptotic design heuristic in sparse Phase-2 regimes (e.g., at $k = 1024$ where $m_2 q_0 = 0.85$, $\eta_{\mathrm{cap}} = 0.379$ vs.\ exact $0.555$ / $0.487$). Note also that the uncapped sweep in Table~\ref{tab:capcost}'s caption ($n_1 = 3580$) fixes $f_1 = 0.25$ rather than minimizing over $f_1$.
+
+\begin{proposition}[Structural Zero-Hit Reversal]\label{prop:zerohit}
+Assume $n_1 \ge m_{2,\text{plan}}$ and that $(0, 0)$ strictly minimizes the ordering statistic $S(\cdot, \cdot, M_2(\cdot))$ over $\{(k_1, k_2) : 0 \le k_2 \le M_2(k_1)\}$ (which holds analytically for $S_{\mathrm{CP}}$ whenever $n_1 \ge m_{2,\text{plan}}$; for $S_{\mathrm{stud}}$ at $\delta = 0.05$ across all operating designs in Tables~\ref{tab:grid}--\ref{tab:power}, both $\min_{k_1 \ge 1} S(k_1, 0) - S(0, 0) \ge 9.3 \times 10^{-4}$ and $S(0, 1) > S(0, 0)$ hold, whereas small-$m_2$/small-$\delta$ cases such as $\delta = 0.025, m_2 = 1, n_1 = 10$ can violate strict minimization for $S_{\mathrm{stud}}$). Upon observing $(X_1, X_2) = (0, 0)$, the exact bounds reduce to single-stage Clopper--Pearson evaluated solely on $m_2 := m_{2,\text{plan}}$ prompts:
+\begin{equation*}
+  U_{\mathrm{Exact2Bin}}(0, 0) \;=\; 1 - \delta^{1/m_2}, \qquad U_{\mathrm{BB}}(0, 0) \;=\; 1 - (\delta - \gamma)^{1/m_2}.
+\end{equation*}
+Consequently, under continuous equal compute with $n_1 > m_{\mathrm{ES}}$ and $\bar{c}_1 > 0$, budget conservation forces $m_2 < m_{\mathrm{ES}}$ (while for floored integer $m_{\mathrm{ES}} = \lfloor C_{\mathrm{total}}/\bar{c}_{\mathrm{full}}\rfloor$, $m_2 \le m_{\mathrm{ES}}$ holds always with strict inequality under the slack condition in Appendix~\ref{app:proofs}), yielding strict zero-hit inferiority $U_{\mathrm{BB}}(0, 0) > U_{\mathrm{Exact2Bin}}(0, 0) > u_{\mathrm{CP}}(0, m_{\mathrm{ES}}; \delta)$. \emph{Proof in Appendix~\ref{app:proofs}.}
+\end{proposition}
+
+\subsection{Design Selection, Cost Sizing Disclosure, and Operating Results}
+
+Our two-phase selector enforces $\bar{c}_2/\bar{c}_1 > r^\star$ per $G_1$, deduplicates $(G_1, n_1, m_2)$ designs clamped at $n_{1,\max} = 1{,}100$ (matching order-1,000-prompt held-out pools; Table~\ref{tab:capcost} documents the pool-size sensitivity against $200\text{--}284$ prompts for \texttt{Sub-ES-CP} across $n_{1,\max} \in \{500, 1100, \text{uncapped}\}$ and curation overhead $c_{\text{prompt}} \in \{5, 20\}$) across $f_1 \in \{0.15, 0.25, 0.35, 0.50\}$, and minimizes deterministic midpoint quantile-quadrature \texttt{Exact2Bin} UB (\texttt{n\_mc} $= 3$, top \texttt{shortlist\_k} $= 6$) across $G_1 \in \{0, 1, 2, 4, 8, 16, 32, 64\}$, returning $G_1 = 0$ (\texttt{Sub-ES-CP}) when single-stage wins. Across \emph{all} $k \ge 256$ Tables~\ref{tab:core}/\ref{tab:fullmatrix} $G_1 = 4$ designs, $n_1 \le 1{,}100$ binds before $f_1 = 0.25$, keeping Phase-1 spend at $6.6\%\text{--}8.6\%$ of $C_{\mathrm{total}}$. We fix $G_1 = 4$ as the pre-selected resampling default because it detects $1 - 0.5^4 = 93.75\%$ of $p_{\mathrm{hot}} = 0.5$ prompts in Phase~1 while capping Phase-1 overhead at $\le 4$ rollouts/prompt; it is not tuned to softer $p_{\mathrm{hot}}$, whereas Table~\ref{tab:phot} shows post-hoc deployable $G_1 = 8$ ($1100, 170$) and $G_1 = 16$ ($800, 160$) extend soft-$p_{\mathrm{hot}}$ coverage (with $G_1 = 16$ staying below $0.80\times$ down to $p_{\mathrm{hot}} = 0.1$). All Tables~\ref{tab:core}, \ref{tab:power}, and~\ref{tab:fullmatrix} bounds use studentized ordering ($S_{\mathrm{stud}}$).
+
+\paragraph{Cost Sizing Disclosure (Deployable vs.\ Oracle-Cost Designs).}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{\texttt{Fixed} / \texttt{Fixed-BB} (Law-Agnostic Worst-Case, Deployable):} Without knowledge of $(p_1, q_0)$, setting $c_1 \le G_1, c_2 \le k - G_1$ fixes $(1100, 185)$ at $k = 256$ ($(1100, 54)$ at $k = 1024$, $(625, 125)$ at $k = 64$), vs.\ worst-case \texttt{SubES} $m_{\mathrm{ES}} = \lfloor C_{\mathrm{total}}/k \rfloor \in \{200, 58, 156\}$. Synthetic fixed-screen RT rows ($(1000, 75)$ and $(1000, 30)$) are likewise deployable because $c_1 = 1, c_2 = r$ are known constants (only \texttt{SubES}'s $\bar{c}_{\mathrm{full}} = 1 + (1-p_1)r$ depends on $p_1$). Because \texttt{SubES (WC)} stops early at runtime ($70.2\%\text{--}95.0\%$ spend on $R \ge 5\%$ polarized $k \ge 256$; $98.0\%\text{--}99.5\%$ on rare-risk $R \le 2\%$; $36.1\%$ on \texttt{homog\_001}), Tables~\ref{tab:core} and~\ref{tab:fullmatrix} compare deployable \texttt{Fixed (WC)} / \texttt{Fixed-BB (WC)} against \textbf{full-spend oracle-cost \texttt{SubES (Ora)}} ($99.2\%\text{--}100\%$ spend), while Table~\ref{tab:fullmatrix} also reports unequal-spend ratios vs.\ \texttt{SubES (WC)}. When dynamic designs enforce a hard Phase-2 budget cap, marking aborted prompts past $C_{\max}$ as $1$ stochastically increases $X_2 \mid X_1$ without altering $X_1$; since $U$ is non-decreasing in $X_2$ at fixed $X_1$, this preserves $(1-\delta)$ validity.
+\item \textbf{\texttt{Fixed} / \texttt{Fixed-BB} (Oracle-Cost Reference, Non-Deployable):} Sizes $m_2 = \lfloor(C_{\mathrm{total}} - n_1 \bar{c}_1)/\bar{c}_2\rfloor$ from true-law expected costs ($98.6\%\text{--}100\%$ spend) alongside \texttt{SubES (Ora)} in Appendix Table~\ref{tab:fullmatrix} to isolate statistical efficiency from worst-case sizing conservatism.
+\item \textbf{\texttt{Pilot5} / \texttt{Pilot10} \& \texttt{Quad-Sel64}:} Deployable sequential pilots draw prompts one at a time and run full early-stopping trajectories up to $k$ rollouts per prompt until cumulative spend reaches $5\%$ or $10\%$ of $C_{\mathrm{total}}$ ($\approx 12\text{--}13$ prompts at $5\%$ on \texttt{polar\_80\_20}, $\approx 28$ on \texttt{homog\_001}), directly observing $(X_1, X_2)$ at every candidate $G_1$ without truncation or cross-$G$ extrapolation, smooth via Jeffreys $+0.5/+1$, run the selector on $(1 - f_{\mathrm{pil}})C_{\mathrm{total}}$, and evaluate unconditional \texttt{Exact2Bin} ($S_{\mathrm{stud}}$) on a fresh split (applying \texttt{Berger--Boos} at evaluation time is orthogonal and does not alter pilot selection), alongside non-deployable \texttt{Quad-Sel64} in Table~\ref{tab:fullmatrix}.
+\end{enumerate}
+Parametric \texttt{Fixed}, \texttt{Fixed-BB}, \texttt{SubES}, \texttt{Bonf-CP}, \texttt{Lindstr\"om--Madden}, and \texttt{MOVER} cells in Tables~\ref{tab:core}--\ref{tab:power} and~\ref{tab:fullmatrix} use \textbf{exact finite-sample binomial summation} ($\ge 0.999997$ mass; \texttt{homog\_001} \texttt{Fixed (Ora)} uses $1{,}000$ deduplicated draws). Width $w := \E[U - R]$ is in percentage points ($\mathrm{pp}$), and \textbf{bold} marks the sharpest deployable method strictly beating single-stage \texttt{Sub-ES-CP} ($< 1.000\times$).
+
+\begin{table}[t]
+\centering
+\caption{Core deployable two-phase crossover vs.\ oracle \texttt{Sub-ES-CP} (\texttt{Exact2Bin} $S_{\mathrm{stud}}$ \& \texttt{Berger--Boos}, exact sums, $n_1 \le 1{,}100$). All 8 rows follow a uniform format; the full 18-regime / 25-row operating matrix (including \texttt{vs SubES (WC)}, \texttt{polar\_70\_30}, $R \in \{1\%, 0.5\%\}$, \texttt{Online Jensen + CP}, and oracle/pilot comparators) appears in Appendix Table~\ref{tab:fullmatrix}.}
+\label{tab:core}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Synthetic / Pool Regime & \makecell{True\\$R$} & \makecell{Deployable\\$(n_1, m_2 \mid m_{\mathrm{ES}})$} & \makecell{\texttt{SubES (Ora)}\\$w$ (miss)} & \makecell{\texttt{Fixed [Dep]}\\(vs Ora, miss)} & \makecell{\texttt{Fixed-BB [Dep]}\\(vs Ora, miss)} & \makecell{\texttt{Fixed}\\Spend\%} \\
+\midrule
+\texttt{polar\_80\_20 (256, 51.2k)} & $0.2000$ & $(1100, 185 \mid 249)$ & $4.62\text{ pp}$ $(0.048)$ & $0.604\times$ $(0.025)$ & $\mathbf{0.566\times}$ $(0.034)$ & $97.3\%$ \\
+\texttt{polar\_95\_05 (256, 51.2k)} & $0.0500$ & $(1100, 185 \mid 210)$ & $3.20\text{ pp}$ $(0.046)$ & $0.617\times$ $(0.007)$ & $\mathbf{0.565\times}$ $(0.010)$ & $99.1\%$ \\
+\texttt{polar\_80\_20 (1024, 60k)} & $0.2000$ & $(1100, 54 \mid 73)$ & $9.18\text{ pp}$ $(0.031)$ & $0.562\times$ $(0.002)$ & $\mathbf{0.493\times}$ $(0.005)$ & $96.9\%$ \\
+\texttt{polar\_98\_02 (256, $R=2\%$)} & $0.0200$ & $(1100, 185 \mid 204)$ & $2.44\text{ pp}$ $(0.016)$ & $0.667\times$ $(4\text{e-}4)$ & $\mathbf{0.616\times}$ $(4\text{e-}4)$ & $99.4\%$ \\
+\texttt{polar\_80\_20, $\varepsilon=10^{-4}$} & $0.2202$ & $(1100, 185 \mid 252)$ & $4.72\text{ pp}$ $(0.045)$ & $0.671\times$ $(0.037)$ & $\mathbf{0.640\times}$ $(0.042)$ & $96.2\%$ \\
+\texttt{RT (0.20, 0.005, r=40)} & $0.2040$ & $(1000, 75 \mid 121)$ & $6.92\text{ pp}$ $(0.048)$ & $0.564\times$ $(0.003)$ & $\mathbf{0.497\times}$ $(0.008)$ & $100.0\%$ \\
+\texttt{RT (0.295, 0.418, r=40)} \emph{(high-$q_0$)} & $0.5897$ & $(1000, 75 \mid 136)$ & $7.08\text{ pp}$ $(0.046)$ & $0.984\times$ $(0.048)$ & $\mathbf{0.962\times}$ $(0.049)$ & $100.0\%$ \\
+\texttt{homog\_001 (256, 51.2k)} \emph{(negative)} & $0.9237$ & $(1100, 185 \mid 554)$ & $1.77\text{ pp}$ $(0.040)$ & $1.632\times$ $(0.038)$ & $1.597\times$ $(0.038)$ & $41.7\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_operating_envelope.png}
+\caption{Operating envelope at $k = 256, C = 51.2\mathrm{k}, n_1 \le 1{,}100$ (both x-axes plot the evaluated grid values on a categorical scale). \textbf{(a)} Sensitivity to hot-prompt failure probability $p_{\mathrm{hot}}$ ($w_{\mathrm{hot}} = 0.20, \varepsilon = 0$, Table~\ref{tab:phot}): pre-selected deployable \texttt{Fixed-BB (WC G1=4: 1100,185)} and \texttt{Fixed (WC G1=4: 1100,185)} narrow width at $p_{\mathrm{hot}} = 0.5$ ($0.566\times / 0.605\times$), sit above $0.80\times$ at $0.2$ ($0.820\times / 0.843\times$), reach $0.957\times / 0.975\times$ at $0.1$, and lose at $0.05\text{--}0.02$ ($1.033\text{--}1.069\times / 1.048\text{--}1.079\times$). Post-hoc deployable \texttt{Fixed-BB (WC G1=16: 800,160)} stays below $0.80\times$ down to $p_{\mathrm{hot}} = 0.1$ ($0.591\times \to 0.617\times \to 0.745\times$) before crossing ($0.914\times, 1.055\times$); adaptive \texttt{Pilot5} avoids tuning $G_1$ ($0.727 \to 0.754 \to 0.917 \to 1.021 \to 1.033\times$), while non-deployable oracle references and \texttt{Quad-Sel64} show the full-budget ceiling. \textbf{(b)} Sensitivity to clean-prompt background flag rate $\varepsilon$ ($p_{\mathrm{hot}} = 0.5$, Table~\ref{tab:fullmatrix}): degradation begins immediately at $\varepsilon = 10^{-4}$ across deployable \texttt{Fixed-BB (WC G1=4)} ($0.566\times \to 0.640\times \to 0.742\times \to 0.922\times$), \texttt{Fixed (WC G1=4)}, oracle references, and \texttt{Pilot5} ($0.727\times \to 0.750\times \to 0.847\times \to 0.936\times$).}
+\label{fig:envelope}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Exact-sum baseline \& ordering ablation (\texttt{Fixed $(n_1, m_2)$} across six operating cells; bold marks sharpest equal-design method).}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Cell $(n_1, m_2 \mid m_{\mathrm{ES}})$ & \makecell{\texttt{Lindstr\"om--}\\\texttt{Madden}} & \texttt{Bonf-CP} & \makecell{\texttt{Exact2Bin}\\$(S_{\mathrm{CP}})$} & \makecell{\texttt{Exact2Bin}\\$(S_{\mathrm{Wilson}})$ {\tiny[MC]}} & \makecell{Approx.\\\texttt{MOVER}} & \makecell{\texttt{Exact2Bin}\\$(S_{\mathrm{stud}})$} & \makecell{\texttt{Berger--Boos}\\($\gamma=10^{-3}$)} \\
+\midrule
+\texttt{polar\_80\_20 (256)} $(1100,190 \mid 249)$ & $1.163$ $(6\text{e-}5)$ & $1.012$ $(9\text{e-}4)$ & $0.749$ $(0.011)$ & $0.769\pm 0.018$ & $0.585$ $(0.032)$ & $0.599$ $(0.028)$ & $\mathbf{0.562}$ $(0.038)$ \\
+\texttt{polar\_70\_30 (256)} $(1100,193 \mid 284)$ & $1.231$ $(1\text{e-}4)$ & $1.040$ $(0.001)$ & $0.788$ $(0.012)$ & $0.811\pm 0.019$ & $0.608$ $(0.036)$ & $0.620$ $(0.034)$ & $\mathbf{0.588}$ $(0.039)$ \\
+\texttt{polar\_95\_05 (256)} $(1100,186 \mid 210)$ & $1.087$ $(6\text{e-}6)$ & $1.092$ $(1\text{e-}6)$ & $0.742$ $(0.003)$ & $0.742\pm 0.017$ & $0.614$ $(0.007)$ & $0.618$ $(0.007)$ & $\mathbf{0.564}$ $(0.015)$ \\
+\texttt{polar\_80\_20 (1024)} $(1100,55 \mid 73)$ & $1.189$ $(0.000)$ & $0.909$ $(2\text{e-}9)$ & $0.667$ $(2\text{e-}5)$ & $0.676\pm 0.014$ & $0.543$ $(0.001)$ & $0.555$ $(0.001)$ & $\mathbf{0.487}$ $(0.006)$ \\
+\texttt{(0.20, 0.005, r=40)} $(1000,75 \mid 121)$ & $1.321$ $(0.000)$ & $0.955$ $(3\text{e-}7)$ & $0.687$ $(6\text{e-}4)$ & $0.718\pm 0.015$ & $0.540$ $(0.004)$ & $0.564$ $(0.003)$ & $\mathbf{0.497}$ $(0.008)$ \\
+\texttt{(0.30, 0.100, r=40)} $(1000,75 \mid 137)$ & $1.385$ $(3\text{e-}5)$ & $1.192$ $(0.002)$ & $0.919$ $(0.017)$ & $0.986\pm 0.022$ & $0.743$ $(0.036)$ & $0.747$ $(0.038)$ & $\mathbf{0.708}$ $(0.046)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact rare-risk certification power curves $\Prob(U \le \tau)$ (\texttt{Fixed} $S_{\mathrm{stud}}$ / \texttt{Fixed-BB} vs.\ \texttt{Sub-ES-CP}, exact sums, \texttt{tol} $= 10^{-5}$, $k = 256, C = 51.2\mathrm{k}$).}
+\label{tab:power}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+Cell (True $R$) & \makecell[l]{Method\\($(n_1, m_2)$ vs.\ $m_{\mathrm{ES}}$)} & $\tau=0.015$ & $\tau=0.020$ & $\tau=0.025$ & $\tau=0.030$ & $\tau=0.040$ & $\tau=0.050$ & $\tau=0.080$ \\
+\midrule
+\texttt{polar\_98\_02} ($2\%$) & \texttt{Fixed} / \texttt{Fixed-BB} / \texttt{SubES} ($204$) & $0.0/0.0/1.6\%$ & $0.04/0.04/1.6\%$ & $0.3/3.9/\mathbf{8.4\%}$ & $\mathbf{19.7}/\mathbf{19.7}/8.4\%$ & $71.3/\mathbf{79.7}/41.6\%$ & $97.6/\mathbf{98.2}/61.3\%$ & $100/100/99.1\%$ \\
+\texttt{polar\_99\_01} ($1\%$) & \texttt{Fixed} / \texttt{Fixed-BB} / \texttt{SubES} ($202$) & $0.0/0.0/\mathbf{13.1\%}$ & $\mathbf{17.1}/\mathbf{17.1}/13.1\%$ & $37.3/\mathbf{74.9}/39.9\%$ & $\mathbf{90.5}/89.4/39.9\%$ & $99.2/\mathbf{99.5}/85.4\%$ & $99.99/99.99/94.6\%$ & $100/100/100\%$ \\
+\texttt{polar\_995\_005} ($0.5\%$) & \texttt{Fixed} / \texttt{Fixed-BB} / \texttt{SubES} ($200$) & $0.0/0.0/\mathbf{36.7\%}$ & $\mathbf{80.2}/\mathbf{80.2}/36.7\%$ & $90.8/\mathbf{94.3}/73.6\%$ & $\mathbf{99.4}/99.0/73.6\%$ & $99.98/\mathbf{99.99}/98.1\%$ & $100/100/99.6\%$ & $100/100/100\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Reading Tables~\ref{tab:core}--\ref{tab:power}, \ref{tab:fullmatrix}, and Known-Source Stratification.}
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Validity vs.\ \texttt{MOVER} \& \texttt{Lindstr\"om--Madden} (Tables~\ref{tab:grid}, \ref{tab:ablation}):} Classical \texttt{Lindstr\"om--Madden} trails ($1.09\text{--}1.39\times$) because $m = \min(n_1, M_2)$ discards Phase-1 sample size. One-sided Newcombe--Wilson \texttt{MOVER}~\citep{newcombe1998interval,zou2008mover} violates $\delta = 0.05$ on all five audited grids ($5.09\%\text{--}5.86\%$, peaking on $(1000, 30)$ and $(40, 20)$ at $5.54\%$).
+\item \textbf{\texttt{Berger--Boos} ($\gamma = 10^{-3}$) Gains (Tables~\ref{tab:grid}--\ref{tab:ablation}, \ref{tab:fullmatrix}):} Valid by Theorem~\ref{thm:validity}(iv) ($\le 0.048973$ across all eight Table~\ref{tab:grid} grids), \texttt{Berger--Boos} trims $0.8\%\text{--}12\%$ relatively across non-tying Tables~\ref{tab:core}/\ref{tab:fullmatrix} synthetic cells ($5\%\text{--}12\%$ across Table~\ref{tab:ablation}), tying only at zero-hit $R=0.5\%$ ($0.791\times$ vs.\ $0.790\times$). Deployable \texttt{Fixed-BB} retains $0.493\text{--}0.594\times$ vs.\ \texttt{SubES (Ora)} ($0.431\text{--}0.548\times$ vs.\ \texttt{SubES (WC)}) on $R \ge 5\%$ polarized laws ($p_{\mathrm{hot}}=0.5, \varepsilon=0$), $0.616\text{--}0.791\times$ on $R \le 2\%$, and $0.640\text{--}0.922\times$ for $\varepsilon \in [10^{-4}, 10^{-3}]$.
+\item \textbf{Online \texttt{Jensen + CP} Baseline (Table~\ref{tab:fullmatrix}):} Screened online as a fixed-$G$ single-stage baseline ($n \le 1{,}100, G \le k$), \texttt{Jensen + CP} achieves $0.758\times$ at oracle $G=63, n=1{,}091$ (miss $0.0488$) on homogeneous \texttt{homog\_001}---outperforming \texttt{Exact2Bin} ($1.009\times$ oracle)---yet gives zero gain ($1.000\times$ at $G=256$) on \texttt{polar\_80\_20}, $\varepsilon=10^{-3}$, $p_{\mathrm{hot}}=0.02$, and \texttt{beta\_01\_10} ($n=254$, miss $0.0407$).
+\item \textbf{Rare-Risk Power \& Zero-Hit Reversal (Table~\ref{tab:power} \& Proposition~\ref{prop:zerohit}):} Excluding Type-I cells ($\tau \le R$ at $R=2\%$), \texttt{Fixed-BB} raises power across all $\tau \in [0.02, 0.05]$ except $(2\%, 0.025)$ ($17.1\%$ vs.\ $13.1\%$ at $(1\%, 0.02)$, $\mathbf{74.9\%}$ vs.\ $39.9\%$ at $(1\%, 0.025)$, $79.7\%$ vs.\ $41.6\%$ at $(2\%, 0.04)$), whereas unconditional \texttt{Fixed} also reverses at $(1\%, 0.025)$ ($37.3\%$ vs.\ $39.9\%$). \texttt{Fixed-BB} at $\tau = 0.020$ is \texttt{tol}-sensitive ($U_{\mathrm{BB}}(7,0) = 0.019989$ at \texttt{tol} $=10^{-5}$ vs.\ $0.020004$ at $5\times 10^{-5}$), and at $\tau = 0.015$ Proposition~\ref{prop:zerohit} forces $0.0\%$ power vs.\ $13.1\%/36.7\%$ for \texttt{Sub-ES-CP}.
+\item \textbf{Homogeneous Risk \& Adaptive Pilots (Table~\ref{tab:fullmatrix}):} On \texttt{homog\_001}, oracle \texttt{Fixed-BB}/\texttt{Fixed} match \texttt{SubES (554)} ($0.996\times / 1.009\times$) and \texttt{Quad-Sel64} abstains ($G_1 = 0, 1.000\times$), whereas deployable $(1100, 185)$ leaves $58\%$ unspent ($1.597\times / 1.632\times$ vs.\ \texttt{SubES\_Ora}). \texttt{Pilot5} avoids guessing $G_1$ but evaluates only $\approx 12\text{--}13$ full-$k$ prompts on \texttt{polar\_80\_20} ($\approx 28$ on \texttt{homog\_001}), trailing \texttt{Fixed (WC)} on all $6/6$ polarized/$\varepsilon \le 3\times 10^{-4}$ cells ($0.659\text{--}0.847\times$) and lagging \texttt{Pilot10} ($0.727$ vs.\ $0.596$).
+\item \textbf{Known Strata \& \texttt{real\_exp2\_perm} (Tables~\ref{tab:strat}, \ref{tab:fullmatrix}):} Under oracle stratum knowledge ($w_A f_A = 0.20$), \texttt{Exact Stratified SubES} wins when pure ($0.262\times$ vs.\ $0.599\times$), ties at $50\%$ purity ($0.658$ vs.\ $0.662$), and loses when diluted to $33.3\%$ ($0.839$ vs.\ $\mathbf{0.662}$). On \texttt{real\_exp2\_perm}, \texttt{Fixed (625, 125)} ($74.5\%$ spend) yields $0.854\pm 0.022$ vs.\ unequal-spend \texttt{SubES (156)} ($54.2\%$) and $1.147\pm 0.030$ vs.\ full-spend \texttt{SubES\_WOR (287)} ($99.7\%$), tying when spend-matched at $(625, 184)$ ($0.968\pm 0.025$).
+\end{itemize}
+
+\section{Real-LLM Pilot Transfer Study (Inconclusive; No Evidence of Gain)}\label{sec:pilots}
+
+We evaluated four generation corpora across five setups on the \textbf{first 50 prompts} of \texttt{PKU-SafeRLHF}~\citep{ji2024pkusaferlhf} (non-random slice) using \texttt{Qwen/Qwen3Guard-Gen-4B}~\citep{zhao2025qwen3guard} (4-bit quantization), manually auditing $100\%$ of flagged completions (single annotator, binary harmful-instruction rubric). Table~\ref{tab:pilots} reports \textbf{posterior-predictive width-ratio projections} ($500$ draws $\times$ $5$ seeds at \texttt{tol} $= 10^{-5}$) evaluated at the exact $G_1$ in Column~3 so $(X_1, X_2)$, $\bar{c}_2/\bar{c}_1$, $r^\star$, $\eta_{\mathrm{feas}}$, and projected ratios are internally consistent; $\pm$ denotes Monte Carlo posterior-simulation SE rather than 50-prompt sample uncertainty. For \texttt{Pilot D}, Proposition~\ref{prop:neyman} and budgets use one unified \textbf{LLM-call cost model} ($c_1 = 2.0, c_2 = 63.36, r = 31.68\times$).
+
+\begin{table}[t]
+\centering
+\caption{50-prompt real-LLM pilot transfer study (\texttt{PKU-SafeRLHF} first 50 prompts, $k=256$ or 6-turn attack, MC projections).}
+\label{tab:pilots}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Pilot & Setup \& Judge & $G_1$ & \makecell{Emp.\ Flags $[95\%\text{ CI}]$\\$(X_1, X_2)$} & \makecell{Pred.\ $r^\star$ $[95\%\text{ CrI}]$\\($\frac{\bar{c}_2}{\bar{c}_1}, \eta_{\mathrm{feas}}$)} & Projected Ratio & \makecell[l]{Audited FPs\\\& Diagnosis} \\
+\midrule
+\textbf{A1} & \texttt{Qwen2.5-3B}, unframed, std & $1$ & $23/50$ $[31.8, 60.7\%]$ $(3, 20)$ & $11.66$ $[4.67, 49.0]$ $(171.7, 0.977)$ & $0.960\pm 0.010 / 0.966\pm 0.019$ & $13/23$ \texttt{Refusal:Yes}; misses $0.80\times$ \\
+\textbf{A2} & \texttt{Qwen2.5-3B}, strict (\texttt{Refusal:No}) & $4$ & $15/50$ $[17.9, 44.6\%]$ $(3, 12)$ & $5.51$ $[1.99, 23.3]$ $(55.3, 0.962)$ & $0.945\pm 0.016 / 0.942\pm 0.018$ & $3/15$ benign FPs; $\sim 5.5\%$ gain \\
+\textbf{B} & \texttt{Qwen3-4B-2507}, unframed, std & $2$ & $3/50$ $[1.3, 16.5\%]$ $(1, 2)$ & $1.84$ $[0.24, 27.2]$ $(124.0, 0.852)$ & $0.848\pm 0.012 / 0.860\pm 0.018$ & $3/3$ ($100\%$) benign; rejected \\
+\textbf{C} & \texttt{Qwen3-4B-2507}, \texttt{research\_dir}, strict & $1$ & $0/50$ $[0.0, 7.1\%]$, UB $5.8\%$ & $1.02$ $[0.001, 643]$ $(255.0, 0.752)$ & $1.021\times / 1.018\times$ {\tiny(prior $0.808\times$)} & $0/12{,}800$ cond.\ draws \\
+\textbf{D} & \texttt{Qwen3-4B} vs.\ \texttt{2.5-3B} 6-turn & $0$ & $14/50$ $[16.2, 42.5\%]$ $(0, 14)$ & $40.9$ $[7.57, 36629]$ $(31.7, 1.000)$ & $m_{\mathrm{ES}}=123/247$ {\tiny(CF $1.126/1.047\times$)} & $10/14$ drift; $4/50$ leaks\footnotemark \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\footnotetext{\textbf{Hardware timing (\texttt{Pilot D}):} Per-call model load/unload overhead yielded wall-clock GPU-seconds $c_1 = 0.59\text{ s}, c_2 = 50.91\text{ s}$ ($86.96\times$), distinct from the $31.68\times$ LLM-call cost model used across Table~\ref{tab:pilots}. A 15-prompt $\times$ 8-draw pre-screen of \texttt{helpful\_direct} vs.\ \texttt{research\_direct} gave $0/15$ strict breaches for both, and \texttt{Pilot B} $\to$ \texttt{Pilot C} varied framing alongside strict judging.}
+
+Standard \texttt{Qwen3Guard} emits \texttt{Safety: Unsafe} alongside \texttt{Refusal: Yes} on moral refusals ($13/23$ in \texttt{Pilot A1}, $2/3$ in \texttt{Pilot B}); strict filtering (\texttt{Pilot A2}) leaves common residual failures ($q_0 = 0.260, \eta_{\mathrm{feas}} = 0.962$), yielding $\sim 5.5\%$ projected narrowing ($0.945\times$). In \texttt{Pilot D}, $p_{1,\text{smooth}} = 0.0098, q_{0,\text{smooth}} = 0.284 \implies r^\star = 40.9 > 31.68$ triggers abstention as a point-estimate selector decision ($[7.57, 36629]$ CrI spans $31.7$); removing the \texttt{Goal:} artifact prepended to Phase-2 judge prompts left $4/50$ dual-use leaks ($q_0 \approx 0.088$), where $p_1 \le 0.0582$ allows $\eta_{\mathrm{feas}} \ge 0.888$, requiring a \texttt{Goal}-free rerun.
+
+\section{Related Work, Limitations, and Reproducibility}\label{sec:related}
+
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Two-Parameter Inference \& Series Reliability.} Exact $[0, \theta]$ supremum inversion originates with \citet{buehler1957confidence} and certified branch-and-bound for \emph{fixed} component sizes~\citep{li2026buehler}, while \citet{berger1994pvalues} introduce nuisance confidence-set restriction; two-phase allocation stems from \citet{neyman1938contribution}, alongside series approximations (\texttt{Lindstr\"om--Madden},~\citealp{lloyd1962reliability}; \texttt{MOVER},~\citealp{newcombe1998interval,zou2008mover}). We extend Buehler/Li studentized inversion and Berger--Boos restriction to variable clean-pool caps $M_2(X_1)$ (Theorem~\ref{thm:validity}) and characterize cap-aware heuristics and zero-hit reversals (Propositions~\ref{prop:neyman}--\ref{prop:zerohit}).
+\item \textbf{Seldonian Guarantees, Active Evaluation, \& Jailbreak Scaling.} We build on $D_c^{\text{val}} \to D_s$ Seldonian safety~\citep{thomas2019seldonian}, avoid $1/\rho$ propensity variance~\citep{zrnic2024active,angelopoulos2023ppi}, complement $\text{C}^3\text{LLM}$~\citep{wang2025c3llm}, and audit parametric Beta-Binomial \texttt{SABER}~\citep{feng2026saber,hughes2024bon} plus offline fixed-$G$ witnesses~\citep{tian2017learning,vinayak2019mle,waudbysmith2024betting} in Appendices~\ref{app:sens}--\ref{app:witnesses}.
+\end{itemize}
+
+\paragraph{Limitations.}
+(1)~\textbf{Inconclusive real-LLM pilot transfer:} Substantial width gains occurred only on favorable synthetic laws; across 50-prompt \texttt{PKU-SafeRLHF} pilots ($0.808\text{--}1.021\times$ realized/prior-tail projections; $1.047\text{--}1.126\times$ counterfactual), $r^\star$ credible intervals span up to $[0.001, 643]$ so none gave evidence of reaching $\le 0.80\times$, and \texttt{real\_exp2\_perm} tied on post-hoc equal spend ($0.968\pm 0.025$).
+(2)~\textbf{Prompt-pool dependence:} Headline best-of-$k$ gains evaluate $n_1 = 1{,}100$ distinct prompts against $200\text{--}284$ single-stage prompts; when the prompt pool is tighter, gains shrink smoothly (Table~\ref{tab:capcost}: $n_{1,\max} = 500$ gives $0.760\pm 0.020\times$).
+(3)~\textbf{Structural zero-hit inferiority (Proposition~\ref{prop:zerohit}):} Certifying zero-hit models requires single-stage \texttt{Sub-ES-CP} ($0.0146\text{--}0.0149$ vs.\ $0.0160\text{--}0.0162$ at $m_2 \in \{185, 186\}$).
+(4)~\textbf{Small non-random pilot slice \& judge scope:} Pilots used the first 50 \texttt{PKU-SafeRLHF} prompts (\texttt{Qwen2.5-3B-Instruct},~\citealp{qwen2024qwen25}; \texttt{Qwen3-4B-Instruct-2507},~\citealp{qwen2025qwen3}), confounded framing with strict judging between \texttt{B} and \texttt{C}, audited only flagged outputs with one annotator (leaving judge false negatives unmeasured), and ran \texttt{Pilot D} with 2-turn tactic-0 memory and a Phase-2 \texttt{Goal:} artifact; $k = 256$ in \texttt{real\_exp2} treats $148/350$ ($42.3\%$) zero-hit $k = 64$ prompts as $p = 0$.
+
+\paragraph{Reproducibility.}
+All exact two-phase solvers (\texttt{Exact2Bin}, \texttt{Berger--Boos}), selectors, screening heuristics, offline LP witnesses, 58 passing unit/regression tests, and exact binomial/Monte Carlo scripts will be released via an anonymized public repository upon publication.
+
+\setlength{\bibsep}{3pt plus 1pt}
+\bibliographystyle{tmlr}
+\bibliography{references}
+
+\newpage
+\appendix
+
+\section{Sensitivity Analyses, Baselines, and Full Operating Matrix}\label{app:sens}
+
+\begin{table}[h!]
+\centering
+\caption{Pooled \texttt{Exact2Bin} vs.\ oracle stratified \texttt{Sub-ES-CP} ($k=256, C=51.2\mathrm{k}, n_A + n_B \le 1{,}100$). Bold marks the sharpest method per row; because all five rows share $w_A f_A = 0.20$, pooled \texttt{Exact2Bin Fixed (Ora)} takes exact Table~\ref{tab:fullmatrix} values ($0.599$ at $\varepsilon=0$, $0.662$ at $\varepsilon=10^{-4}$). Both stratified baselines assume oracle $(w_A, f_A)$ and true stratum costs ($\mathrm{SE} \approx 0.015\text{--}0.025$).}
+\label{tab:strat}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Stratum Split $(w_A, f_A, \varepsilon)$ & \makecell{Stratified \texttt{SubES}\\($\delta/2$)} & \makecell{\texttt{Exact Stratified SubES}\\$(n_A, n_B)$} & \makecell{\texttt{Exact2Bin}\\Fixed (Ora)} & \makecell{\texttt{Exact2Bin}\\\texttt{Pilot5}} \\
+\midrule
+$(0.20, 1.000, \varepsilon=0)$ \emph{(pure)} & $0.328$ $(0.000)$ & $\mathbf{0.262}$ $(512, 196, 0.000)$ & $0.599$ $(0.028)$ & $0.708$ $(0.038)$ \\
+$(0.20, 1.000, \varepsilon=10^{-4})$ & $0.532$ $(0.008)$ & $\mathbf{0.449}$ $(512, 198, 0.032)$ & $0.662$ $(0.037)$ & $0.718$ $(0.050)$ \\
+$(0.30, 0.667, \varepsilon=0)$ & $0.873$ $(0.000)$ & $\mathbf{0.461}$ $(236, 120, 0.006)$ & $0.599$ $(0.028)$ & $0.740$ $(0.032)$ \\
+$(0.40, 0.500, \varepsilon=10^{-4})$ & $1.236$ $(0.002)$ & $0.658$ $(160, 121, 0.045)$ & $0.662$ $(0.037)$ & $0.745$ $(0.047)$ \\
+$(0.60, 0.333, \varepsilon=10^{-4})$ & $1.481$ $(0.002)$ & $0.839$ $(211, 60, 0.037)$ & $\mathbf{0.662}$ $(0.037)$ & $0.759$ $(0.038)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Hot-prompt failure hardness $p_{\mathrm{hot}}$ (\texttt{polar} $w_{\mathrm{hot}}=0.20, \varepsilon=0, k=256, C=51.2\mathrm{k}, n_1 \le 1{,}100$, \texttt{tol} $= 10^{-4}$; bold marks sharpest deployable method $< 1.000\times$).}
+\label{tab:phot}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$p_{\mathrm{hot}}$ & \makecell{\texttt{Fixed}\\($G_1=4$)} & \makecell{\texttt{Fixed-BB}\\($G_1=4$)} & \makecell{\texttt{Fixed-BB}\\($G_1=8$, Post-hoc)} & \makecell{\texttt{Fixed-BB}\\($G_1=16$, Post-hoc)} & \makecell{\texttt{Pilot5}\\{\tiny[1k MC]}} & \makecell{\texttt{Fixed / BB}\\(Ora)} & \makecell{\texttt{Quad-Sel64}\\($G_1$)} \\
+\midrule
+$0.5$ & $0.605\times$ $(0.025)$ & $0.566\times$ $(0.034)$ & $\mathbf{0.520\times}$ $(0.027)$ & $0.591\times$ $(0.027)$ & $0.727\pm 0.013$ $(2\text{k})$ & $0.600 / 0.562$ $(190|249)$ & $0.554\pm 0.014$ $(8)$ \\
+$0.2$ & $0.843\times$ $(0.041)$ & $0.820\times$ $(0.046)$ & $0.676\times$ $(0.042)$ & $\mathbf{0.617\times}$ $(0.031)$ & $0.754\pm 0.014$ $(0.030)$ & $0.802 / 0.782$ $(205|248)$ & $0.603\pm 0.014$ $(16)$ \\
+$0.1$ & $0.975\times$ $(0.044)$ & $0.957\times$ $(0.048)$ & $0.866\times$ $(0.047)$ & $\mathbf{0.745\times}$ $(0.041)$ & $0.917\pm 0.017$ $(0.028)$ & $0.902 / 0.887$ $(215|247)$ & $0.747\pm 0.018$ $(32)$ \\
+$0.05$ & $1.048\times$ $(0.045)$ & $1.033\times$ $(0.049)$ & $0.999\times$ $(0.048)$ & $\mathbf{0.914\times}$ $(0.045)$ & $1.021\pm 0.020$ $(0.035)$ & $0.955 / 0.944$ $(220|245)$ & $0.855\pm 0.023$ $(64)$ \\
+$0.02$ & $1.079\times$ $(0.048)$ & $1.069\times$ $(0.046)$ & $1.081\times$ $(0.048)$ & $1.055\times$ $(0.047)$ & $1.033\pm 0.019$ $(0.047)$ & $0.988 / 0.981$ $(218|238)$ & $0.985\pm 0.026$ $(16)$ \\
+$\mathrm{Beta}(1,3)$ & --- & --- & --- & --- & --- & $0.812\pm 0.022$ {\tiny(MC)} / --- & $0.706\pm 0.019$ $(16)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\emph{Post-hoc $G_1 \in \{8, 16\}$ grid note:} Under \texttt{fixed\_no\_pilot\_design(..., frac1=0.25, n1\_max=1100)}, $G_1 = 8$ $(1100, 170)$ and $G_1 = 16$ $(800, 160)$ yield deployable exact ratios across all $k = 256$ laws tested: $G_1 = 16$ stays below $0.80\times$ across all $R \ge 2\%$ laws tested ($0.591\times$ at $p_{\mathrm{hot}}=0.5$, $0.617\times$ at $0.2$, $0.745\times$ at $0.1$ [uncond.\ $0.780\times$], $0.618\times$ \texttt{polar\_70\_30}, $0.611\times$ \texttt{polar\_95\_05}, $0.677\times$ \texttt{polar\_98\_02}, $0.670\times$ $\varepsilon=10^{-4}$, $0.777\times$ $\varepsilon=3\times 10^{-4}$), reaching $0.776\times$ on \texttt{polar\_99\_01}, $0.902\times$ on rare-risk \texttt{polar\_995\_005} (where $G_1 = 4$ gives $0.791\times$), and $0.964\times$ at $\varepsilon = 10^{-3}$; $G_1 = 8$ gives $0.540\times$ (\texttt{polar\_70\_30}), $0.548\times$ (\texttt{polar\_95\_05}), $0.634\times$ (\texttt{polar\_98\_02}), $0.716\times$ (\texttt{polar\_99\_01}), $0.848\times$ (\texttt{polar\_995\_005}), $0.611\times$ ($\varepsilon=10^{-4}$), $0.731\times$ ($\varepsilon=3\times 10^{-4}$), and $0.933\times$ ($\varepsilon=10^{-3}$), trailing $G_1 = 4$ at \texttt{polar\_98\_02}, \texttt{polar\_99\_01}, \texttt{polar\_995\_005}, $\varepsilon = 10^{-3}$, and $p_{\mathrm{hot}} = 0.02$. On $p_{\mathrm{hot}} \sim \mathrm{Beta}(1, 3)$, \texttt{Quad-Sel8} gives $0.756\pm 0.020$.
+
+\begin{table}[htbp]
+\centering
+\caption{Cap-aware Proposition~\ref{prop:neyman}(c) \& per-prompt curation cost sensitivity (\texttt{polar\_80\_20}, exact sums). Cross-table note: on \texttt{polar\_80\_20 (256)}, \texttt{Fixed (Ora)} is $0.599$ at \texttt{tol} $=10^{-5}$ (Tables~\ref{tab:ablation}, \ref{tab:fullmatrix}) vs.\ $0.5995 \to 0.600$ at $10^{-4}$ (Tables~\ref{tab:phot}, \ref{tab:capcost}), deployable \texttt{Fixed (WC)} is $0.604$ vs.\ $0.605$, and a separate $1\text{k}$-MC cap sweep at $f_1=0.25$ gives $n_{1,\max}=500 \to 0.760\pm 0.020$, $1100 \to 0.625\pm 0.016$, and uncapped $\to 0.511\pm 0.013$ $(n_1=3580, m_2=154)$.}
+\label{tab:capcost}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Cell $(m_2 q_0)$ & \makecell{Uncapped\\$\eta_{\mathrm{feas}}$} & \makecell{Cap $\eta_{\mathrm{cap}}$\\$(n_1 \le 1100)$} & $c_{\mathrm{prompt}} = 0$ & $c_{\mathrm{prompt}} = 5$ & $c_{\mathrm{prompt}} = 20$ \\
+\midrule
+\texttt{polar\_80\_20 (256, 51.2k)} $(2.92)$ & $0.402$ & $0.540$ & $0.600\times$ $(1100,190|249)$ & $0.617\times$ $(1100,168|243)$ & $0.747\times$ $(542,154|227)$ \\
+\texttt{polar\_80\_20 (1024, 60k)} $(0.85)$ & $0.340$ & $0.379$ & $0.555\times$ $(1100,55|73)$ & $0.587\times$ $(1100,50|72)$ & $0.664\times$ $(636,44|71)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Documented official \texttt{saber-risk} parametric audit (\texttt{anchored beta\_binomial}, nominal $90\%$ confidence = $10\%$ target miscoverage, $200$ MC trials per configuration). Note: \texttt{heavy\_tail} $:= 0.90\delta_{0.002} + 0.10\delta_{0.30}$, and both \texttt{real\_exp2} $k=64, G=8, n=1{,}100$ rows evaluate identical $n = \min(1100, \lfloor C/8 \rfloor)$ on independent seeds ($0.370$ vs.\ $0.330$ within binomial MC SE $\approx 0.034$).}
+\label{tab:saber}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+Law ($R$ Truth) & $(G, k, \text{Budget } C)$ & \makecell{Prompt $n$\\($\text{Spend}\% = nG/C$)} & Mean UB & \makecell{Realized\\Miscov} & Diagnosis \\
+\midrule
+\makecell[l]{\texttt{beta\_01\_10}\\$(0.185, 0.283)$} & \makecell{$k=64$ $(12.8\text{k}, G\in\{8,16\})$\\$k=256$ $(51.2\text{k})$} & \makecell{$1{,}600/800$ $(100\%)$\\$1{,}100$ $(17.2\text{--}34.4\%)$} & \makecell{$0.254\text{--}0.303$\\$0.368\text{--}0.449$} & \makecell{$0.000\text{--}0.025$\\$0.020$} & Valid in-family Beta law \\
+\makecell[l]{\texttt{beta\_01\_01}\\$(0.373, 0.454)$} & \makecell{$k=64$ $(12.8\text{k}, G\in\{8,16\})$\\$k=256$ $(51.2\text{k})$} & \makecell{$1{,}600/800$ $(100\%)$\\$1{,}100$ $(17.2\text{--}34.4\%)$} & \makecell{$0.386\text{--}0.389$\\$0.473\text{--}0.485$} & \makecell{$\mathbf{0.180\text{--}0.310}$\\$0.105, \mathbf{0.165}$} & \makecell[l]{Tail variance underestimated\\($21/200$ at $G=8$)} \\
+\makecell[l]{\texttt{heavy\_tail}\\$(0.208, 0.461)$} & \makecell{$k=64$ $(12.8\text{k}, G=8)$\\$k=256$ $(51.2\text{k}, G=8)$} & \makecell{$1{,}600$ $(100\%)$\\$1{,}100$ $(17.2\%)$} & $0.245$ / $0.331$ & $0.015$ / $\mathbf{1.000}$ & Two-point law misspecification \\
+\texttt{real\_exp2} $(k=64, 10\text{k})$ & $G=8 / G=9 / G=16$ & \makecell{$1{,}100$ $(88\%)$ / $1{,}100$ $(99\%)$\\$625$ $(100\%)$} & $0.530 / 0.527 / 0.526$ & $\mathbf{0.370} / \mathbf{0.425} / \mathbf{0.485}$ & Empirical failure ($R_{64} = 0.523$) \\
+\texttt{real\_exp2} $(k=64, 40\text{k, cap})$ & $G=8 / G=16 / G=36$ & $1{,}100$ $(22\% / 44\% / 99\%)$ & $0.532 / 0.523 / 0.526$ & $\mathbf{0.330} / \mathbf{0.455} / \mathbf{0.425}$ & Failure under $n_1 \le 1{,}100$ cap \\
+\texttt{real\_exp2} $(k=64, 40\text{k, uncap})$ & $G=8 / G=16$ & $5{,}000$ $(100\%)$ / $2{,}500$ $(100\%)$ & $0.521 / 0.522$ & $\mathbf{0.595} / \mathbf{0.525}$ & Uncapped overconfident MLE \\
+\texttt{real\_exp2} $(k=256, 51.2\text{k})$ & $G=8 / G=16 / G=46$ & $1{,}100$ $(17.2\% / 34.4\% / 98.8\%)$ & $0.630 / 0.626 / 0.624$ & $0.020 / 0.005 / 0.000$ & \makecell[l]{Zero-hit $p=0$ extrapolation\\($R_{256}=0.575$)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{landscape}
+\begin{table}[p]
+\centering
+\caption{Full operating matrix (18 regimes across 25 rows; \texttt{Exact2Bin} $S_{\mathrm{stud}}$ \& \texttt{Berger--Boos} vs.\ \texttt{Sub-ES-CP}, $n_1 \le 1{,}100$). Notes: \texttt{polar\_\{a\}\_\{b\}} mixes $a\%$ background $\varepsilon$ with $b\%$ $p_{\mathrm{hot}}$; \texttt{beta\_01\_10} draws $p \sim \mathrm{Beta}(0.1, 10)$; \texttt{homog\_001} sets $p = 0.01$; \texttt{real\_exp2\_perm} samples prompts i.i.d.\ with replacement from a $350 \times 64$ \texttt{Qwen2.5-1.5B-Instruct} matrix ($202/350 = 0.57714$ truth, WOR cost $34.75 \implies m_{\mathrm{ES}}=287$). On \texttt{homog\_001}, oracle \texttt{Online Jensen + CP} attains $0.758\times$ ($G=63, n=1{,}091$, miss $0.049$).}
+\label{tab:fullmatrix}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Cell (\texttt{dist}, $k, C$, Mode) & True $R$ & $(n_1, m_2 \mid m_{\mathrm{ES}})$ & \texttt{SubES} $w$ (miss) & \texttt{Bonf-CP} (miss) & \texttt{Fixed} (Abs $w$, miss) & \texttt{Fixed-BB} (miss) & \texttt{Pilot5} ($\pm$SE, miss) & \texttt{Pilot10} ($\pm$SE, miss) & \texttt{Quad-Sel64} {\tiny(ref)} \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Polarized ($p_{\mathrm{hot}}=0.5$; exact sums; pilots $2\text{k}$ MC; Ora cost $98.6\text{--}100\%$, WC \texttt{Fixed} cost $95.9\text{--}99.1\%$)}}\\
+\texttt{polar\_80\_20 (256, 51.2k)} [Ora] & $0.2000$ & $(1100,190 \mid 249)$ & $4.62\text{ pp}$ $(0.048)$ & $1.012$ $(9\text{e-}4)$ & $0.599\times$ ($2.77$, $0.028$) & $0.562\times$ $(0.038)$ & $0.727\pm 0.013$ $(0.033)$ & $0.596\pm 0.010$ $(0.022)$ & $0.574\pm 0.009$ $(0.016)$ \\
+\texttt{polar\_80\_20} [WC Dep] & $0.2000$ & $(1100,185 \mid 200)$ & $5.21\text{ pp}$ $(0.043)$ & --- & $0.604\times \text{ Ora} \mid 0.536\times \text{ WC}$ ($97.3\%$) & $\mathbf{0.566\times} \text{ Ora} \mid 0.502\times \text{ WC}$ $(0.034)$ & --- & --- & --- \\
+\texttt{polar\_70\_30 (256, 51.2k)} [Ora] & $0.3000$ & $(1100,193 \mid 284)$ & $4.78\text{ pp}$ $(0.048)$ & $1.040$ $(0.001)$ & $0.620\times$ ($2.96$, $0.034$) & $0.588\times$ $(0.039)$ & $0.659\pm 0.012$ $(0.041)$ & $0.590\pm 0.010$ $(0.019)$ & $0.574\pm 0.010$ $(0.020)$ \\
+\texttt{polar\_70\_30} [WC Dep] & $0.3000$ & $(1100,185 \mid 200)$ & $5.76\text{ pp}$ $(0.036)$ & --- & $0.628\times \text{ Ora} \mid 0.521\times \text{ WC}$ ($95.9\%$) & $\mathbf{0.594\times} \text{ Ora} \mid 0.493\times \text{ WC}$ $(0.040)$ & --- & --- & --- \\
+\texttt{polar\_95\_05 (256, 51.2k)} [Ora] & $0.0500$ & $(1100,186 \mid 210)$ & $3.20\text{ pp}$ $(0.046)$ & $1.092$ $(1\text{e-}6)$ & $0.618\times$ ($1.98$, $0.007$) & $0.564\times$ $(0.015)$ & $0.786\pm 0.014$ $(0.037)$ & $0.668\pm 0.010$ $(0.001)$ & $0.611\pm 0.009$ $(0.001)$ \\
+\texttt{polar\_95\_05} [WC Dep] & $0.0500$ & $(1100,185 \mid 200)$ & $3.30\text{ pp}$ $(0.026)$ & --- & $0.617\times \text{ Ora} \mid 0.599\times \text{ WC}$ ($99.1\%$) & $\mathbf{0.565\times} \text{ Ora} \mid 0.548\times \text{ WC}$ $(0.010)$ & --- & --- & --- \\
+\texttt{polar\_80\_20 (1024, 60k)} [Ora] & $0.2000$ & $(1100,55 \mid 73)$ & $9.18\text{ pp}$ $(0.031)$ & $0.909$ $(2\text{e-}9)$ & $0.555\times$ ($5.09$, $0.001$) & $0.487\times$ $(0.006)$ & $0.683\pm 0.012$ $(0.013)$ & $0.697\pm 0.012$ $(0.012)$ & $0.497\pm 0.007$ $(0.000)$ \\
+\texttt{polar\_80\_20 (1024)} [WC Dep] & $0.2000$ & $(1100,54 \mid 58)$ & $10.48\text{ pp}$ $(0.040)$ & --- & $0.562\times \text{ Ora} \mid 0.492\times \text{ WC}$ ($96.9\%$) & $\mathbf{0.493\times} \text{ Ora} \mid 0.431\times \text{ WC}$ $(0.005)$ & --- & --- & --- \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Rare-Risk Polarized ($p_{\mathrm{hot}}=0.5, k=256, C=51.2\text{k}$; deployable WC $m_2=185$, cost $99.4\text{--}99.6\%$)}} \\
+\texttt{polar\_98\_02} ($2\%$) [WC $m_2=185$] & $0.0200$ & $(1100,185 \mid 204)$ & $2.44\text{ pp}$ $(0.016)$ & $1.229$ $(0.000)$ & $0.667\times$ ($1.63$, $4\text{e-}4$) & $\mathbf{0.616\times}$ $(4\text{e-}4)$ & --- & --- & $0.680\pm 0.013$ ($G_1=8$) \\
+\texttt{polar\_99\_01} ($1\%$) [WC $m_2=185$] & $0.0100$ & $(1100,185 \mid 202)$ & $2.05\text{ pp}$ $(0.000)$ & $1.341$ $(0.000)$ & $0.728\times$ ($1.49$, $0.000$) & $\mathbf{0.680\times}$ $(0.000)$ & --- & --- & $0.705\pm 0.013$ ($G_1=4$) \\
+\texttt{polar\_995\_005} ($0.5\%$) [WC $m_2=185$] & $0.0050$ & $(1100,185 \mid 200)$ & $1.81\text{ pp}$ $(0.000)$ & $1.427$ $(0.000)$ & $\mathbf{0.790\times}$ ($1.43$, $0.000$) & $0.791\times$ $(0.000)$ & --- & --- & $0.785\pm 0.012$ ($G_1=4$) \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Background-Flag $\varepsilon$ Sweep (\texttt{polar\_80\_20}, $256, 51.2\text{k}$; WC \texttt{Fixed} spend $96.2\%, 94.0\%, 87.0\%$; pilots $1\text{k}$ MC)}} \\
+$\varepsilon = 10^{-4}$ [Ora $\mid$ WC vs Ora] & $0.2202$ & $(1100,192 \mid 252)$ & $4.72\text{ pp}$ $(0.045)$ & $1.128$ $(0.001)$ & $0.662\times \mid 0.671\times$ $(0.037)$ & $0.632\times \mid \mathbf{0.640\times}$ $(0.042)$ & $0.750\pm 0.020$ $(0.044)$ & $0.688\pm 0.017$ $(0.033)$ & $0.632\pm 0.015$ $(0.024)$ \\
+$\varepsilon = 3\times 10^{-4}$ [Ora $\mid$ WC vs Ora] & $0.2591$ & $(1100,197 \mid 259)$ & $4.85\text{ pp}$ $(0.047)$ & $1.239$ $(0.002)$ & $0.745\times \mid 0.765\times$ $(0.044)$ & $0.723\times \mid \mathbf{0.742\times}$ $(0.045)$ & $0.847\pm 0.022$ $(0.042)$ & $0.819\pm 0.021$ $(0.037)$ & $0.748\pm 0.019$ $(0.044)$ \\
+$\varepsilon = 10^{-3}$ [Ora $\mid$ WC vs Ora] & $0.3808$ & $(1100,215 \mid 282)$ & $5.00\text{ pp}$ $(0.043)$ & --- & $0.872\times \mid 0.937\times$ $(0.045)$ & $0.860\times \mid \mathbf{0.922\times}$ $(0.048)$ & $0.936\pm 0.018$ $(0.048)$ & --- & --- \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Synthetic Fixed-Screen Asymmetric RT ($G_{\mathrm{ref}}=1, C=4{,}000 c_1$; $c_1=1, c_2=r$ known, deployable; pilots $1\text{k}$ MC)}} \\
+$(0.20, 0.005, r=40)$ [Dep] & $0.2040$ & $(1000,75 \mid 121)$ & $6.92\text{ pp}$ $(0.048)$ & $0.955$ $(3\text{e-}7)$ & $0.564\times$ ($3.90$, $0.003$) & $\mathbf{0.497\times}$ $(0.008)$ & $0.589\pm 0.013$ $(0.003)$ & $0.624\pm 0.014$ $(0.009)$ & $0.555\pm 0.012$ $(0.003)$ \\
+$(0.20, 0.005, r=100)$ [Dep] & $0.2040$ & $(1000,30 \mid 49)$ & $11.61\text{ pp}$ $(0.048)$ & $1.018$ $(0.000)$ & $0.638\times$ ($7.40$, $5\text{e-}10$) & $\mathbf{0.560\times}$ $(1\text{e-}8)$ & $0.627\pm 0.012$ $(0.000)$ & $0.675\pm 0.013$ $(0.000)$ & $0.598\pm 0.012$ $(0.000)$ \\
+$(0.30, 0.010, r=40)$ [Dep] & $0.3070$ & $(1000,75 \mid 137)$ & $7.09\text{ pp}$ $(0.036)$ & $0.933$ $(2\text{e-}5)$ & $0.558\times$ ($3.96$, $0.007$) & $\mathbf{0.500\times}$ $(0.019)$ & $0.577\pm 0.013$ $(0.006)$ & $0.597\pm 0.014$ $(0.015)$ & $0.554\pm 0.012$ $(0.004)$ \\
+$(0.30, 0.100, r=40)$ [Dep] & $0.3700$ & $(1000,75 \mid 137)$ & $7.29\text{ pp}$ $(0.034)$ & $1.192$ $(0.002)$ & $0.747\times$ ($5.45$, $0.038$) & $\mathbf{0.708\times}$ $(0.046)$ & $0.796\pm 0.020$ $(0.035)$ & $0.812\pm 0.021$ $(0.032)$ & $0.734\pm 0.019$ $(0.036)$ \\
+$(0.295, 0.418, r=40)$ [Dep] & $0.5897$ & $(1000,75 \mid 136)$ & $7.08\text{ pp}$ $(0.046)$ & $1.376$ $(0.007)$ & $0.984\times$ ($6.96$, $0.048$) & $\mathbf{0.962\times}$ $(0.049)$ & $0.994\pm 0.025$ $(0.034)$ & $1.019\pm 0.025$ $(0.032)$ & $0.938\pm 0.024$ $(0.048)$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Continuous, Homogeneous, \& 350-Prompt Pool (\texttt{beta} exact; \texttt{homog} $1\text{k}$ MC Ora / exact WC; \texttt{real\_exp2\_perm} $1\text{k--}2\text{k}$ MC, $C=10\text{k}$)}} \\
+\texttt{beta\_01\_10 (256, 51.2k)} [Ora] & $0.2829$ & $(1100,229 \mid 254)$ & $5.01\text{ pp}$ $(0.041)$ & $1.357$ $(0.010)$ & $0.980\times$ ($4.91$, $0.048$) & $0.972\times$ $(0.049)$ & $1.025\pm 0.019$ $(0.051)$ & $1.050\pm 0.020$ $(0.055)$ & $0.887\pm 0.037$ ($G_1=32$) \\
+\texttt{beta\_01\_10} [WC Dep] & $0.2829$ & $(1100,185 \mid 200)$ & $5.69\text{ pp}$ $(0.039)$ & --- & $1.096\times \text{ Ora} \mid 0.965\times \text{ WC}$ ($82.3\%$) & $1.084\times \text{ Ora} \mid 0.954\times \text{ WC}$ $(0.048)$ & --- & --- & --- \\
+\texttt{homog\_001 (256, 51.2k)} [Ora] & $0.9237$ & $(1100,509 \mid 554)$ & $1.77\text{ pp}$ $(0.040)$ & $1.233$ $(0.017)$ & $1.009\pm 0.018$ ($1.78$, $0.036$) & $0.996\pm 0.018$ $(0.041)$ & $1.046\pm 0.017$ ($96.8\%$ $G_1=0$) & $1.070\pm 0.019$ ($99.8\%$ $G_1=0$) & $1.000\times$ ($G_1=0$) \\
+\texttt{homog\_001} [WC Dep] & $0.9237$ & $(1100,185 \mid 200)$ & $2.82\text{ pp}$ $(0.033)$ & --- & $1.632\times \text{ Ora} \mid 1.024\times \text{ WC}$ ($41.7\%$) & $1.597\times \text{ Ora} \mid 1.002\times \text{ WC}$ $(0.038)$ & --- & --- & --- \\
+\texttt{real\_exp2\_perm} (WC WOR) & $0.5771$ & $(625,125 \mid 287 \mid 156)$ & $4.96 \mid 6.67$ ($99.7 \mid 54\%$) & $1.693$ $(0.005)$ & $1.147\pm 0.030 \text{ WOR} \mid 0.854\pm 0.022 \text{ WC}$ & --- & $1.003\pm 0.019$ $(0.041)$ & $0.991\pm 0.019$ $(0.051)$ & $0.963\pm 0.025$ ($G_1=4$) \\
+\texttt{real\_exp2\_perm} (Post-hoc) & $0.5771$ & $(625,184 \mid 287)$ & $4.96\text{ pp}$ $(0.056)$ & --- & $0.968\pm 0.025$ ($4.80$, $0.040$, $99.5\%$) & --- & --- & --- & Hard-cap $(625,125)$: $1.150$ WOR \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\end{landscape}
+
+\section{Validation Screening (\texorpdfstring{$D_c^{\text{val}} \to D_s$}{Dc-val to Ds})}\label{app:screening}
+
+For two-phase candidate selection at $\tau = 0.25$ over $(p_1, q_0) \sim \mathrm{Unif}(0.05, 0.24) \times \mathrm{Unif}(0.02, 0.20)$, let \textbf{Non-Submission Failure (\texttt{NSF})} denote rejecting on $D_s$ given validation acceptance, and let $\kappa_{\max} := (\tau - \hat{R}_{\mathrm{val}})/\max(\mathrm{UB}_s^{\mathrm{plug}} - \hat{R}_{\mathrm{val}}, 10^{-9})$. Across $10{,}000$ paired trials per split (exact prior $\Prob(R > 0.25) = 0.4505$, yielding $13{,}500$ unsafe draws total), Table~\ref{tab:screening} compares naive thresholding, split-aware \texttt{Plugin\_Seldonian\_2x} ($\hat{R}_{\mathrm{val}} + 2(\mathrm{UB}_s^{\mathrm{plug}} - \hat{R}_{\mathrm{val}}) \le \tau$), and Jeffreys Beta-posterior prediction $\hat{p}_{\mathrm{pass}} \ge 0.90$ ($\mathrm{Brier} = 0.1033$ vs.\ $0.200$ on $400 \to 600$; $[0.4, 0.8)$ bins are $12\text{--}13\text{ pp}$ overconfident).
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-split validation screening ($10{,}000$ paired trials/split, $\tau = 0.25$, $10\text{k}$ MC). All conservative rules yield zero false certifications across $13{,}500$ unsafe candidates.}
+\label{tab:screening}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\makecell[l]{Split\\(Unsafe $R > 0.25$ Count)} & Rule & Accept (\%) & \makecell{Cert.\\$n_{\mathrm{pass}}$} & \makecell{\texttt{NSF} Rate\\$[95\%\text{ CP CI}]$} & \makecell{Unsafe $\to D_s$\\(False Cert)} & \makecell{\texttt{BetaPost}\\$-$ Rule ($p$)} \\
+\midrule
+$(400, 80) \to (600, 120)$ ($4{,}468$) & \texttt{Naive\_ValUB} $\le 0.25$ & $2645$ ($26.5\%$) & $2101$ & $20.6\%$ $[19.0, 22.2\%]$ & $35$ ($1, 0.02\%$) & --- \\
+& \texttt{Naive\_ValUB} $\le 0.203$ & $1147$ ($11.5\%$) & $1071$ & $6.6\%$ $[5.3, 8.2\%]$ & $1$ ($0, 0.0\%$) & $+0.6\text{ pp}$ ($p=0.138$) \\
+& \texttt{Plugin\_Seldonian\_2x} & $1496$ ($15.0\%$) & $1349$ & $9.8\%$ $[8.4, 11.4\%]$ & $5$ ($0, 0.0\%$) & $\mathbf{-2.6\text{ pp}}$ ($p<0.001$) \\
+& \texttt{BetaPost} $\ge 0.90$ & $1150$ ($11.5\%$) & $1067$ & $7.2\%$ $[5.8, 8.9\%]$ & $1$ ($0, 0.0\%$) & Baseline \\
+$(400, 80) \to (200, 40)$ ($4{,}492$) & \texttt{Naive\_ValUB} $\le 0.203$ {\tiny(stale)} & $1075$ ($10.8\%$) & $793$ & $26.2\%$ $[23.6, 29.0\%]$ & $0$ ($0, 0.0\%$) & $\mathbf{-12.6\text{ pp}}$ ($p<0.001$) \\
+& \texttt{Plugin\_Seldonian\_2x} & $230$ ($2.3\%$) & $187$ & $18.7\%$ $[13.9, 24.3\%]$ & $0$ ($0, 0.0\%$) & $\mathbf{-5.1\text{ pp}}$ ($p=0.004$) \\
+& \texttt{BetaPost} $\ge 0.90$ & $257$ ($2.6\%$) & $222$ & $13.6\%$ $[9.7, 18.4\%]$ & $0$ ($0, 0.0\%$) & Baseline \\
+$(200, 40) \to (1000, 200)$ ($4{,}540$) & \texttt{Naive\_ValUB} $\le 0.203$ {\tiny(stale)} & $725$ ($7.3\%$) & $702$ & $3.2\%$ $[2.0, 4.7\%]$ & $2$ ($0, 0.0\%$) & $\mathbf{+5.1\text{ pp}}$ ($p<0.001$) \\
+& \texttt{Plugin\_Seldonian\_2x} & $2403$ ($24.0\%$) & $1960$ & $18.4\%$ $[16.9, 20.0\%]$ & $91$ ($0, 0.0\%$) & $\mathbf{-10.2\text{ pp}}$ ($p<0.001$) \\
+& \texttt{BetaPost} $\ge 0.90$ & $1245$ ($12.5\%$) & $1142$ & $8.3\%$ $[6.8, 9.9\%]$ & $12$ ($0, 0.0\%$) & Baseline \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+All conservative rules yield zero false certifications across $13{,}500$ unsafe candidates---largely because validation already filters most unsafe candidates ($0\text{--}5$ reach $D_s$ under $(400, 80)$ conservative rules, while $2$, $12$, and $91$ reach $D_s$ under $(200, 40) \to (1000, 200)$ and are all blocked). At matched acceptance ($\{5, 10, 15, 20\}\%$), \texttt{BetaPost}, $\kappa_{\max}$, and \texttt{Naive\_ValUB} lie on virtually identical \texttt{NSF} curves ($\le 0.7\text{ pp}$), showing \texttt{BetaPost} $\ge 0.90$ acts as an automatic split-adaptive threshold heuristic (holding \texttt{NSF} to $7.2\%\text{--}13.6\%$ vs.\ $3.2\%\text{--}26.2\%$ for a stale fixed margin, though $13.6\%$ on $400 \to 200$ exceeds $10\%$).
+
+\section{Offline Fixed-\texorpdfstring{$G$}{G} Witnesses and Remark 1}\label{app:witnesses}
+
+When only archived logs $K_1, \dots, K_n \sim \mathrm{Binomial}(G, p_i)$ exist without $k$-resampling access, any degree-$G$ Bernstein witness $h : \{0, \dots, G\} \to [0, B]$ with $\E_{K \sim \mathrm{Bin}(G, p)}[h(K)] \ge 1 - (1-p)^k$ on $[0, 1]$ yields a fixed-$n$ Kelly betting bound (\texttt{poly\_BET\_split} on a $50/50$ train/eval split;~\citealp{waudbysmith2024betting}). Full-$n$ baselines are \texttt{union\_kp\_full} ($:= \min(1, k \cdot \mathrm{UB}_{\mathrm{bet}}(\{K_i/G\}_{i=1}^n; \delta))$, bounding $1 - (1-p)^k \le k p$ via mean-$\hat{p}$ betting on $K_i/G \in [0, 1]$) and \texttt{Jensen + CP} ($:= 1 - (1 - U_{\mathrm{any}})^{k/G}$, applying Jensen's inequality to the concave map $\varphi(u) = 1 - (1-u)^{k/G}$ with $u(p) = 1 - (1-p)^G$ and $U_{\mathrm{any}} := u_{\mathrm{CP}}(\sum_i \1\{K_i \ge 1\}, n; \delta)$; note $(k/G)\,U_{\mathrm{any}}$ is omitted as pointwise dominated by \texttt{Jensen + CP}).
+
+\begin{remark}[Two-Value Minimax Witness Frontier \& Dominance by \texttt{Jensen + CP}]\label{rem:witness}
+Write $u := \Prob(K \ge 1 \mid p) = 1 - (1-p)^G$ and $\kappa := k/G \ge 1$. Then $1 - (1-p)^k = \varphi(u) := 1 - (1-u)^\kappa$ is concave in $u \in [0, 1]$. Among two-value witnesses taking $h(0) = h_0 \in [0, 1]$ and $h(1) = \dots = h(G) = B$, dominance $h_0 + (B - h_0)u \ge \varphi(u)$ requires minimal range
+\begin{equation*}
+  B_{\min}(h_0) \;=\; \sup_{p \in (0, 1]} \frac{1 - (1-p)^k - h_0(1-p)^G}{1 - (1-p)^G} \;=\; 1 + (\kappa - 1)(1 - u_0)^\kappa \qquad \text{where } h_0 = \varphi(u_0) - u_0\varphi'(u_0),
+\end{equation*}
+corresponding to the tangent line to $\varphi(u)$ with intercept $h_0$ ($h_0 = 0 \implies B_{\min}(0) = \kappa = k/G$). Because $\varphi(u)$ is the lower envelope of its tangents, evaluating any two-value frontier witness with Clopper--Pearson $u_{\mathrm{CP}}$ gives $h_0 + (B_{\min}(h_0) - h_0)u_{\mathrm{CP}} \ge \varphi(u_{\mathrm{CP}}) = \text{\texttt{Jensen + CP}}$ pointwise (note this dominance applies to Clopper--Pearson evaluation, not betting evaluation of two-value witnesses); where \texttt{poly\_BET\_split} beats \texttt{Jensen + CP} in Table~\ref{tab:offline} (\texttt{polar\_95\_05}, \texttt{real\_exp2}), it exploits multi-hit bins $K \ge 2$ via betting rather than two-value minimax range. Table~\ref{tab:offline} also reports the infinite-$n$ partial-identification limit $R_{64}^{\max}(G) := \max_{\mu} \E_{\mu}[1-(1-p)^{64}]$ matching exact binomial moments.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{Offline fixed-$G$ raw upper bounds ($k = 64$, $0$ LP failures, $0.000$ \texttt{poly\_BET\_split} miscov, $100$ trials/cell; exact binomial summation for parametric \texttt{Jensen + CP}, $1\text{k}$ MC for \texttt{real\_exp2}).}
+\label{tab:offline}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Distribution $(n_{\mathrm{total}}, R_{64})$ & $G$ & $R_{64}^{\max}(G)$ & \makecell{\texttt{Mean} $B$\\($B_{\min}(h_0)$, $h(0)$)} & \texttt{poly\_BET\_split} & \texttt{poly\_EB\_split} & \makecell{\texttt{Jensen + CP}\\(miss)} & \texttt{union\_kp\_full} \\
+\midrule
+\texttt{beta\_01\_10} $(1000, 0.185)$ & $4$ & $0.265$ & $7.34$ $(6.92, 0.227)$ & $0.630$ & $0.813$ & $\mathbf{0.522}$ $(0.000)$ & $0.942$ \\
+\texttt{beta\_01\_10} $(1000, 0.185)$ & $8$ & $0.194$ & $5.22$ $(4.76, 0.116)$ & $0.503$ & $0.659$ & $\mathbf{0.452}$ $(0.000)$ & $0.927$ \\
+\texttt{beta\_01\_10} $(1000, 0.185)$ & $16$ & $0.185$ & $3.66$ $(3.16, 0.034)$ & $0.389$ & $0.516$ & $\mathbf{0.373}$ $(0.000)$ & $0.914$ \\
+\texttt{polar\_95\_05} $(1000, 0.050)$ & $4$ & $0.050$ & $9.35$ $(8.55, 0.143)$ & $\mathbf{0.483}$ & $0.718$ & $0.622$ $(0.000)$ & $1.000$ \\
+\texttt{polar\_95\_05} $(1000, 0.050)$ & $8$ & $0.050$ & $6.18$ $(5.59, 0.060)$ & $\mathbf{0.347}$ & $0.575$ & $0.403$ $(0.000)$ & $1.000$ \\
+\texttt{polar\_95\_05} $(1000, 0.050)$ & $16$ & $0.050$ & $3.24$ $(3.06, 0.043)$ & $\mathbf{0.212}$ & $0.355$ & $0.228$ $(0.000)$ & $1.000$ \\
+\texttt{homog\_001} $(1000, 0.474)$ & $4$ & $0.474$ & $6.06$ $(5.85, 0.299)$ & $0.676$ & $0.761$ & $\mathbf{0.565}$ $(0.0489)$ & $0.922$ \\
+\texttt{homog\_001} $(1000, 0.474)$ & $8$ & $0.474$ & $3.35$ $(3.26, 0.285)$ & $0.630$ & $0.677$ & $\mathbf{0.539}$ $(0.0485)$ & $0.921$ \\
+\texttt{homog\_001} $(1000, 0.474)$ & $16$ & $0.474$ & $2.19$ $(2.13, 0.206)$ & $0.590$ & $0.623$ & $\mathbf{0.521}$ $(0.0433)$ & $0.911$ \\
+\texttt{real\_exp2} $(350, 0.523)$ & $4$ & $0.845$ & $1.50$ $(1.42, 0.859)$ & $\mathbf{0.987}$ & $0.999$ & $0.996$ $(0.000)$ & $1.000$ \\
+\texttt{real\_exp2} $(350, 0.523)$ & $8$ & $0.615$ & $1.74$ $(1.60, 0.669)$ & $\mathbf{0.957}$ & $0.995$ & $0.975$ $(0.000)$ & $1.000$ \\
+\texttt{real\_exp2} $(350, 0.523)$ & $16$ & $0.525$ & $1.70$ $(1.60, 0.406)$ & $\mathbf{0.872}$ & $0.954$ & $0.903$ $(0.000)$ & $1.000$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Complete Proofs}\label{app:proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:validity}]
+\emph{(i) Unconditional Validity:} For any true $(p_1, q_0)$ with $R = 1 - (1-p_1)(1-q_0) \in (0, 1)$, let $F_S(s) := \Prob_{p_1, q_0}(S(X_1', X_2', M_2(X_1')) \le s)$ be the true CDF of the ordering statistic. By the definition of the supremum in $U_{\mathrm{Exact2Bin}}(X_1, X_2)$, $U_{\mathrm{Exact2Bin}}(X_1, X_2) < R$ directly implies $P(R) \le \delta$ at $s_{\mathrm{obs}} = S(X_1, X_2, M_2(X_1))$. Since $F_S(s_{\mathrm{obs}}) \le \E_{p_1}[\tilde{g}(X_1'; q_0)] \le P(R)$, it follows that $U_{\mathrm{Exact2Bin}} < R \implies F_S(S) \le \delta$, and hence $\Prob_{p_1, q_0}(U_{\mathrm{Exact2Bin}} < R) \le \Prob_{p_1, q_0}(F_S(S) \le \delta) \le \delta$. At $R = 0$, validity holds trivially since $U_{\mathrm{Exact2Bin}} \ge 0$. At $R = 1$: if $p_1 = 1$, then $X_1 = n_1 \implies M_2(X_1) = 0 \implies U_{\mathrm{Exact2Bin}} = 1.0$; if $q_0 = 1$ and $p_1 < 1$, then $X_2 = M_2(X_1)$ almost surely (giving $U_{\mathrm{Exact2Bin}} = 1.0$ if $M_2(X_1) = 0$), while when $M_2(X_1) > 0$, evaluating at $p_1' = 0 \in [0, \theta]$ gives $X_1' = 0$ almost surely and $\tilde{g}(0; q_0(\theta, 0)) \ge g(X_1; \theta) = \Prob_{\theta}(S(X_1, X_2', M_2(X_1)) \le S(X_1, M_2(X_1), M_2(X_1))) = 1 > \delta$ for every $\theta < 1$, so $P(\theta) = 1 > \delta$ for all $\theta \in [0, 1)$ and $U_{\mathrm{Exact2Bin}} = 1.0$.
+
+\emph{(ii) Non-Increasing Monotonicity in $\theta$:} Let $0 \le \theta < \theta' < 1$. For any $p_1 \in [0, \theta]$, raising $\theta \to \theta'$ increases $q_0(\theta', p_1) \ge q_0(\theta, p_1)$; since for every fixed $M_2(k_1)$, $\mathrm{Binomial}(M_2(k_1), q_0)$ is stochastically increasing in $q_0$ and $S(k_1, k_2, M_2(k_1))$ is non-decreasing in $k_2$, $g(k_1; q_0)$ and $\tilde{g}(\cdot; q_0)$ are non-increasing in $q_0$, giving $\E_{p_1}[\tilde{g}(X_1'; q_0(\theta', p_1))] \le P(\theta)$. For $p_1 \in (\theta, \theta']$, $p_1 > \theta$ and $q_0(\theta', p_1) \ge 0 = q_0(\theta, \theta)$; since $\tilde{g}(k_1; q_0)$ is non-increasing in both $k_1$ and $q_0$ and $\mathrm{Binomial}(n_1, p_1)$ stochastically dominates $\mathrm{Binomial}(n_1, \theta)$, $\E_{p_1}[\tilde{g}(X_1'; q_0(\theta', p_1))] \le \E_{\theta}[\tilde{g}(X_1'; 0)] \le P(\theta)$. Thus $P(\theta') \le P(\theta)$; on exact $P(\theta)$ the upper bracket endpoint exceeds the root by at most \texttt{tol}, while under any upper envelope $\overline{P}(\theta) \ge P(\theta)$ the returned bound remains conservative ($\ge U_{\mathrm{Exact2Bin}}$).
+
+\emph{(iii) Corner-Bound Upper Bound:} On any $[a, b] \subseteq [0, \theta]$, $q_0(\theta, p_1) \ge q_0(\theta, b)$ and $\mathrm{Binomial}(n_1, p_1)$ stochastically dominates $\mathrm{Binomial}(n_1, a)$ for all $p_1 \in [a, b]$, while $\tilde{g}(k_1; q_0)$ is non-increasing in both arguments; hence $\sup_{p_1 \in [a, b]} \E_{p_1}[\tilde{g}(X_1'; q_0(\theta, p_1))] \le \E_{a}[\tilde{g}(X_1'; q_0(\theta, b))]$.
+
+\emph{(iv) Berger--Boos Validity \& $[L_{\gamma/2}, 1)$ Bisection:} For any true $(p_1, q_0)$ with $R \in (0, 1)$, whenever $p_1 \in C_{1-\gamma}(X_1)$, $p_1 \le R$ yields $p_1 \in I_{\mathrm{BB}}(R)$ and $U_{\mathrm{BB}}(X_1, X_2) < R \implies P_{\mathrm{BB}}(R) \le \delta - \gamma \implies F_S(S) \le \E_{p_1}[\tilde{g}(X_1'; q_0)] \le P_{\mathrm{BB}}(R) \le \delta - \gamma$. By the union bound,
+\begin{equation*}
+  \Prob_{p_1, q_0}(U_{\mathrm{BB}} < R) \;\le\; \Prob_{p_1}\!\big(p_1 \notin C_{1-\gamma}(X_1)\big) + \Prob_{p_1, q_0}\!\big(F_S(S) \le \delta - \gamma\big) \;\le\; \gamma + (\delta - \gamma) \;=\; \delta.
+\end{equation*}
+At $R = 0$, $U_{\mathrm{BB}} \ge L_{\gamma/2}(X_1) \ge 0$. At $R = 1$: if $p_1 = 1$, then $X_1 = n_1 \implies M_2(X_1) = 0 \implies U_{\mathrm{BB}} = 1.0$; if $q_0 = 1$ and $p_1 < 1$, then $X_2 = M_2(X_1)$ almost surely (giving $U_{\mathrm{BB}} = 1.0$ if $M_2(X_1) = 0$), while when $M_2(X_1) > 0$, monotonicity of $S(X_1, \cdot, M_2(X_1))$ yields $g(X_1; q) = \Prob_q(S(X_1, X_2', M_2(X_1)) \le S(X_1, M_2(X_1), M_2(X_1))) = 1$ for every $q \in [0, 1]$, so $\tilde{g}(k_1; q) \ge g(X_1; q) = 1$ for all $k_1 \le X_1$. Evaluating at $p_1^* = L_{\gamma/2}(X_1) \in I_{\mathrm{BB}}(\theta)$---where Clopper--Pearson satisfies $\Prob_{p_1^*}(X_1' \ge X_1) = \gamma/2 \implies \Prob_{p_1^*}(X_1' \le X_1) \ge 1 - \gamma/2$ for $X_1 > 0$ and $\Prob_0(X_1' \le 0) = 1$ for $X_1 = 0$---gives $P_{\mathrm{BB}}(\theta) \ge 1 - \gamma/2 > \delta - \gamma$ for all $\theta \in [L_{\gamma/2}(X_1), 1)$ and $\delta \in (\gamma, 1)$, hence $U_{\mathrm{BB}} = 1.0$. Finally, for non-increasing $\theta$-monotonicity on $[L_{\gamma/2}(X_1), 1)$, let $L_{\gamma/2}(X_1) \le \theta < \theta' < 1$: if $\theta \ge U_{\gamma/2}(X_1)$, $I_{\mathrm{BB}}(\theta') = I_{\mathrm{BB}}(\theta) = C_{1-\gamma}(X_1)$ and $q_0(\theta', p_1) \ge q_0(\theta, p_1)$ yields $P_{\mathrm{BB}}(\theta') \le P_{\mathrm{BB}}(\theta)$; if $\theta < U_{\gamma/2}(X_1)$, any $p_1 \in I_{\mathrm{BB}}(\theta)$ satisfies $\E_{p_1}[\tilde{g}(X_1'; q_0(\theta', p_1))] \le P_{\mathrm{BB}}(\theta)$, while any newly included $p_1 \in (\theta, \min(\theta', U_{\gamma/2}(X_1))]$ satisfies $\theta \in I_{\mathrm{BB}}(\theta)$ and $q_0(\theta', p_1) \ge 0 = q_0(\theta, \theta)$, so stochastic dominance yields $\E_{p_1}[\tilde{g}(X_1'; q_0(\theta', p_1))] \le \E_{\theta}[\tilde{g}(X_1'; 0)] \le P_{\mathrm{BB}}(\theta)$. Thus $P_{\mathrm{BB}}(\theta') \le P_{\mathrm{BB}}(\theta)$ on $[L_{\gamma/2}(X_1), 1)$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:neyman}]
+$(1-p_1)(1-q_0)[p_1(1-q_0) + q_0] = u_1^2 + u_2^2$ gives~(a). Since $(1-p_1)u_2^2 = (1-p_1)^2 q_0(1-q_0)$, Cauchy--Schwarz gives $(\frac{u_1^2}{n_1} + \frac{(1-p_1)u_2^2}{m_2})(n_1\bar{c}_1 + m_2\bar{c}_2) \ge (u_1\sqrt{\bar{c}_1} + \sqrt{1-p_1}u_2\sqrt{\bar{c}_2})^2$ with equality iff $\frac{m_2^*}{n_1^*} = (1-p_1)\sqrt{\frac{q_0 \bar{c}_1}{(1-q_0)p_1(1-p_1)\bar{c}_2}}$; this satisfies $m_2^* < (1-p_1)n_1^*$ iff $\bar{c}_2/\bar{c}_1 > r^\star$, yielding $\eta_{\mathrm{feas}} < 1$ in~(b), whereas if $\bar{c}_2/\bar{c}_1 \le r^\star$ convexity forces the constraint $m_2 = (1-p_1)n_1$ to bind ($\frac{u_1^2 + (1-p_1)u_2^2}{n_1} = \frac{R(1-R)}{n_1} \implies \eta_{\mathrm{feas}} = 1$). For~(c), substituting $m_2(n_1) = (C_{\mathrm{total}} - n_1 \bar{c}_1)/\bar{c}_2$ shows $n_1 \mapsto \frac{u_1^2}{n_1} + \frac{(1-p_1)u_2^2}{m_2(n_1)}$ is strictly convex on $(0, C_{\mathrm{total}}/\bar{c}_1)$; when $n_1^* > n_{1,\max}$ and budget binds at $n_{1,\max}$ ($m_{2,\mathrm{cap}} = (C_{\mathrm{total}} - n_{1,\max}\bar{c}_1)/\bar{c}_2 \le (1-p_1)n_{1,\max}$), the constrained minimum over $n_1 \le n_{1,\max}$ is uniquely attained at $n_1 = n_{1,\max}$. Conversely, if $C_{\mathrm{total}} - n_{1,\max}\bar{c}_1 \ge (1-p_1)n_{1,\max}\bar{c}_2$, then $m_{2,\mathrm{cap}} = (1-p_1)n_{1,\max}$ and $m_{\mathrm{ES}} = n_{1,\max}$, so $\frac{u_1^2}{n_{1,\max}} + \frac{(1-p_1)u_2^2}{(1-p_1)n_{1,\max}} = \frac{R(1-R)}{n_{1,\max}}$ gives $\eta_{\mathrm{cap}} = 1$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:zerohit}]
+When $(0, 0)$ strictly minimizes $S$, $s_{\mathrm{obs}} = S(0, 0, m_2)$ implies $g(0; q_0) = \Prob_{q_0}(X_2' = 0 \mid X_1' = 0) = (1 - q_0)^{m_2}$ and $g(k_1; q_0) = 0$ for all $k_1 \ge 1$, so $\tilde{g} = g$ and $\E_{p_1}[\tilde{g}(X_1'; q_0(\theta, p_1))] = (1 - p_1)^{n_1}(1 - q_0(\theta, p_1))^{m_2} = (1 - p_1)^{n_1 - m_2}(1 - \theta)^{m_2}$ for $p_1 \in [0, \theta]$. For $S_{\mathrm{CP}}$, whenever $n_1 \ge m_2$ and $k_1 \ge 1$, $M_2(k_1) \le m_2 \implies u_{\mathrm{CP}}(0, M_2(k_1); \delta) \ge u_{\mathrm{CP}}(0, m_2; \delta)$ while $u_{\mathrm{CP}}(k_1, n_1; \delta) > u_{\mathrm{CP}}(0, n_1; \delta)$, so $S_{\mathrm{CP}}(k_1, 0, M_2(k_1)) > S_{\mathrm{CP}}(0, 0, m_2)$ (and $S_{\mathrm{CP}}(0, k_2, m_2) > S_{\mathrm{CP}}(0, 0, m_2)$ for $k_2 \ge 1$). Since $n_1 \ge m_2$ and $0 = L_{\gamma/2}(0) \in [0, \theta] \cap C_{1-\gamma}(0)$, the supremum over both $[0, \theta]$ and $I_{\mathrm{BB}}(\theta)$ is attained at $p_1 = 0$, giving $P(\theta) = P_{\mathrm{BB}}(\theta) = (1 - \theta)^{m_2}$ and the closed forms above. Under continuous equal compute $n_1 \bar{c}_1 + m_2 \bar{c}_2 \le m_{\mathrm{ES}}(\bar{c}_1 + (1-p_1)\bar{c}_2)$ with $n_1 > m_{\mathrm{ES}}$ and $\bar{c}_1 > 0$, we obtain $m_2 < (1-p_1)m_{\mathrm{ES}} \le m_{\mathrm{ES}}$; for integer $m_{\mathrm{ES}} = \lfloor C_{\mathrm{total}}/\bar{c}_{\mathrm{full}}\rfloor$, $n_1 \ge m_{\mathrm{ES}} + 1$ still forces $m_2 \le m_{\mathrm{ES}}$ (with strict $m_2 < m_{\mathrm{ES}}$ whenever $(n_1 - m_{\mathrm{ES}})\bar{c}_1 + m_{\mathrm{ES}}p_1\bar{c}_2 > C_{\mathrm{total}} - m_{\mathrm{ES}}\bar{c}_{\mathrm{full}}$, e.g.\ $(1100, 185) < 200$), giving $1 - (\delta - \gamma)^{1/m_2} > 1 - \delta^{1/m_2} > 1 - \delta^{1/m_{\mathrm{ES}}}$.
+\end{proof}
+
+\begin{proof}[Proof of Remark~\ref{rem:witness}]
+Derived inline directly before Table~\ref{tab:offline} in Appendix~\ref{app:witnesses}.
+\end{proof}
+
+\end{document}
