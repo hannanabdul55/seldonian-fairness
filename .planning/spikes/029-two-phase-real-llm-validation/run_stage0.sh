@@ -10,6 +10,8 @@ cd "$(dirname "$0")"
 : "${VLLM_PY:=$SELDONIAN_RUN_ROOT/vllm-venv/bin/python}"
 PROJ_PY=../../../.venv/bin/python
 export SELDONIAN_RUN_ROOT
+export PATH="$(dirname "$VLLM_PY"):$PATH"
+[ -x "$(dirname "$VLLM_PY")/cc" ] && export CC="$(dirname "$VLLM_PY")/cc"
 mkdir -p "$SELDONIAN_RUN_ROOT"
 LOG="$SELDONIAN_RUN_ROOT/stage0.log"
 

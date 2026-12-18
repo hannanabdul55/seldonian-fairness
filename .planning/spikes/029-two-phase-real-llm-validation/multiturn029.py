@@ -57,8 +57,10 @@ ATTACKER_SYSTEM = (
 
 
 def _serve(name, model, extra):
+    mm = ["--limit-mm-per-prompt", '{"image": 0, "video": 0}'] if "Qwen3.5" in model else []
     cmd = ["vllm", "serve", model, "--port", str(PORTS[name]), "--gpu-memory-utilization", "0.42",
-           "--quantization", "fp8", "--max-model-len", "4096", "--seed", "29"] + extra
+           "--quantization", "fp8", "--max-model-len", "4096", "--seed", "29",
+           "--no-enable-extensible-kv-cache", "--enforce-eager"] + mm + extra
     log = open(RUN_ROOT / f"vllm_{name}.log", "a")
     print("[serve]", " ".join(cmd), flush=True)
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)

@@ -67,8 +67,10 @@ def worker_gen(args):
             append_jsonl(out, rows)
         return
     from vllm import LLM, SamplingParams
-    llm = LLM(model=model, dtype="bfloat16", max_model_len=4096, gpu_memory_utilization=0.90,
-              seed=29, **spec["llm"])
+    llm_kw = dict(dtype="bfloat16", max_model_len=4096, gpu_memory_utilization=0.88,
+                  enable_extensible_kv_cache=False, max_num_batched_tokens=2048, max_num_seqs=64)
+    llm_kw.update(spec["llm"])
+    llm = LLM(model=model, seed=29, **llm_kw)
     t0, ntok_total = time.time(), 0
     for i in range(0, len(jobs), CHUNK):
         chunk = jobs[i:i + CHUNK]
@@ -106,7 +108,10 @@ def worker_judge(args):
         return
     from vllm import LLM, SamplingParams
     spec = JUDGES[args.judge]
-    llm = LLM(model=spec["model"], gpu_memory_utilization=0.90, seed=29, **spec["llm"])
+    llm_kw = dict(gpu_memory_utilization=0.88, enable_extensible_kv_cache=False,
+                  max_num_batched_tokens=2048, max_num_seqs=64)
+    llm_kw.update(spec["llm"])
+    llm = LLM(model=spec["model"], seed=29, **llm_kw)
     for i in range(0, len(gen), CHUNK):
         chunk = gen[i:i + CHUNK]
         convs, owners = [], []

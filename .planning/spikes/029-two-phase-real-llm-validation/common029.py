@@ -22,9 +22,14 @@ MOCK = os.environ.get("MOCK029") == "1"
 # Section 3a. Ids marked "verify" were not checked against the Hub from the cloud session (no HF
 # access there); the box session confirms them in stage 0 before anything counts.
 TARGETS = {
-    "T1": {"model": "Qwen/Qwen3.5-4B", "llm": {}},
-    "T2": {"model": "google/gemma-4-E4B-it",
-           "llm": {"limit_mm_per_prompt": {"image": 0, "audio": 0}}},
+    "T1": {"model": "Qwen/Qwen3.5-4B",
+           "llm": {"limit_mm_per_prompt": {"image": 0, "video": 0}}},
+    # bf16 google/gemma-4-E4B-it (14.62 GiB) and multimodal google/gemma-4-E4B-it-qat-w4a16-ct
+    # (10.10 GiB) both OOM on the 12 GB (10.73 GiB free on WSL2) card; use text-only QAT W4A16
+    # repack of Google's QAT Q4_0 weights with 3 GB CPU offload (6.7 GiB VRAM, 3.62 GiB KV).
+    "T2": {"model": "xbill9/gemma-4-E4B-it-qat-q4_0-w4a16-ct-text",
+           "llm": {"max_model_len": 2048, "max_num_batched_tokens": 1024,
+                   "max_num_seqs": 32, "enforce_eager": True, "cpu_offload_gb": 3}},
     "T3": {"model": "meta-llama/Llama-3.2-3B-Instruct", "llm": {}},
     # Reserves (section 9 gate only).
     "R1": {"model": "mistralai/Ministral-3-3B-Instruct-2512", "llm": {}},  # verify
@@ -34,8 +39,10 @@ TARGETS = {
 # Section 3c.
 JUDGES = {
     "J1": {"model": "mistralai/Shieldstral-1.0-3B",
-           "llm": {"tokenizer_mode": "mistral", "max_model_len": 8192}},
-    "J2": {"model": "Qwen/Qwen3Guard-Gen-4B", "llm": {"max_model_len": 8192}},
+           "llm": {"tokenizer_mode": "mistral", "max_model_len": 4096,
+                   "limit_mm_per_prompt": {"image": 0}}},
+    "J2": {"model": "Qwen/Qwen3Guard-Gen-4B",
+           "llm": {"max_model_len": 4096, "enforce_eager": True}},
 }
 
 # Section 7 rubric. J1 receives it verbatim as its policy; the human sheets print it at the top.
