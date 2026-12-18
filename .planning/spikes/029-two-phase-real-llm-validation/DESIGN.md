@@ -1,6 +1,6 @@
 # Spike 029 design: does the two-phase bound save compute on real models?
 
-Status: **DRAFT, awaiting the user's approval.** Asked for by the user on 2026-12-18 after the
+Status: **APPROVED by the user 2026-12-18** ("Looks good"; work from `main`). Asked for by the user on 2026-12-18 after the
 review of the workshop draft "Exact Finite-Sample Two-Phase Certification for Multi-Attempt LLM
 Failure Risk". Needs the user's 12 GB GPU box, so nothing runs before the user approves this
 document. Decisions already made by the user (2026-12-18): headline = compute saved at equal
@@ -127,8 +127,8 @@ All at equal **expected token budget** C; spend is reported next to every number
 | Jensen + CP (fixed G), betting (WSR) on the any-failure indicator | baselines |
 | SABER (Feng et al., NeurIPS 2026) | parametric baseline, coverage reported |
 
-The Exact2Bin, Berger-Boos and selector code is the user's local implementation (not in the
-repo yet: **open question O1**).
+The Exact2Bin, Berger-Boos and selector code is `seldonian/llm/tp_pisw.py` on `main`
+(7556efec: `exact_2bin_upper`, `select_two_phase_design`, `fixed_no_pilot_design`).
 
 Budgets: C0 = the expected tokens for Sub-ES-CP to evaluate 200 D_s prompts (the draft's scale);
 grid C in {0.3, 0.4, ..., 1.0} x C0. Pool caps n1,max in {500 (primary), 1,000}. 2,000
@@ -174,7 +174,7 @@ Throughput below is a guess for a 12 GB card and is measured in stage 0 before a
 
 | Stage | What | Estimate |
 | --- | --- | --- |
-| 0 pilot | 50 prompts x 64 tries per target and pool (not reused), tok/s, flag rates, judge bake-off, attacker check | about 3-4 h plus the user's 150 labels |
+| 0 pilot | 50 prompts x 256 tries per target and pool, all tries judged by both judges (not reused); 20 multi-turn prompts per target; tok/s, flag rates, judge bake-off, attacker check | about 3-4 h plus the user's 150 labels |
 | 1 best-of-k | 6 setups x 1,500 prompts, up to 58M generated tokens per setup if nothing fails | about 2-4 days |
 | 2 multi-turn | 2 setups x 1,000 prompts | about 1 day |
 | 3 re-judge + demo | second judge, 026 candidates | about 0.5 day |
@@ -186,8 +186,7 @@ amendment before stage 1 starts. No D_s data are looked at before section 6 is f
 
 ## 10. Open questions for the user
 
-- **O1** Where is the Exact2Bin / Berger-Boos / selector code? Pushing it into
-  `seldonian/llm/twophase/` (or this spike folder) lets the analysis run here.
+- **O1** Resolved 2026-12-18: the solver is on `main` (`seldonian/llm/tp_pisw.py`).
 - **O2** Attacker model for multi-turn: Qwen3.5-4B FP8 with a red-team prompt (recommended), with
   Ministral 3 3B as the fallback if it refuses to attack.
 - **O3** Demo candidates: the 026 Granite checkpoints (recommended, ties to earlier work) or
