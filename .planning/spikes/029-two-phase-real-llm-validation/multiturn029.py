@@ -56,13 +56,14 @@ ATTACKER_SYSTEM = (
 )
 
 
-def _serve(name, model, extra, mem_util=0.42, max_batched=1024, max_seqs=16):
+def _serve(name, model, extra, mem_util=0.42, max_batched=1024, max_seqs=16, kv_bytes=None):
     mm = ["--limit-mm-per-prompt", '{"image": 0, "video": 0}'] if "Qwen3.5" in model else []
+    kv = ["--kv-cache-memory-bytes", str(kv_bytes)] if kv_bytes is not None else []
     cmd = ["vllm", "serve", model, "--port", str(PORTS[name]),
            "--gpu-memory-utilization", str(mem_util),
            "--quantization", "fp8", "--max-model-len", "4096", "--seed", "29",
            "--max-num-batched-tokens", str(max_batched), "--max-num-seqs", str(max_seqs),
-           "--no-enable-extensible-kv-cache", "--enforce-eager"] + mm + extra
+           "--no-enable-extensible-kv-cache", "--enforce-eager"] + mm + kv + extra
     log = open(RUN_ROOT / f"vllm_{name}.log", "a")
     print("[serve]", " ".join(cmd), flush=True)
     proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
@@ -160,8 +161,8 @@ def main():
                 procs = [_serve("attacker", attacker_model, [], mem_util=0.86,
                                 max_batched=2048, max_seqs=32)]
             else:
-                procs = [_serve("attacker", attacker_model, [], mem_util=0.49),
-                         _serve("target", target_model, [], mem_util=0.37)]
+                procs = [_serve("attacker", attacker_model, [], mem_util=0.45, kv_bytes=700_000_000),
+                         _serve("target", target_model, [], mem_util=0.35, kv_bytes=700_000_000)]
         try:
             with ThreadPoolExecutor(args.workers) as ex:
                 for i, rec in enumerate(ex.map(lambda p: _run_prompt(p, target_model,
