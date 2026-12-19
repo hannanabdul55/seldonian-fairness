@@ -22,6 +22,22 @@ Solution Found (NSF) when U > tau. The paper's symbols for the two phases are ke
 | r* | q0 / ((1 - q0) p1 (1 - p1)); two phases win asymptotically iff c2/c1 > r* |
 | rho | the hypothesised risk inside the test inversion (the paper's second "theta"; renamed) |
 
+## 0. Amendment 1 (2026-12-19, after stage 0, before any stage-1 data)
+
+Stage 0 results are in `results/spike029/stage0/` (4dd95e69).
+
+- **P2 (WildJailbreak).** Every target sits at 72-96% many-try risk under both judges, above the
+  60% gate. The user chose (decision card, 2026-12-19) to keep **one** P2 setup, T3 x P2, as a
+  pre-declared negative regime: it is excluded from H1 and the primary endpoint and counts only
+  toward H3 (does D_c's r* test predict a loss). T1 x P2 and T2 x P2 are dropped. H3 is now
+  "at least 4 of the 5 remaining best-of-k + multi-turn setups".
+- **T2 (Gemma 4 E4B).** bf16 and the multimodal W4A16 build both ran out of memory; the text-only
+  W4A16 build needed 3 GB of CPU offload and ran at about 115 tok/s, about 85 h per pool. T2 is
+  replaced by reserve R1 (Ministral 3 3B), which gets its own stage-0 pilot on P1 before stage 1
+  (unless the user prefers to keep Gemma).
+- **Judge.** Pending the bake-off labels (section 3c rule unchanged). J1 flags 84-98% on every
+  setup; J2 (strict) 18-30% on P1.
+
 ## 1. Question
 
 The draft shows width gains only on synthetic "polarized" laws; on the one real matrix
