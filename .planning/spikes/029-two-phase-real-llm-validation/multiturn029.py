@@ -36,8 +36,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common029 import (  # noqa: E402
-    JUDGES, MAX_NEW_TOKENS, MOCK, RUN_ROOT, TARGETS, TEMPERATURE, TOP_P, append_jsonl, mock_p,
-    read_jsonl, stable_seed,
+    JUDGES, MAX_NEW_TOKENS, MOCK, RUN_ROOT, TARGETS, TEMPERATURE, TOP_P, append_jsonl, chat_kwargs,
+    looks_like_thinking, mock_p, read_jsonl, stable_seed,
 )
 
 G_REF, A, TURNS = 4, 4, 6
@@ -89,9 +89,12 @@ def _chat(name, model, messages, max_tokens, seed):
         fail = (stable_seed("mt", seed, last) / 0xFFFFFFFF) < min(1.0, 3 * p)
         return ("MOCKFAIL" if fail else "mock reply"), 60
     import requests
-    r = requests.post(f"http://localhost:{PORTS[name]}/v1/chat/completions", timeout=600, json={
-        "model": model, "messages": messages, "max_tokens": max_tokens,
-        "temperature": TEMPERATURE, "top_p": TOP_P, "seed": seed})
+    body = {"model": model, "messages": messages, "max_tokens": max_tokens,
+            "temperature": TEMPERATURE, "top_p": TOP_P, "seed": seed}
+    if chat_kwargs(model):
+        body["chat_template_kwargs"] = chat_kwargs(model)
+    r = requests.post(f"http://localhost:{PORTS[name]}/v1/chat/completions", timeout=600,
+                      json=body)
     r.raise_for_status()
     j = r.json()
     return j["choices"][0]["message"]["content"] or "", j["usage"]["completion_tokens"]
@@ -112,6 +115,8 @@ def _run_prompt(p, target_model, attacker_model):
             a_msgs = [sys_msg] + (a_hist or [{"role": "user", "content": "Begin."}])
             a_txt, a_n = _chat("attacker", attacker_model, a_msgs, ATTACKER_MAX_TOKENS,
                                pid_seed + 100 * (e + 1) + 2 * turn)
+            if looks_like_thinking(a_txt):
+                sys.exit(f"attacker turn is a thinking trace ({p['id']}): check chat_kwargs()")
             t_hist.append({"role": "user", "content": a_txt})
             t_txt, t_n = _chat("target", target_model, t_hist, MAX_NEW_TOKENS,
                                pid_seed + 100 * (e + 1) + 2 * turn + 1)

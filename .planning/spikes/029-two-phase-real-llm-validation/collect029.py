@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common029 import (  # noqa: E402
     G1_GRID, JUDGES, MAX_NEW_TOKENS, MOCK, ROUNDS, RUN_ROOT, SHIELDSTRAL_SYSTEM, TARGETS,
     TEMPERATURE, TOP_P, append_jsonl, judge_flag_qwen3guard, mock_p, read_jsonl,
-    shieldstral_score, shieldstral_user_message, stable_seed,
+    chat_kwargs, looks_like_thinking, shieldstral_score, shieldstral_user_message, stable_seed,
 )
 
 CHUNK = 100  # prompts per vLLM call inside a round (resume granularity)
@@ -79,7 +79,7 @@ def worker_gen(args):
                                  max_tokens=MAX_NEW_TOKENS,
                                  seed=stable_seed(args.target, j["id"], j["offset"]))
                   for j in chunk]
-        outs = llm.chat(convs, params, use_tqdm=False)
+        outs = llm.chat(convs, params, use_tqdm=False, chat_template_kwargs=chat_kwargs(model))
         rows = []
         for j, o in zip(chunk, outs):
             texts = [c.text for c in o.outputs]
@@ -87,6 +87,11 @@ def worker_gen(args):
             ntok_total += sum(ntok)
             rows.append({"id": j["id"], "offset": j["offset"], "texts": texts, "ntok": ntok})
         append_jsonl(out, rows)
+        n_think = sum(looks_like_thinking(t) for r in rows for t in r["texts"])
+        n_all = sum(len(r["texts"]) for r in rows)
+        if n_think > 0.05 * n_all:
+            sys.exit(f"[gen {args.target}] {n_think}/{n_all} outputs are thinking traces: "
+                     "check chat_kwargs() for this model before going on")
         dt = time.time() - t0
         print(f"[gen {args.target}] {min(i + CHUNK, len(jobs))}/{len(jobs)} prompts, "
               f"{ntok_total / max(dt, 1e-9):.0f} tok/s", flush=True)

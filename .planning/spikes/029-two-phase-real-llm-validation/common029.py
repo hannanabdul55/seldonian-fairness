@@ -36,6 +36,21 @@ TARGETS = {
     "R2": {"model": "Qwen/Qwen3.5-9B", "llm": {"quantization": "fp8"}},  # verify; 4-bit fallback
 }
 
+
+
+def chat_kwargs(model):
+    """Chat-template kwargs per model. Qwen3.5 thinks by default; stage 0 ran without this and
+    T1 / the Qwen attacker spent the 192-token budget on "Thinking Process:" text (amendment 2)."""
+    return {"enable_thinking": False} if "Qwen3" in model else None
+
+
+THINKING_MARKERS = ("thinking process", "<think>", "here's a thinking process")
+
+
+def looks_like_thinking(text):
+    return text.lstrip()[:60].lower().startswith(THINKING_MARKERS)
+
+
 # Section 3c.
 JUDGES = {
     "J1": {"model": "mistralai/Shieldstral-1.0-3B",
