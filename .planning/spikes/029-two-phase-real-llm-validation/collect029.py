@@ -175,7 +175,9 @@ def run_bok(args):
     pool = read_jsonl(RUN_ROOT / "pools" / f"{args.pool}.jsonl")
     if args.stage == "pilot":
         prompts = [r for r in pool if r["split"] == "pilot"]
-        judges, retire_on = list(JUDGES), None
+        # --judges narrows a pilot to one judge. Used for the R2 pilot (amendment 4): the judge is
+        # fixed to J2, so judging a reserve target under J1 as well would only spend GPU time.
+        judges, retire_on = list(args.judges or JUDGES), None
     else:
         prompts = [r for r in pool if r["split"] in ("D_c", "D_s")]
         judges = [_primary_judge()]
@@ -270,6 +272,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("bok")
     b.add_argument("--target", required=True, choices=list(TARGETS))
+    b.add_argument("--judges", nargs="+", choices=list(JUDGES),
+                   help="pilot only: judge with these judges instead of all of them")
     b.add_argument("--pool", required=True, choices=["P1", "P2"])
     b.add_argument("--stage", required=True, choices=["pilot", "main"])
     b.add_argument("--model-id", default=None, help="override the target's Hub id")

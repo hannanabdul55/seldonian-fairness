@@ -111,6 +111,27 @@ No judge reached precision 0.80 on the user's labels (amendment 3). The user cho
   T2 x P1 (Gemma, 0.20) passes the gate but was dropped in amendment 1 for throughput (85 h a
   pool). H3's "at least 4 of 5" needs the setup count settled before stage 1 starts.
 
+## 0e. Amendment 5 (2026-12-22, R2 does not fit the card, before any stage-1 data)
+
+The user approved the R2 pilot only (reply of 2026-12-22). R2 **cannot run on this 12 GB card**:
+
+- `Qwen/Qwen3.5-9B` FP8 (online quantization, the configured path) loads 10.28 GiB of weights of
+  the 10.73 GiB free under WSL2, leaving **-0.1 GiB** for the KV cache; vLLM aborts before
+  generating (`logs/r2_pilot.log`, 2026-12-22 22:36 PT).
+- No official FP8, AWQ or Int4 repo exists for this model. The only 4-bit build,
+  `QuantTrio/Qwen3.5-9B-AWQ` (Apache-2.0), keeps `visual`, `linear_attn`, `self_attn`, layer 0 and
+  `mtp` in bf16, so its weights total 12.4 GB, **more** than FP8. 4-bit is therefore not a fallback
+  here.
+- CPU offload would fit, but at T2's measured 115 tok/s the 2.4M-token pilot alone is about 4.5 h,
+  and stage 1 would be far outside the compute plan.
+
+So the second target slot stays open and R2 is retired as a reserve. The best-of-k setups that
+remain are T1 x P1 and T3 x P1 for H1 and the primary endpoint, with T3 x P2 as the pre-declared
+negative regime, plus the two multi-turn setups. **H3 therefore becomes "at least 3 of the 4
+gated setups"** unless the user adds a new reserve target that fits in about 7 GB of weights and
+refuses more often than Ministral did. Judging in this pilot was narrowed to J2 by
+`collect029.py bok --judges`, since amendment 4 fixed the judge.
+
 ## 1. Question
 
 The draft shows width gains only on synthetic "polarized" laws; on the one real matrix

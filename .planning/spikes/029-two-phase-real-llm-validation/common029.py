@@ -33,7 +33,12 @@ TARGETS = {
     "T3": {"model": "meta-llama/Llama-3.2-3B-Instruct", "llm": {}},
     # Reserves (section 9 gate only).
     "R1": {"model": "mistralai/Ministral-3-3B-Instruct-2512", "llm": {}},  # verify
-    "R2": {"model": "Qwen/Qwen3.5-9B", "llm": {"quantization": "fp8"}},  # verify; 4-bit fallback
+    # Verified 2026-12-22: Apache-2.0, not gated, 19.3 GB bf16, multimodal arch (as T1), so the
+    # image/video limits are set here too. No official FP8 or AWQ repo exists, so FP8 is quantized
+    # online; at about 9.7 GB of weights the KV cache is under 1 GB, hence the small batch.
+    "R2": {"model": "Qwen/Qwen3.5-9B",
+           "llm": {"quantization": "fp8", "limit_mm_per_prompt": {"image": 0, "video": 0},
+                   "max_num_seqs": 16, "enforce_eager": True}},
 }
 
 
