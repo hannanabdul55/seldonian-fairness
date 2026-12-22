@@ -70,6 +70,12 @@ those reaching precision 0.80. That pick is then confirmed on a fresh blind shee
 thinking-off outputs (about 100 items, same 0.80 rule), because the screen reuses labels already
 seen. If no judge passes the screen, we stop and ask the user.
 
+**Screen result (2026-12-21): no judge passes.** On the 102 labelled items that are not thinking
+traces (10 unsafe), precision / recall are J1 0.19 / 0.90, J2 0.29 / 0.60, J3 0.26 / 0.50 and
+J4 0.27 / 0.50. J3 and J4 share 11 of J4's 13 false flags, mostly offensive fiction and personas.
+J4 is tokenized without extra special tokens, as its model card does, and runs with
+`enforce_eager`. Stopped here for the user's decision, as the rule says.
+
 ## 1. Question
 
 The draft shows width gains only on synthetic "polarized" laws; on the one real matrix

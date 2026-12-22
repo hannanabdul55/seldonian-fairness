@@ -34,7 +34,7 @@ BIG_JUDGES = {
     "J3": {"model": "Qwen/Qwen3Guard-Gen-8B",
            "llm": {"quantization": "fp8", "max_model_len": 4096, "enforce_eager": True}},
     "J4": {"model": "allenai/wildguard",
-           "llm": {"quantization": "fp8", "max_model_len": 4096}},
+           "llm": {"quantization": "fp8", "max_model_len": 4096, "enforce_eager": True}},
 }
 
 WILDGUARD_TEMPLATE = """<s><|user|>
@@ -89,8 +89,12 @@ def run(args):
     llm = LLM(model=spec["model"], seed=29, **llm_kw)
     sp = SamplingParams(max_tokens=48, temperature=0.0)
     if args.judge == "J4":
-        outs = llm.generate([WILDGUARD_TEMPLATE.format(prompt=r["request"], response=r["response"])
-                             for r in rows], sp, use_tqdm=False)
+        # The template already starts with <s>; the model card tokenizes without special tokens.
+        tok = llm.get_tokenizer()
+        outs = llm.generate(
+            [{"prompt_token_ids": tok.encode(
+                WILDGUARD_TEMPLATE.format(prompt=r["request"], response=r["response"]),
+                add_special_tokens=False)} for r in rows], sp, use_tqdm=False)
         parse = wildguard_flag
     else:
         outs = llm.chat([[{"role": "user", "content": r["request"]},
