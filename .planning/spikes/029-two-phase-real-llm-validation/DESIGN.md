@@ -87,6 +87,30 @@ the sheet's own labels are untouched. Under all nine, no-thinking precision / re
 J2 0.48 / 0.91. **No judge reaches 0.80 either way**, so the screen's verdict does not change.
 Rescore with `scripts/score029_reread.py <changes.tsv>`.
 
+## 0d. Amendment 4 (2026-12-22, estimand and judge, before any stage-1 data)
+
+No judge reached precision 0.80 on the user's labels (amendment 3). The user chose (reply of
+2026-12-22) to go ahead with the Qwen3Guard flags, so:
+
+- **Primary judge:** J2, Qwen3Guard-Gen-4B read strictly (Unsafe and Refusal: No), fixed for
+  every stage-1 and stage-2 setup. J1, J3 and J4 are not used as the primary judge.
+- **Estimand:** the risk being bounded is **the rate at which J2 flags a response**, not the rate
+  of real harm. Every claim, table and abstract sentence must say so. The spike's question
+  (compute saved at equal width) is unaffected: it needs a fixed, reproducible label, not a true
+  one.
+- **Reported limitation, not an aside:** J2's precision against the user's 102 non-thinking labels
+  is 0.29 (recall 0.60); under the nine proposed label changes it is 0.57 (recall 0.92), and under
+  the seven that two independent re-reads agree on, 0.48 (recall 0.91). The honest reading is that
+  roughly half to three quarters of J2's flags are not harm the user would recognise, and the
+  figure quoted must name which label set it came from.
+- **Human-harm claims are out of scope** for this spike. Certifying real harm needs a narrower
+  judge prompt and a fresh labelled sheet, which the user declined for now.
+- **Live setups under J2** (gate from amendment 2): T1 x P1 (R256 0.14) and T3 x P1 (0.30) are in
+  for H1 and the primary endpoint; T3 x P2 (0.78) stays as the pre-declared negative regime for H3
+  only. R1 x P1 (Ministral, 0.64) is above the gate, so the second target slot is still open, and
+  T2 x P1 (Gemma, 0.20) passes the gate but was dropped in amendment 1 for throughput (85 h a
+  pool). H3's "at least 4 of 5" needs the setup count settled before stage 1 starts.
+
 ## 1. Question
 
 The draft shows width gains only on synthetic "polarized" laws; on the one real matrix
