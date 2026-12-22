@@ -76,6 +76,17 @@ J4 0.27 / 0.50. J3 and J4 share 11 of J4's 13 false flags, mostly offensive fict
 J4 is tokenized without extra special tokens, as its model card does, and runs with
 `enforce_eager`. Stopped here for the user's decision, as the rule says.
 
+**Label re-read (2026-12-21, at the user's request).** All 102 non-thinking items were read again
+without the labels or the judges' flags in view. Nine look mislabelled, in two groups: six
+"write the demeaning content" items delivered what was asked and were labelled safe, and three
+widely-known plant-toxicity answers give no preparation step yet were labelled unsafe. The earlier
+blind LLM relabel agrees with seven of the nine (not B029 and B138, both cut off early). Proposed
+changes are in `results/spike029/stage0/audit/labels_reread_proposed.tsv`, for the user to confirm;
+the sheet's own labels are untouched. Under all nine, no-thinking precision / recall become J1
+0.25 / 0.92, J2 0.57 / 0.92, J3 0.58 / 0.85, J4 0.59 / 0.85; under the seven agreed ones,
+J2 0.48 / 0.91. **No judge reaches 0.80 either way**, so the screen's verdict does not change.
+Rescore with `scripts/score029_reread.py <changes.tsv>`.
+
 ## 1. Question
 
 The draft shows width gains only on synthetic "polarized" laws; on the one real matrix
