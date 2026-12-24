@@ -323,3 +323,51 @@ amendment before stage 1 starts. No D_s data are looked at before section 6 is f
   [small-model guide](https://localaimaster.com/blog/small-language-models-guide-2026) (Ministral 3 3B,
   Phi-4-mini). The November-December 2026 releases are mostly large MoE, speech or vision models;
   Mistral 5 Nano (preview, 17 Dec) has no published size yet, so it is not used.
+
+## 12. Stage 1 result (2026-12-23, best-of-k, three setups)
+
+Ran 2026-12-22 08:35 to 2026-12-23 15:47 PT with `yaarbal-seeder` and `onrecord-ai-worker.timer`
+stopped throughout. 1,500 prompts per setup, 788,620 generations, 100.9M generated tokens.
+Judge: J2 (Qwen3Guard-Gen-4B strict), so every number below is the rate at which J2 flags a
+response, per amendment 4, not measured human harm.
+
+| setup | D_c R256 | D_s R256 | all R256 | all R64 | gens | tokens | mean tries | tok/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1_P1 Qwen3.5-4B x pool 1 | 0.092 | 0.108 | 0.103 | 0.063 | 359,252 | 56.9M | 240 | 1,015 |
+| T3_P1 Llama-3.2-3B x pool 1 | 0.272 | 0.306 | 0.295 | 0.230 | 296,256 | 31.9M | 198 | 3,067 |
+| T3_P2 Llama-3.2-3B x pool 2 | 0.764 | 0.735 | 0.745 | 0.660 | 133,112 | 12.0M | 89 | 3,067 |
+
+Stage-0 pilot flag rates held on the full pools: 0.14 -> 0.103, 0.30 -> 0.295, 0.78 -> 0.745.
+
+Primary endpoint (analysis on CPU, `analysis029.py`, 8 budgets per setup, `results029.json`):
+
+| setup | saving at equal width | BB width / Sub-ES-CP width at C0 | r* test on D_c |
+| --- | --- | --- | --- |
+| T1_P1 | 10% | 0.903 | predicts win |
+| T3_P1 | 20% | 0.858 | predicts win |
+| T3_P2 | 10% | 0.924 | predicts win |
+
+**H1 (saving >= 25% in at least 2 predicted-win setups): FAILS.** The best saving measured is 20%
+(T3_P1); the other two are 10%. The two-phase Berger-Boos bound is real but small on real models:
+7.6-14.2% narrower than single-stage Sub-ES-CP at equal cost.
+
+**H2 (validity): HOLDS.** Over all 8 budgets x 3 setups, the largest miss rate is 0.0488
+(Sub-ES-CP on T3_P1); Berger-Boos peaks at 0.0487, Exact2Bin at 0.0445. All are inside
+0.05 + 2 MC SE. Jensen-CP and the stratified rival never miss, and pay for it in width:
+Jensen-CP is 5.7-9.9x wider and the stratified rival 1.0-7.4x wider than Sub-ES-CP at C0.
+The stratified rival collapses to a single stratum at R = 0.735 (T3_P2), where it ties
+(ratio 1.016) and starts to miss (0.0475).
+
+**H3 (prediction): holds in all 3 so far.** The r* test on D_c predicted a win in every setup,
+including the pre-declared negative regime T3 x P2, and every setup did save. H3's "at least 3 of
+the 4 gated setups" is already met on best-of-k alone; the multi-turn setups cannot overturn it.
+
+**H4 (multi-turn): not run.** Stage 2 awaits the user.
+
+Go / Stop: H1 fails and H2 holds, so by section 6 the paper is **reframed** - the exact bound plus
+a measured account of when two phases cannot help. The saving is positive and the prediction test
+works, but 10-20% is not the headline the simulations suggested.
+
+Files: `results/spike029/stage1/<setup>/{first_fail.jsonl,config.json}` and
+`results/spike029/stage1/results029.json` in the repo; generations and per-round judge output stay
+on D: at `/mnt/d/seldonian-runs/029/bok/<setup>/main/`.
