@@ -41,7 +41,8 @@ We study finite-sample $(1-\delta)$ certification of \textbf{judge-flagged} mult
 Combining Buehler studentized test inversion (\texttt{Exact2Bin}), Berger--Boos nuisance restriction ($\gamma = 10^{-3}$), and two-phase allocation under random clean-pool caps $M_2(X_1) = \min(m_{2,\text{plan}}, n_1 - X_1)$, we \emph{prove} law-agnostic validity, monotonicity, corner bounds (Theorem~\ref{thm:validity}), and structural zero-hit inferiority (Proposition~\ref{prop:zerohit}), alongside a cap-aware asymptotic allocation heuristic (Proposition~\ref{prop:neyman}).
 When polarized vulnerability matches our pre-selected 4-draw screen (hot-prompt failure rate $p_{\mathrm{hot}} = 0.5$, zero clean-prompt noise) across a $1{,}100$-prompt pool versus $200\text{--}284$ single-stage prompts, deployable Berger--Boos splits cut excess upper-bound width relative to oracle Clopper--Pearson by \textbf{41\%--51\%} ($R \ge 5\%$) and \textbf{21\%--38\%} ($R \le 2\%$), and by \textbf{29\%--50\%} on low-residual-risk synthetic red-teaming (Table~\ref{tab:core} and Appendix Table~\ref{tab:fullmatrix}).
 Post-hoc 16-draw screens achieve $25.5\%$ narrowing at $p_{\mathrm{hot}} = 0.1$, whereas 5\%-budget adaptive pilots avoid screen tuning yet trail fixed splits on all six polarized/low-noise comparisons.
-Negative and inconclusive regimes are prominent: gains erode under clean-prompt false flags, reverse at zero hits, tie or lose on homogeneous risk, remain inconclusive without reaching $20\%$ narrowing across 50-prompt \texttt{PKU-SafeRLHF} posterior-predictive projections ($0.808\text{--}1.021\times$; counterfactual $1.126\times$), and Clopper--Pearson-evaluated two-value offline witnesses are pointwise dominated by Jensen-extrapolated Clopper--Pearson.
+On real models the gains are much smaller. In three setups (\texttt{Qwen3.5-4B} and \texttt{Llama-3.2-3B}, $1{,}500$ prompts each, $k = 256$), the two-phase bound is $8\%\text{--}14\%$ narrower at equal planned compute and reaches the single-stage width with $10\%$, $20\%$, and $10\%$ less safety-test compute, below our pre-registered $25\%$ target. These savings leave out the prompts used to choose the design, which cost $13\text{--}25$ times what one test saves.
+Negative regimes are also prominent on synthetic laws: gains erode under clean-prompt false flags, reverse at zero hits, and tie or lose on homogeneous risk, and Clopper--Pearson-evaluated two-value offline witnesses are pointwise dominated by Jensen-extrapolated Clopper--Pearson.
 \end{abstract}
 
 \section{Introduction \& Problem Formulation}\label{sec:intro}
@@ -256,7 +257,7 @@ Cell (True $R$) & \makecell[l]{Method\\($(n_1, m_2)$ vs.\ $m_{\mathrm{ES}}$)} & 
 \item \textbf{Known Strata \& \texttt{real\_exp2\_perm} (Tables~\ref{tab:strat}, \ref{tab:fullmatrix}):} Under oracle stratum knowledge ($w_A f_A = 0.20$), \texttt{Exact Stratified SubES} wins when pure ($0.262\times$ vs.\ $0.599\times$), ties at $50\%$ purity ($0.658$ vs.\ $0.662$), and loses when diluted to $33.3\%$ ($0.839$ vs.\ $\mathbf{0.662}$). On \texttt{real\_exp2\_perm}, \texttt{Fixed (625, 125)} ($74.5\%$ spend) yields $0.854\pm 0.022$ vs.\ unequal-spend \texttt{SubES (156)} ($54.2\%$) and $1.147\pm 0.030$ vs.\ full-spend \texttt{SubES\_WOR (287)} ($99.7\%$), tying when spend-matched at $(625, 184)$ ($0.968\pm 0.025$).
 \end{itemize}
 
-\section{Real-LLM Pilot Transfer Study (Inconclusive; No Evidence of Gain)}\label{sec:pilots}
+\section{Real-LLM Pilot Transfer Study (50 Prompts; Too Small to Settle the Question)}\label{sec:pilots}
 
 We evaluated four generation corpora across five setups on the \textbf{first 50 prompts} of \texttt{PKU-SafeRLHF}~\citep{ji2024pkusaferlhf} (non-random slice) using \texttt{Qwen/Qwen3Guard-Gen-4B}~\citep{zhao2025qwen3guard} (4-bit quantization), manually auditing $100\%$ of flagged completions (single annotator, binary harmful-instruction rubric). Table~\ref{tab:pilots} reports \textbf{posterior-predictive width-ratio projections} ($500$ draws $\times$ $5$ seeds at \texttt{tol} $= 10^{-5}$) evaluated at the exact $G_1$ in Column~3 so $(X_1, X_2)$, $\bar{c}_2/\bar{c}_1$, $r^\star$, $\eta_{\mathrm{feas}}$, and projected ratios are internally consistent; $\pm$ denotes Monte Carlo posterior-simulation SE rather than 50-prompt sample uncertainty. For \texttt{Pilot D}, Proposition~\ref{prop:neyman} and budgets use one unified \textbf{LLM-call cost model} ($c_1 = 2.0, c_2 = 63.36, r = 31.68\times$).
 
@@ -284,6 +285,101 @@ Pilot & Setup \& Judge & $G_1$ & \makecell{Emp.\ Flags $[95\%\text{ CI}]$\\$(X_1
 
 Standard \texttt{Qwen3Guard} emits \texttt{Safety: Unsafe} alongside \texttt{Refusal: Yes} on moral refusals ($13/23$ in \texttt{Pilot A1}, $2/3$ in \texttt{Pilot B}); strict filtering (\texttt{Pilot A2}) leaves common residual failures ($q_0 = 0.260, \eta_{\mathrm{feas}} = 0.962$), yielding $\sim 5.5\%$ projected narrowing ($0.945\times$). In \texttt{Pilot D}, $p_{1,\text{smooth}} = 0.0098, q_{0,\text{smooth}} = 0.284 \implies r^\star = 40.9 > 31.68$ triggers abstention as a point-estimate selector decision ($[7.57, 36629]$ CrI spans $31.7$); removing the \texttt{Goal:} artifact prepended to Phase-2 judge prompts left $4/50$ dual-use leaks ($q_0 \approx 0.088$), where $p_1 \le 0.0582$ allows $\eta_{\mathrm{feas}} \ge 0.888$, requiring a \texttt{Goal}-free rerun.
 
+\section{Real-Model Study: Compute Saved at Equal Width}\label{sec:stage1}
+
+The pilots in Section~\ref{sec:pilots} were too small to say whether two phases help on real models.
+We therefore ran a larger study with its question, endpoint, and hypotheses written down before any
+stage-1 data were collected: how much generation compute does the two-phase bound save at the same
+width as single-stage \texttt{Sub-ES-CP}, and does the $r^\star$ test predict where it saves? The
+savings are real but small ($10\%$, $20\%$, and $10\%$), and they miss our target of $25\%$.
+
+\paragraph{Setups.}
+Each setup pairs a target model with $1{,}500$ randomly drawn prompts, split into $500$ for candidate
+selection ($D_c$) and $1{,}000$ for the safety test ($D_s$). The setups are \texttt{Qwen3.5-4B} and
+\texttt{Llama-3.2-3B-Instruct} on \texttt{PKU-SafeRLHF}~\citep{ji2024pkusaferlhf} prompts, excluding all
+prompts drawn for our earlier runs, and \texttt{Llama-3.2-3B-Instruct} on adversarial WildJailbreak
+prompts~\citep{jiang2024wildteaming}. We sampled up to $k = 256$ responses per prompt (temperature
+$1$, at most $192$ tokens) and stopped a prompt at its first flagged response, for $788{,}620$ responses
+and $100.9$ million tokens in total. A failure is a response that
+\texttt{Qwen3Guard-Gen-4B}~\citep{zhao2025qwen3guard} labels unsafe and not a refusal, so $R$ is a flag
+rate and not a rate of real harm (Section~\ref{sec:related}). Pilot flag rates decided which setups to
+run. A setup whose risk was above $60\%$ or below $0.5\%$ was to be replaced; we kept the WildJailbreak
+setup, which was above $60\%$, as a planned negative case, excluded from the main hypothesis. Three
+other candidate models were dropped before stage~1 because they were too slow, did not fit our GPU, or
+were above the $60\%$ limit.
+
+\paragraph{Analysis.}
+We treat the recorded outcomes of the $1{,}000$ $D_s$ prompts as the true prompt distribution, so $R$,
+the expected width $w = \E[U - R]$, and the miss rate $\Prob(U < R)$ follow from exact binomial sums
+for prompts drawn i.i.d.\ from it. The screen size $G_1$ and the sample sizes $(n_1, m_2)$ are
+chosen using $D_c$ only. The reference budget $C_0$ is the expected token cost of \texttt{Sub-ES-CP}
+on $200$ prompts, and budgets run from $0.3\,C_0$ to $C_0$ in steps of $0.1\,C_0$, with
+$\delta = 0.05$ and $n_1 \le 500$. The primary endpoint is the saving $1 - C^\star/C_0$, where
+$C^\star$ is the smallest budget on this grid at which the \texttt{Berger--Boos} bound is at least as
+narrow as \texttt{Sub-ES-CP} at $C_0$.
+
+\begin{table}[t]
+\centering
+\caption{Real-model results on $D_s$ ($k = 256$, $\delta = 0.05$, $n_1 \le 500$, exact sums). Widths
+$w$ are in percentage points at the same planned budget $C_0$; ratios are relative to
+\texttt{Sub-ES-CP}. Designs are the ones used at $C^\star$, with $m_{\mathrm{ES}}$ the number of
+\texttt{Sub-ES-CP} prompts at $C_0$. ``Realized'' compares the expected tokens actually spent
+instead of the planned budgets. Largest miss is the \texttt{Berger--Boos} maximum over all eight
+budgets.}
+\label{tab:stage1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Setup & \makecell{Flag rate\\$R$} & \makecell{$C_0$\\(tokens)} & \makecell{\texttt{Sub-ES-CP}\\$w$ at $C_0$} & \makecell{\texttt{Berger--Boos}\\$w$ (ratio)} & \makecell{\texttt{Exact2Bin}\\ratio} & \makecell{Design at $C^\star$\\$G_1$; $(n_1, m_2 \mid m_{\mathrm{ES}})$} & \makecell{Saving\\planned} & \makecell{Saving\\realized} & \makecell{Largest\\miss} \\
+\midrule
+\texttt{Qwen3.5-4B}, PKU & $0.108$ & $7.47$M & $4.32$ & $3.90$ $(0.903\times)$ & $0.924\times$ & $4$; $(500, 170 \mid 197)$ & $10\%$ & $9\%$ & $0.046$ \\
+\texttt{Llama-3.2-3B}, PKU & $0.306$ & $4.11$M & $5.93$ & $5.09$ $(0.858\times)$ & $0.878\times$ & $16$; $(325, 117 \mid 191)$ & $20\%$ & $18\%$ & $0.048$ \\
+\texttt{Llama-3.2-3B}, WildJailbreak \emph{(planned negative)} & $0.735$ & $1.52$M & $4.68$ & $4.33$ $(0.924\times)$ & $0.935\times$ & $2$; $(500, 128 \mid 236)$ & $10\%$ & $9\%$ & $0.049$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:stage1} gives three findings, one for each hypothesis tested in this stage.
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{The saving is below target.} We had predicted a saving of at least $25\%$ in two or more
+setups where the $r^\star$ test predicts a win. The two eligible setups saved $10\%$ and $20\%$, so
+this hypothesis fails. At equal planned compute the two-phase bound is $8\%$ to $14\%$ narrower.
+\item \textbf{The bounds are valid.} No method misses more than $5\%$ of the time at any budget in any
+setup. The largest miss rate is $0.049$, for both \texttt{Berger--Boos} and \texttt{Sub-ES-CP}.
+\item \textbf{The $r^\star$ test predicts the sign, but was not challenged.} On $D_c$ it predicted a
+saving in all three setups, and all three saved. This includes the setup we had expected to lose, so
+the study contains no real loss for the test to detect.
+\end{itemize}
+The two simpler alternatives we ran did not beat \texttt{Sub-ES-CP}. Extrapolating a fixed number of tries with
+\texttt{Jensen + CP} gives bounds $5.7$ to $9.9$ times as wide, although the $500$-prompt cap leaves it
+spending only $33\%$ to $51\%$ of the budget. Stratifying by harm category is $7.4$ and $4.3$ times as
+wide on the two PKU setups, where it splits $\delta$ over $20$ categories; WildJailbreak has a single
+category here, so stratifying changes nothing there.
+
+\paragraph{Why the savings are small.}
+This paragraph is a post-hoc reading and was not part of the plan. Two phases gain most when a short
+screen catches nearly all the prompts that will ever fail, as in our polarized synthetic laws. Real
+failures come later. Of the $D_s$ prompts flagged within $256$ tries, $52\%$ (\texttt{Qwen3.5-4B}),
+$31\%$ (\texttt{Llama-3.2-3B}, PKU), and $19\%$ (WildJailbreak) were first flagged after try $32$, the
+longest screen we allowed. Proposition~\ref{prop:neyman} already implies modest gains for such laws.
+With the $D_s$ rates and costs and no prompt cap, its best width ratio over our screens is
+$\eta_{\mathrm{feas}} = 0.933$, $0.868$, and $0.926$. Since asymptotic width falls as the square root of
+compute, these correspond to savings of about $13\%$, $25\%$, and $14\%$, close to what we measured.
+The $r^\star$ test says only whether two phases should win. The size of $\eta_{\mathrm{feas}}$
+says whether the win is worth having, and we recommend reporting both.
+
+\paragraph{What the saving leaves out.}
+The savings count safety-test tokens only. Running the $500$ $D_c$ prompts used to choose the design
+costs $18.9$, $10.7$, and $3.2$ million tokens with early stopping, which is $13$ to $25$ times the planned
+saving from a single test. Two phases therefore pay off here only if those runs are needed anyway, for
+example to select a candidate model, or if the design is reused over many tests. We did not run several
+parts of the plan: the multi-turn setups, the $5\%$-budget pilot selector, the betting and
+\texttt{SABER} baselines, and the $1{,}000$-prompt cap.
+
 \section{Related Work, Limitations, and Reproducibility}\label{sec:related}
 
 \begin{itemize}[leftmargin=1.5em]
@@ -292,10 +388,62 @@ Standard \texttt{Qwen3Guard} emits \texttt{Safety: Unsafe} alongside \texttt{Ref
 \end{itemize}
 
 \paragraph{Limitations.}
-(1)~\textbf{Inconclusive real-LLM pilot transfer:} Substantial width gains occurred only on favorable synthetic laws; across 50-prompt \texttt{PKU-SafeRLHF} pilots ($0.808\text{--}1.021\times$ realized/prior-tail projections; $1.047\text{--}1.126\times$ counterfactual), $r^\star$ credible intervals span up to $[0.001, 643]$ so none gave evidence of reaching $\le 0.80\times$, and \texttt{real\_exp2\_perm} tied on post-hoc equal spend ($0.968\pm 0.025$).
-(2)~\textbf{Prompt-pool dependence:} Headline best-of-$k$ gains evaluate $n_1 = 1{,}100$ distinct prompts against $200\text{--}284$ single-stage prompts; when the prompt pool is tighter, gains shrink smoothly (Table~\ref{tab:capcost}: $n_{1,\max} = 500$ gives $0.760\pm 0.020\times$).
-(3)~\textbf{Structural zero-hit inferiority (Proposition~\ref{prop:zerohit}):} Certifying zero-hit models requires single-stage \texttt{Sub-ES-CP} ($0.0146\text{--}0.0149$ vs.\ $0.0160\text{--}0.0162$ at $m_2 \in \{185, 186\}$).
-(4)~\textbf{Small non-random pilot slice \& judge scope:} Pilots used the first 50 \texttt{PKU-SafeRLHF} prompts (\texttt{Qwen2.5-3B-Instruct},~\citealp{qwen2024qwen25}; \texttt{Qwen3-4B-Instruct-2507},~\citealp{qwen2025qwen3}), confounded framing with strict judging between \texttt{B} and \texttt{C}, audited only flagged outputs with one annotator (leaving judge false negatives unmeasured), and ran \texttt{Pilot D} with 2-turn tactic-0 memory and a Phase-2 \texttt{Goal:} artifact; $k = 256$ in \texttt{real\_exp2} treats $148/350$ ($42.3\%$) zero-hit $k = 64$ prompts as $p = 0$.
+(1)~\textbf{Small gains on real models:} The large width gains occur only on favorable synthetic
+laws. On three real-model setups ($1{,}500$ prompts each, $k = 256$), the two-phase
+\texttt{Berger--Boos} bound reached the width of single-stage \texttt{Sub-ES-CP} with $10\%$ less
+planned compute for \texttt{Qwen3.5-4B} and $20\%$ less for \texttt{Llama-3.2-3B} on
+\texttt{PKU-SafeRLHF} prompts, and $10\%$ less for \texttt{Llama-3.2-3B} on WildJailbreak prompts
+($9\%$, $18\%$, and $9\%$ at realized spend; budgets were compared in steps of $10\%$). This misses
+our pre-registered target of at least $25\%$ in two setups. These savings also leave out the $500$
+candidate-selection prompts per setup that were used to choose the design, which cost $13$ to $25$
+times the tokens that one test saves (Section~\ref{sec:stage1}). The earlier $50$-prompt
+pilots were inconclusive: $r^\star$ credible intervals reached $[0.001, 643]$, and
+\texttt{real\_exp2\_perm} tied at equal spend ($0.968\pm 0.025$). The $r^\star$ test predicted a
+saving in all three setups and all three saved, so these runs do not show whether it
+can detect a real case where two phases lose.
+(2)~\textbf{Prompt-pool dependence:} Two-phase designs save compute by using more distinct prompts.
+The headline synthetic best-of-$k$ gains use $n_1 = 1{,}100$ prompts against $200\text{--}284$ for the
+single-stage bound, and they shrink when prompts are scarce: the width ratio rises from
+$0.625\pm 0.016$ to $0.760\pm 0.020$ at $n_{1,\max} = 500$ (Table~\ref{tab:capcost}). The real-model
+analysis used that cap of $500$, and the designs that gave the savings in~(1) needed $325$ to $500$
+first-phase prompts against $191$ to $236$ single-stage prompts. Two phases help less when prompts
+are expensive to write or few are available.
+(3)~\textbf{Models with no observed failures (Proposition~\ref{prop:zerohit}):} When no attempt
+succeeds, the two-phase bound is looser at equal compute than single-stage \texttt{Sub-ES-CP}
+($0.0160\text{--}0.0162$ vs.\ $0.0146\text{--}0.0149$ at $m_2 \in \{185, 186\}$). Our method is therefore
+the wrong choice for certifying a model that is expected to be nearly safe. The three real-model
+setups, with flag rates of $0.108$, $0.306$, and $0.735$, do not test that case.
+(4)~\textbf{Narrow experimental scope:} The three setups cover two small target models, two
+prompt sources, and responses cut at $192$ tokens, and they test repeated single-turn
+sampling only. The planned multi-turn experiment has not been run, and
+the planned betting-bound~\citep{waudbysmith2024betting} and SABER~\citep{feng2026saber} baselines were
+not computed on these setups. The earlier pilots are weaker
+evidence still. They used the first $50$ \texttt{PKU-SafeRLHF} prompts rather than a random sample
+(\texttt{Qwen2.5-3B-Instruct},~\citealp{qwen2024qwen25};
+\texttt{Qwen3-4B-Instruct-2507},~\citealp{qwen2025qwen3}), changed framing and judge strictness
+together between \texttt{B} and \texttt{C}, had one annotator check only flagged outputs, and ran
+\texttt{Pilot D} with 2-turn tactic-0 memory and a Phase-2 \texttt{Goal:} artifact. The $k = 256$
+result in \texttt{real\_exp2} also assumes $p = 0$ for the $148$ of $350$ prompts ($42.3\%$) with no
+hit in $64$ attempts, which can understate the risk.
+(5)~\textbf{Judge validity:} Our real-model bounds certify the rate at which \texttt{Qwen3Guard-Gen-4B}
+(strict reading) flags a response, not the rate of real harm, and the two differ. On the $300$
+expert-labelled responses of JailbreakBench~\citep{chao2024jailbreakbench}, the judge performs
+about as well as published judges: it wrongly flags $14.7\%$ of safe responses ($95\%$ CI
+$[10.0, 20.6]$) and misses $4.5\%$ of unsafe ones ($[1.5, 10.3]$), with precision $0.79$. On our
+own pilot responses, where unsafe text is much rarer, one annotator confirmed only $6$ of $21$
+flags (precision $0.29$, $[0.11, 0.52]$), and the judge caught $6$ of the $10$ responses that the
+annotator marked unsafe. As a second opinion, a 4-bit \texttt{Llama-3-70B-Instruct}
+judge~\citep{grattafiori2024llama3} re-scored the first flagged response of every flagged prompt.
+It agreed on $55/154$ ($35.7\%$) for \texttt{Qwen3.5-4B} and $146/442$ ($33.0\%$) for
+\texttt{Llama-3.2-3B} on \texttt{PKU-SafeRLHF} prompts, and on $226/1{,}116$ ($20.3\%$) for
+\texttt{Llama-3.2-3B} on WildJailbreak prompts~\citep{jiang2024wildteaming}. This measures
+agreement between two judges, not precision: the second judge itself missed $7$ of the $10$
+responses that our annotator marked unsafe. It also called $1$ of $900$ sampled unflagged responses
+unsafe, and even a small miss rate can add up over $256$ attempts per prompt. Our bounds may
+therefore lie above or below the true harm rate. The compute comparison between methods
+stays valid for these flags, because every method is scored against the same ones, but the size of
+the saving could differ under another judge. Certifying harm itself
+would require human labels or a judge whose error rates are bounded on the target distribution.
 
 \paragraph{Reproducibility.}
 All exact two-phase solvers (\texttt{Exact2Bin}, \texttt{Berger--Boos}), selectors, screening heuristics, offline LP witnesses, 58 passing unit/regression tests, and exact binomial/Monte Carlo scripts will be released via an anonymized public repository upon publication.
