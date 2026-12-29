@@ -75,4 +75,4 @@ Any change after this commit is added here with its date and reason.
      lenders did there, with a model F1 whose settings are chosen on 2023 site-built homes. It was suggested by the data, so it is
      labelled as such, and it never replaces claim 1. The ceiling is also reported for site-built homes (secondary).
   Also reported: approvals of Black applicants for manufactured homes. With one national cutoff F approved slightly
-  fewer of them than S on the 2023 sample (95 fewer in 15,539), a harm the national average hides.
+  fewer of them than S on the 2023 sample (95 fewer in 15,579), a harm the national average hides.
