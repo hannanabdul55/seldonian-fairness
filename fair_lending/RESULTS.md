@@ -70,6 +70,9 @@ applicants. Those state figures are descriptions without intervals.
   training size tried.
 - The cut test passed too often by luck when real lenders were redrawn (6% to 11%, not 5%). It did not matter: nothing passed.
 
+## Tested on repayment
+`repay/RESULTS.md` repeats the method on survey loans with credit scores and repayment. Both claims there failed on defaults.
+
 ## Files
 `results/` has the full reports, the ceilings, the trade-off curves and the models. `S_2024` is the ordinary model;
 `recipe.join(S, RF, 0.18)` is the fair one for site-built homes, `join(S, RF, 0.20)` for all homes, and `join(S, RN, 0.55)` the no-race one.
