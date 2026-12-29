@@ -45,3 +45,7 @@ Secondary intervals use a Bonferroni correction over the number of rows shown.
 
 ## Changes
 Any change after this commit is added here with its date and reason.
+- 2026-12-28, after first fits on 2022 -> 2023 (nothing sealed was touched): the earlier trial's 26% to 38%
+  cuts came from complete rows only. On the same two states, cutting the gap by 30% cost 0.05 points of
+  accuracy on complete rows; with the dropped denials restored, a 13% cut costs 0.04 points. Claim 1 will
+  probably fail. The claims are NOT changed.
