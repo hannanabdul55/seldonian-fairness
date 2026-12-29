@@ -61,3 +61,18 @@ Any change after this commit is added here with its date and reason.
   against the plug-in rule. The exact statement treats applicants as independent draws. The approximate version that
   lets decisions of one lender be related is always shown beside it. Known from open data: it is 15.0% in 2023 and 19.6%
   in 2024 (by lender 24.5% and 33.3%), so the 25% cut of claim 1 is ruled out for this class only if applicants are independent.
+- 2026-12-28, after the first 2024 rehearsal (nothing sealed was touched). Two entries:
+  1. **How the lender-clustered limit is computed.** A few large lenders make most of the error, so the Student
+     degrees of freedom are the number of equal lenders the error is worth, minus one (about 2 to 3), not the number
+     their row counts are worth (59). Chosen AFTER seeing the 2024 rehearsal; it makes claim 1 harder to pass. Reason: in 1,000
+     redraws of real 2023 lenders with the truth at the limit, the row-count version passed 12.5% of the time and
+     this one 6.4%, still slightly above 5%. Rehearsal, 2024: cut 9.2%, lower limit -0.5% by lender and 7.9% for independent
+     applicants; accuracy -0.026 points, limit -0.050. **Claim 1 is expected to fail.** It is not changed.
+  2. **New secondary claim 4: site-built homes.** Exploratory finding on 2023: three lenders of manufactured homes, with
+     7% of applications, move the national result most (without them: S's gap 10.5 -> 6.5 points, F's cut 7.6% -> 22.8%). On
+     site-built homes only (89% of applications, known when someone applies), F cut the gap 22.9% for 0.04 points.
+     Claim 4 repeats claim 1's two conditions (at least 25%, less than 0.1 points, same tests) on site-built homes, approving as many as the
+     lenders did there, with a model F1 whose settings are chosen on 2023 site-built homes. It was suggested by the data, so it is
+     labelled as such, and it never replaces claim 1. The ceiling is also reported for site-built homes (secondary).
+  Also reported: approvals of Black applicants for manufactured homes. With one national cutoff F approved slightly
+  fewer of them than S on the 2023 sample (95 fewer in 15,539), a harm the national average hides.
