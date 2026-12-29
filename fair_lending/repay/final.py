@@ -5,6 +5,7 @@ from joblib import Parallel, delayed
 from sklearn.metrics import roc_auc_score
 from data import FEATURES, GROUPS, DIRECTION
 from model import *
+from choose2 import score_only
 
 
 def score(o, s, cfg):
@@ -38,7 +39,8 @@ def main(d):
     s.assign(p=p, r=r)[["id", "p", "r"]].to_parquet(f"{d}/sealed_scores.parquet")
     y, g, w = s.y.to_numpy(), s.g.to_numpy(), s.w.to_numpy()
     S, F, buy, one = -p, -p + cfg["m"] * r, s.purchase.to_numpy() == 1, np.ones(len(s))
-    runs = dict(main=(S, F, y, g, w, .9), keep_80=(S, F, y, g, w, .8), purchases=(S[buy], F[buy], y[buy], g[buy], w[buy], .9),
+    C, F2 = score_only(s), -p + cfg["m2"] * r
+    runs = dict(main=(S, F, y, g, w, .9), second=(C, F2, y, g, w, .9), second_80=(C, F2, y, g, w, .8), S_against_score=(C, S, y, g, w, .9), F_against_score=(C, F, y, g, w, .9), keep_80=(S, F, y, g, w, .8), purchases=(S[buy], F[buy], y[buy], g[buy], w[buy], .9),
                 unweighted=(S, F, y, g, one, .9), forbearance=(S, F, s.y_forb.to_numpy(), g, w, .9))
     res = dict(zip(runs, Parallel(4)(delayed(compare)(*v) for v in runs.values())))
     kS, kF = keep(S, w, .9), keep(F, w, .9)
@@ -46,8 +48,13 @@ def main(d):
     res["groups"] = {n: dict(all=rate(g == i), kept_S=float(np.average(kS[g == i], weights=w[g == i])), kept_F=float(np.average(kF[g == i], weights=w[g == i])),
                              gained=int((kF & ~kS & (g == i)).sum()), lost=int((kS & ~kF & (g == i)).sum()),
                              default_kept_S=rate(kS & (g == i)), default_kept_F=rate(kF & (g == i))) for i, n in enumerate(GROUPS)}
+    kC = keep(C, w, .9)
+    res["curve"] = [[float(m)] + [float(v) for b in (kS, kC) for v in measure(b, keep(S + m * r, w, .9), y, g, w)[1:]] for m in np.round(np.arange(0, .0401, .002), 4)]
+    res["kept_by_score"] = {n: float(np.average(kC[g == i], weights=w[g == i])) for i, n in enumerate(GROUPS)}
+    res["kept_F2"] = {n: float(np.average(keep(F2, w, .9)[g == i], weights=w[g == i])) for i, n in enumerate(GROUPS)}
     res["swapped"] = dict(into=rate(kF & ~kS), out=rate(kS & ~kF))
-    res["same_score"] = {n: dict(expected=float((w * p)[g == i].sum() / w[g == i].sum()), seen=float((w * y)[g == i].sum() / w[g == i].sum())) for i, n in enumerate(GROUPS)}
+    res["same_score"] = {n: dict(expected=float((w * p)[g == i].sum() / w[g == i].sum()), seen=float((w * y)[g == i].sum() / w[g == i].sum()),
+                                  difference_se=float(np.sqrt((w[g == i] ** 2 * (y - p)[g == i] ** 2).sum()) / w[g == i].sum())) for i, n in enumerate(GROUPS)}
     ok = s.score_min.notna().to_numpy()
     res["auc"] = dict(S=1 - roc_auc_score(y, S, sample_weight=w),
                       S_scored=1 - roc_auc_score(y[ok], S[ok], sample_weight=w[ok]), credit_score_only=1 - roc_auc_score(y[ok], s.score_min[ok], sample_weight=w[ok]))

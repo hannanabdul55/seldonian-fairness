@@ -47,3 +47,17 @@ Keeping 80%; home purchases only; no weights; counting forbearance as default; g
 for every group; default rates of loans swapped in and out; whether Black and White borrowers with the
 same score default equally often; how S compares with ranking by credit score alone; how often a worse
 application scores better.
+
+## Added after the open loans were studied, before the sealed ones were opened
+The open part has 18,406 loans, 1,172 of them to Black borrowers, and 287 defaults. The rules above gave
+m = 0.0224. The open loans suggest the main claim will probably fail: at that setting the gap falls about
+a third, with 5% to 10% more defaults. The main claim stays as written.
+
+They also show S has a wider gap than ranking by the lowest credit score on the loan (about 18 points
+against 11) with about 18% fewer defaults. So a second claim is added, suggested by the open loans:
+**F2, the fair model at m2, against credit score alone:** a gap at least 25% smaller, and less than 5% more
+defaults, one-sided 95% each, 90% kept. m2 is the setting with the best estimated chance of passing on
+the open loans (`choose2.py`): m2 = 0.030. That chance is well below a half. It does not replace the main claim, and
+credit score alone is a simple rule, not what most lenders do.
+
+`final.py` was changed to add this claim, the trade-off curve, and errors for the same-score check.
