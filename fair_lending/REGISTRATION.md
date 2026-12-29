@@ -76,3 +76,14 @@ Any change after this commit is added here with its date and reason.
      labelled as such, and it never replaces claim 1. The ceiling is also reported for site-built homes (secondary).
   Also reported: approvals of Black applicants for manufactured homes. With one national cutoff F approved slightly
   fewer of them than S on the 2023 sample (95 fewer in 15,579), a harm the national average hides.
+- 2026-12-28, after simulating the claim 4 test on 2023 (claim 4 not yet scored on 2024, nothing sealed touched):
+  1. In 1,000 redraws of real 2023 lenders with the truth at the limit, the cut test on site-built homes passed 8.1% of
+     the time (11.3% in a second run) instead of 5%, and the accuracy test 4.5%. One large site-built lender makes half or more of the
+     error: with it in the sample the test never passed wrongly, without it 30% of the time. **Added condition:** claim 4
+     counts as passed on a test set only if that lender (the one making most of the error on 2023 site-built homes) is in it.
+     The same holds for claim 1 and its three manufactured-home lenders: at least two must be in the test set.
+     This can only turn a pass into a fail. Presence is checked in code when the set is opened.
+  2. One national cutoff is harmful for manufactured homes whichever model is used: lenders approved 23.8% of Black applicants there
+     (2023 sample), S with one cutoff 7.2%, F 6.8%. With a separate approval count for each kind of home S approves 24.1% and
+     F 25.1%. Results with separate counts are therefore reported next to the national ones for every model, and are the recommended way to
+     use any of them.
