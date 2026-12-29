@@ -49,3 +49,8 @@ Any change after this commit is added here with its date and reason.
   cuts came from complete rows only. On the same two states, cutting the gap by 30% cost 0.05 points of
   accuracy on complete rows; with the dropped denials restored, a 13% cut costs 0.04 points. Claim 1 will
   probably fail. The claims are NOT changed.
+- 2026-12-28, data fix after the audit, before any final model (nothing sealed was touched): filled home values
+  were not rounded like real ones, which marked blanks (58% denied in 2023). They are now $10,000 midpoints.
+  Loan terms are rounded to standard lengths, because odd exact terms may be set during the decision. "White, joint
+  ethnicity" moved to "Joint or multiple" and free-text race to "Not given". Every model is refitted. The claims are
+  NOT changed.

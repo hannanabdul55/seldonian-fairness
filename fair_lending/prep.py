@@ -35,7 +35,7 @@ GROUPS = ["White", "Black", "Hispanic", "Asian", "Native American", "Pacific Isl
 def groups(d):
     r, h = d["derived_race"], d["derived_ethnicity"]
     g = np.full(len(d), 7, np.int8)
-    g[r.isin(["Joint", "2 or more minority races", "Free Form Text Only"])] = 6
+    g[r.isin(["Joint", "2 or more minority races"]) | (h == "Joint")] = 6
     g[(r == "White") & (h == "Not Hispanic or Latino")] = 0
     g[r == "Asian"] = 3
     g[r == "American Indian or Alaska Native"] = 4
@@ -57,6 +57,12 @@ def fill(x, col, rng):
     lo[empty], hi[empty] = 0, len(good)
     v[bad] = v[good[(lo + rng.random(bad.sum()) * (hi - lo)).astype(np.int64)]]
     x[col] = v
+
+
+def snap_term(t):
+    """Nearest standard term in months: 60, 120, 180, 240, 300 or 360."""
+    return pd.Series(np.array([60, 120, 180, 240, 300, 360], "float32")[
+        np.digitize(t, [90, 150, 210, 270, 330])], index=t.index)
 
 
 def one(path):
@@ -99,8 +105,15 @@ def build(raw_dir, year, states):
     x["_r"] = x["loan_amount"] / x["property_value"]
     for c in ("_r", "income", "dti", "loan_term"):
         fill(x, c, rng)
-    x["property_value"] = x["property_value"].fillna(x["loan_amount"] / x["_r"])
-    x["ltv"] = (100 * x.pop("_r")).clip(0, 200).astype("float32")
+    # HMDA reports home values as the midpoint of a $10,000 band. Filled values must look the same,
+    # or their odd digits would mark the blanks, which are mostly denials.
+    est = np.floor(x["loan_amount"] / x.pop("_r") / 1e4) * 1e4 + 5e3
+    x["property_value"] = x["property_value"].fillna(est).astype("float32")
+    x["ltv"] = (100 * x["loan_amount"] / x["property_value"]).clip(0, 200).astype("float32")
+    # Exact odd terms (276 months, 91% denied in 2023) may be set by the lender during the decision,
+    # so only the standard length is an input. The reported term is kept for the audit.
+    x["loan_term_raw"] = x["loan_term"]
+    x["loan_term"] = snap_term(x["loan_term"])
     for c in FEATURES:
         if c in x and x[c].isna().any():
             x[c] = x[c].fillna(0)
