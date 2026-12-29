@@ -1,0 +1,47 @@
+# Fair lending: what will be tested, written before any national model was trained
+
+Date: 2026-12-28, evening Pacific. Data: public HMDA records, home-purchase applications for
+one-to-four-family homes, consumer loans, no reverse mortgages or credit lines. Outcome: the
+lender approved (action 1 or 2) or denied (3). This is the lender's decision, not repayment.
+
+An earlier trial used Georgia and North Carolina, 2022-2024, complete rows only. Its numbers led to
+the targets below, so those two states cannot be sealed.
+
+## Sealed data
+- All of 2025, every state and DC.
+- Ten states drawn by a fixed seed (`states.py`), 2024: IA ID IL MN NM PA TN UT VT WI. Their earlier
+  years are not used either.
+Neither is downloaded until the models, cutoff rule and test code are committed. Each is scored once.
+Builders use the other 41 (40 states and DC): train on 2018-2022, choose on 2023, rehearse on 2024.
+For the final fit the recipe is frozen and refitted on 2019-2024.
+
+## Models
+- **S**, the strong ordinary model: the most accurate gradient-boosted model found by a tuning search
+  on 2023. Race is not an input to S or to any model here.
+- **F**, the fair model: same inputs. Race is used in training only.
+- **N**, the no-race model: like F, but no individual's race is used at any point.
+Every model approves the same number of people in total: the cutoff is the score quantile that
+approves as many as the lenders did in the test population. Outcomes and race are not used to set it.
+
+## Main claims (one-sided 95% each)
+On 2025, and again on the ten sealed states:
+1. F cuts the White-Black approval gap by at least 25% of S's gap, and
+2. F's accuracy is not worse than S's by 0.1 points or more.
+A test set counts as passed only if both hold, so no correction between the two is needed. "Passed"
+overall means both test sets pass. Standard errors are clustered by lender; the finite-sample
+limit for independent applicants is reported beside them.
+
+## Ceiling claim
+3. For a stated class of rules, a 95% upper limit on the gap cut that ANY rule in the class could
+   reach at S's approval count with accuracy at most 0.1 points below S. Target: at most 1.5 times
+   the cut F reaches. The limit must be valid without assuming the best rule is known.
+
+## Secondary, reported whatever they show
+N against S; approvals at 80%; approvals gained and lost for all eight groups (no other group's gap to
+White applicants should widen by more than 0.5 points); every state's gap; calibration by group;
+plain retraining, dropping inputs, Fairlearn, a linear model, random-retraining rule; how many more
+Black applicants are approved in 2025.
+Secondary intervals use a Bonferroni correction over the number of rows shown.
+
+## Changes
+Any change after this commit is added here with its date and reason.
