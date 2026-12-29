@@ -1,0 +1,1435 @@
+{
+ "rows": 3799589,
+ "approved": 3297543,
+ "lenders": 2566,
+ "equal_sized_lenders": 60.54365579520837,
+ "lenders_gap": 0.14770905290572078,
+ "main": {
+  "gap_S": 0.11237056789966948,
+  "gap_F": 0.10394821335721749,
+  "cut": 0.07495160610002372,
+  "cut_se": 0.08853020443056768,
+  "cut_lower95": -0.008680662882397883,
+  "cut_test_lower95": -0.05216527726617349,
+  "cut_pass": false,
+  "accuracy_S": 0.9040469903455347,
+  "accuracy_F": 0.9037201128858937,
+  "accuracy_diff": -0.00032687745964099513,
+  "accuracy_diff_se": 0.0001581257493277238,
+  "accuracy_diff_lower95": -0.0006581783910727823,
+  "accuracy_pass": true,
+  "pass": false,
+  "lenders_that_move_it_most": [
+   {
+    "cut_without": 0.11543304946506916,
+    "share_of_error": 0.5106894040243576,
+    "files": 101247,
+    "approves": 0.27663041867907195,
+    "manufactured_share": 0.9976986972453504
+   },
+   {
+    "cut_without": 0.10191620444037841,
+    "share_of_error": 0.31041165123412284,
+    "files": 70181,
+    "approves": 0.318675994927402,
+    "manufactured_share": 0.8848121286388054
+   },
+   {
+    "cut_without": 0.09825453817605279,
+    "share_of_error": 0.09726651969752859,
+    "files": 71896,
+    "approves": 0.5258150662067431,
+    "manufactured_share": 0.9994714587737844
+   },
+   {
+    "cut_without": 0.06753353714913646,
+    "share_of_error": 0.01633271829586238,
+    "files": 245623,
+    "approves": 0.909633869792324,
+    "manufactured_share": 0.028523387467785998
+   },
+   {
+    "cut_without": 0.06723560452364907,
+    "share_of_error": 0.012258865937729175,
+    "files": 160280,
+    "approves": 0.8609059146493636,
+    "manufactured_share": 0.02979161467431994
+   }
+  ],
+  "if_applicants_independent": {
+   "cut_lower95": 0.06402022434849641,
+   "cut_test_lower95": -0.021032961345435277,
+   "accuracy_diff_lower95": -0.0006333048430533902,
+   "pass": false
+  },
+  "key_lenders": {
+   "present": true,
+   "found": 3,
+   "needed": 2,
+   "of": 3,
+   "files": [
+    101247,
+    71896,
+    70181
+   ]
+  }
+ },
+ "at_80_percent": {
+  "S": {
+   "gap": 0.14174083860874342,
+   "accuracy": 0.854088429037986
+  },
+  "F": {
+   "gap": 0.1030628959380836,
+   "accuracy": 0.8531235878407016,
+   "cut": 0.27287790202388384
+  },
+  "N": {
+   "gap": 0.10899579244990543,
+   "accuracy": 0.853195174530741,
+   "cut": 0.2310205476434799
+  }
+ },
+ "groups": {
+  "White": {
+   "applicants": 1953074,
+   "lenders": 0.9001241120408137,
+   "S": 0.8911300851887844,
+   "calibration_S": 0.013386454797701381,
+   "F": 0.8895812447454627,
+   "calibration_F": 0.01531854920837699,
+   "gained_F": 5141,
+   "lost_F": 8166,
+   "gap_widened_F": 0.0,
+   "N": 0.888958636487916,
+   "calibration_N": 0.01574897011529173,
+   "gained_N": 5131,
+   "lost_N": 9372,
+   "gap_widened_N": 0.0,
+   "widened_too_much": false
+  },
+  "Black": {
+   "applicants": 332290,
+   "lenders": 0.7524150591350929,
+   "S": 0.778759517289115,
+   "calibration_S": -0.044103601121496104,
+   "F": 0.7856330313882453,
+   "calibration_F": -0.05313830808576005,
+   "gained_F": 2809,
+   "lost_F": 525,
+   "gap_widened_F": -0.008422354542451993,
+   "N": 0.7840711426765777,
+   "calibration_N": -0.04847162502531253,
+   "gained_N": 2496,
+   "lost_N": 731,
+   "gap_widened_N": -0.007483074088331265,
+   "widened_too_much": false
+  },
+  "Hispanic": {
+   "applicants": 531320,
+   "lenders": 0.8156534668373109,
+   "S": 0.8233870360611307,
+   "calibration_S": -0.01258860946607334,
+   "F": 0.8258394188059927,
+   "calibration_F": -0.0169349743509055,
+   "gained_F": 2679,
+   "lost_F": 1376,
+   "gap_widened_F": -0.0040012231881836335,
+   "N": 0.8269423323044492,
+   "calibration_N": -0.017643747253911664,
+   "gained_N": 3274,
+   "lost_N": 1385,
+   "gap_widened_N": -0.005726744944187012,
+   "widened_too_much": false
+  },
+  "Asian": {
+   "applicants": 241773,
+   "lenders": 0.9031157325259644,
+   "S": 0.9304347466425118,
+   "calibration_S": -0.006245468282635729,
+   "F": 0.9300914494174287,
+   "calibration_F": -0.003103995365476366,
+   "gained_F": 335,
+   "lost_F": 418,
+   "gap_widened_F": -0.001205543218238625,
+   "N": 0.932573116104776,
+   "calibration_N": -0.00883804826467679,
+   "gained_N": 708,
+   "lost_N": 191,
+   "gap_widened_N": -0.004309818163132695,
+   "widened_too_much": false
+  },
+  "Native American": {
+   "applicants": 19083,
+   "lenders": 0.7484672221348845,
+   "S": 0.7161871823088612,
+   "calibration_S": -0.014424275952809743,
+   "F": 0.7172352355499659,
+   "calibration_F": -0.018955550904346797,
+   "gained_F": 98,
+   "lost_F": 78,
+   "gap_widened_F": -0.0025968936844263935,
+   "N": 0.7151391290677567,
+   "calibration_N": -0.013678790339858608,
+   "gained_N": 90,
+   "lost_N": 110,
+   "gap_widened_N": -0.0011233954597639206,
+   "widened_too_much": false
+  },
+  "Pacific Islander": {
+   "applicants": 5470,
+   "lenders": 0.8356489945155393,
+   "S": 0.8513711151736746,
+   "calibration_S": -0.01642146110389153,
+   "F": 0.8555758683729433,
+   "calibration_F": -0.020952091151461318,
+   "gained_F": 34,
+   "lost_F": 11,
+   "gap_widened_F": -0.005753593642590427,
+   "N": 0.8577696526508227,
+   "calibration_N": -0.02132747662132356,
+   "gained_N": 44,
+   "lost_N": 9,
+   "gap_widened_N": -0.008569986178016631,
+   "widened_too_much": false
+  },
+  "Joint or multiple": {
+   "applicants": 206068,
+   "lenders": 0.8883329774637498,
+   "S": 0.8899392433565619,
+   "calibration_S": -0.0021000968415014164,
+   "F": 0.887905933963546,
+   "calibration_F": 0.0011216162753804498,
+   "gained_F": 274,
+   "lost_F": 693,
+   "gap_widened_F": 0.0004844689496942278,
+   "N": 0.8890948618902498,
+   "calibration_N": -0.00047805989775778583,
+   "gained_N": 472,
+   "lost_N": 646,
+   "gap_widened_N": -0.001327067234556334,
+   "widened_too_much": false
+  },
+  "Not given": {
+   "applicants": 510511,
+   "lenders": 0.853813140167401,
+   "S": 0.8504772668953264,
+   "calibration_S": -0.004883614672576799,
+   "F": 0.850275508265248,
+   "calibration_F": -0.004441376278460289,
+   "gained_F": 1793,
+   "lost_F": 1896,
+   "gap_widened_F": -0.0013470818132432782,
+   "N": 0.8509258370534621,
+   "calibration_N": -0.00521983668336785,
+   "gained_N": 2159,
+   "lost_N": 1930,
+   "gap_widened_N": -0.002620018859004203,
+   "widened_too_much": false
+  }
+ },
+ "states": {
+  "AK": {
+   "black": 159,
+   "gap_S": 0.012947566217920703,
+   "gap_F": -0.0007679305344624465,
+   "lenders": 0.036890696457223204
+  },
+  "AL": {
+   "black": 13873,
+   "gap_S": 0.14922775973078994,
+   "gap_F": 0.1400534547102935,
+   "lenders": 0.18181960299196698
+  },
+  "AR": {
+   "black": 4028,
+   "gap_S": 0.1688898058891114,
+   "gap_F": 0.16189814824586768,
+   "lenders": 0.17713729959567437
+  },
+  "AZ": {
+   "black": 3065,
+   "gap_S": 0.06400372505553387,
+   "gap_F": 0.054559659119361226,
+   "lenders": 0.0859307688499743
+  },
+  "CA": {
+   "black": 8662,
+   "gap_S": 0.04967960880043154,
+   "gap_F": 0.042714271305050455,
+   "lenders": 0.07826106723612114
+  },
+  "CO": {
+   "black": 2327,
+   "gap_S": 0.04792550654133343,
+   "gap_F": 0.040344365126054105,
+   "lenders": 0.07434117292011744
+  },
+  "CT": {
+   "black": 3273,
+   "gap_S": 0.0623020560450539,
+   "gap_F": 0.04495008458349703,
+   "lenders": 0.0922168598355021
+  },
+  "DC": {
+   "black": 1025,
+   "gap_S": 0.08451983353526837,
+   "gap_F": 0.07335616077543061,
+   "lenders": 0.10012116103882418
+  },
+  "DE": {
+   "black": 2622,
+   "gap_S": 0.09356447585566541,
+   "gap_F": 0.0866886674187729,
+   "lenders": 0.14419083712851788
+  },
+  "FL": {
+   "black": 29368,
+   "gap_S": 0.0736526973071201,
+   "gap_F": 0.06526485619610312,
+   "lenders": 0.13289509412841394
+  },
+  "GA": {
+   "black": 31786,
+   "gap_S": 0.06954623399162307,
+   "gap_F": 0.06264323256721527,
+   "lenders": 0.1274717350816288
+  },
+  "HI": {
+   "black": 180,
+   "gap_S": 0.02225418131458401,
+   "gap_F": 0.02177479492915735,
+   "lenders": 0.045887930116118025
+  },
+  "IA": {
+   "black": 1378,
+   "gap_S": 0.07940755768602514,
+   "gap_F": 0.07279349496478227,
+   "lenders": 0.13324774696172748
+  },
+  "ID": {
+   "black": 158,
+   "gap_S": 0.06153315671858339,
+   "gap_F": 0.04827951356830884,
+   "lenders": 0.04808104180091777
+  },
+  "IL": {
+   "black": 11694,
+   "gap_S": 0.07161098925867959,
+   "gap_F": 0.05843854298857931,
+   "lenders": 0.13280044288390358
+  },
+  "IN": {
+   "black": 6261,
+   "gap_S": 0.049681410428350836,
+   "gap_F": 0.04089409374231212,
+   "lenders": 0.1149308270606747
+  },
+  "KS": {
+   "black": 1048,
+   "gap_S": 0.06775749164712086,
+   "gap_F": 0.06114568865098846,
+   "lenders": 0.09563539033870994
+  },
+  "KY": {
+   "black": 2692,
+   "gap_S": -0.06301684455943879,
+   "gap_F": -0.07053238131412509,
+   "lenders": 0.017188275754819293
+  },
+  "LA": {
+   "black": 13773,
+   "gap_S": 0.23549931897703624,
+   "gap_F": 0.225019800654361,
+   "lenders": 0.2564733714055939
+  },
+  "MA": {
+   "black": 4185,
+   "gap_S": 0.07243111155565951,
+   "gap_F": 0.05887586338904405,
+   "lenders": 0.08900849099020869
+  },
+  "MD": {
+   "black": 15661,
+   "gap_S": 0.05154931078210834,
+   "gap_F": 0.04530857408792277,
+   "lenders": 0.10325180456551564
+  },
+  "ME": {
+   "black": 337,
+   "gap_S": 0.0077314743706445865,
+   "gap_F": -0.018984080685471194,
+   "lenders": 0.07416164868765396
+  },
+  "MI": {
+   "black": 9234,
+   "gap_S": 0.17198137518435586,
+   "gap_F": 0.15757818854752925,
+   "lenders": 0.19298099822253645
+  },
+  "MN": {
+   "black": 4130,
+   "gap_S": 0.030755054464498,
+   "gap_F": 0.02439302639998897,
+   "lenders": 0.080860461045684
+  },
+  "MO": {
+   "black": 4459,
+   "gap_S": 0.0148695782539644,
+   "gap_F": 0.005956888323677578,
+   "lenders": 0.06395594633644919
+  },
+  "MS": {
+   "black": 12297,
+   "gap_S": 0.29755685656559794,
+   "gap_F": 0.28853708655251625,
+   "lenders": 0.2491347364014499
+  },
+  "MT": {
+   "black": 43,
+   "gap_S": 0.218470327393957,
+   "gap_F": 0.2163826447217232,
+   "lenders": 0.2771034616691751
+  },
+  "NC": {
+   "black": 20873,
+   "gap_S": 0.14990755701018743,
+   "gap_F": 0.14373549964592447,
+   "lenders": 0.18113332747669308
+  },
+  "ND": {
+   "black": 158,
+   "gap_S": 0.06881748350102779,
+   "gap_F": 0.06813372281726715,
+   "lenders": 0.094467164340582
+  },
+  "NE": {
+   "black": 623,
+   "gap_S": 0.048967799172457194,
+   "gap_F": 0.045223765957656425,
+   "lenders": 0.08026988739198948
+  },
+  "NH": {
+   "black": 156,
+   "gap_S": -0.0027228652395097086,
+   "gap_F": -0.005918604254156912,
+   "lenders": 0.08133941070026285
+  },
+  "NJ": {
+   "black": 6107,
+   "gap_S": 0.06575859016566943,
+   "gap_F": 0.05457209935975482,
+   "lenders": 0.10345450192009475
+  },
+  "NM": {
+   "black": 501,
+   "gap_S": 0.09136674070596862,
+   "gap_F": 0.08901222411773002,
+   "lenders": 0.11144632341435678
+  },
+  "NV": {
+   "black": 2211,
+   "gap_S": 0.04186411640112375,
+   "gap_F": 0.03681200050330258,
+   "lenders": 0.07415659799819063
+  },
+  "NY": {
+   "black": 8003,
+   "gap_S": 0.04602113351832826,
+   "gap_F": 0.031192705670140985,
+   "lenders": 0.09347500769955397
+  },
+  "OH": {
+   "black": 9933,
+   "gap_S": 0.04076126735634533,
+   "gap_F": 0.02859472827864451,
+   "lenders": 0.08310184676026489
+  },
+  "OK": {
+   "black": 2286,
+   "gap_S": 0.03980103200463869,
+   "gap_F": 0.03397138628391272,
+   "lenders": 0.098944686689042
+  },
+  "OR": {
+   "black": 855,
+   "gap_S": 0.027522979816161475,
+   "gap_F": 0.020576635386916897,
+   "lenders": 0.07630418956648344
+  },
+  "PA": {
+   "black": 8404,
+   "gap_S": 0.021068876352037913,
+   "gap_F": 0.010568279366089728,
+   "lenders": 0.08214954562450782
+  },
+  "RI": {
+   "black": 795,
+   "gap_S": 0.059799556880203775,
+   "gap_F": 0.02153080015130915,
+   "lenders": 0.055557079732465375
+  },
+  "SC": {
+   "black": 17665,
+   "gap_S": 0.30298003411667374,
+   "gap_F": 0.2957702838863878,
+   "lenders": 0.2833085437506647
+  },
+  "SD": {
+   "black": 122,
+   "gap_S": 0.011387158777976913,
+   "gap_F": 0.008004971630288127,
+   "lenders": 0.0845939527233075
+  },
+  "TN": {
+   "black": 6838,
+   "gap_S": 0.0336387806721653,
+   "gap_F": 0.023815028877874234,
+   "lenders": 0.07695491226982898
+  },
+  "TX": {
+   "black": 38459,
+   "gap_S": 0.05247599844349182,
+   "gap_F": 0.04805343950248819,
+   "lenders": 0.12112320674058452
+  },
+  "UT": {
+   "black": 350,
+   "gap_S": 0.014234347741810427,
+   "gap_F": 0.006477030432254338,
+   "lenders": 0.0294097693351425
+  },
+  "VA": {
+   "black": 13643,
+   "gap_S": 0.06137334129332783,
+   "gap_F": 0.05633971005275806,
+   "lenders": 0.11508193182918325
+  },
+  "VT": {
+   "black": 74,
+   "gap_S": 0.04163034001743682,
+   "gap_F": 0.022667829119441985,
+   "lenders": 0.09067131647776805
+  },
+  "WA": {
+   "black": 3731,
+   "gap_S": 0.07858463877799571,
+   "gap_F": 0.06717069825321587,
+   "lenders": 0.05971324398394362
+  },
+  "WI": {
+   "black": 2069,
+   "gap_S": 0.048284663328486355,
+   "gap_F": 0.035942823906267574,
+   "lenders": 0.1355481189490566
+  },
+  "WV": {
+   "black": 648,
+   "gap_S": -0.0068261196602094065,
+   "gap_F": -0.02305306383722927,
+   "lenders": 0.031248142884552355
+  },
+  "WY": {
+   "black": 68,
+   "gap_S": 0.18683104820875718,
+   "gap_F": 0.17099734630694374,
+   "lenders": 0.19247014595311807
+  }
+ },
+ "policies": {
+  "S": {
+   "separate": {
+    "gap": 0.11990642467877854,
+    "accuracy": 0.8945843879430118,
+    "groups": {
+     "White": 0.8912417041033776,
+     "Black": 0.771335279424599,
+     "Hispanic": 0.8219114657833321,
+     "Asian": 0.9185765159881376,
+     "Native American": 0.7447990357910181,
+     "Pacific Islander": 0.8420475319926873,
+     "Joint or multiple": 0.8980433643263389,
+     "Not given": 0.8577934657627357
+    },
+    "black_manufactured": 0.28309408241247547,
+    "cut": 0.0,
+    "accuracy_diff": 0.0
+   },
+   "national": {
+    "gap": 0.11237056789966948,
+    "accuracy": 0.9040469903455347,
+    "groups": {
+     "White": 0.8911300851887844,
+     "Black": 0.778759517289115,
+     "Hispanic": 0.8233870360611307,
+     "Asian": 0.9304347466425118,
+     "Native American": 0.7161871823088612,
+     "Pacific Islander": 0.8513711151736746,
+     "Joint or multiple": 0.8899392433565619,
+     "Not given": 0.8504772668953264
+    },
+    "black_manufactured": 0.08189610657853971,
+    "cut": 0.0,
+    "accuracy_diff": 0.0
+   }
+  },
+  "F": {
+   "separate": {
+    "gap": 0.09959075190012912,
+    "accuracy": 0.8939348440054964,
+    "groups": {
+     "White": 0.887745676815113,
+     "Black": 0.7881549249149838,
+     "Hispanic": 0.8291462771964164,
+     "Asian": 0.9141177881732038,
+     "Native American": 0.7515589791961431,
+     "Pacific Islander": 0.8440585009140767,
+     "Joint or multiple": 0.8926859095056001,
+     "Not given": 0.8566906491730835
+    },
+    "black_manufactured": 0.2989775895900031,
+    "cut": 0.16942939323788353,
+    "accuracy_diff": -0.0006495439375153733
+   },
+   "national": {
+    "gap": 0.10394821335721749,
+    "accuracy": 0.9037201128858937,
+    "groups": {
+     "White": 0.8895812447454627,
+     "Black": 0.7856330313882453,
+     "Hispanic": 0.8258394188059927,
+     "Asian": 0.9300914494174287,
+     "Native American": 0.7172352355499659,
+     "Pacific Islander": 0.8555758683729433,
+     "Joint or multiple": 0.887905933963546,
+     "Not given": 0.850275508265248
+    },
+    "black_manufactured": 0.07976866673551586,
+    "cut": 0.07495160610002372,
+    "accuracy_diff": -0.00032687745964099513
+   }
+  },
+  "N": {
+   "separate": {
+    "gap": 0.10589664529035248,
+    "accuracy": 0.8940990722943981,
+    "groups": {
+     "White": 0.886868085899459,
+     "Black": 0.7809714406091065,
+     "Hispanic": 0.8314010389219303,
+     "Asian": 0.9197883965537922,
+     "Native American": 0.7439605931981345,
+     "Pacific Islander": 0.8462522851919562,
+     "Joint or multiple": 0.8956218335695013,
+     "Not given": 0.8587670001234058
+    },
+    "black_manufactured": 0.283114737168233,
+    "cut": 0.11683927217375845,
+    "accuracy_diff": -0.00048531564861364895
+   },
+   "national": {
+    "gap": 0.10488749381133822,
+    "accuracy": 0.9037716974125359,
+    "groups": {
+     "White": 0.888958636487916,
+     "Black": 0.7840711426765777,
+     "Hispanic": 0.8269423323044492,
+     "Asian": 0.932573116104776,
+     "Native American": 0.7151391290677567,
+     "Pacific Islander": 0.8577696526508227,
+     "Joint or multiple": 0.8890948618902498,
+     "Not given": 0.8509258370534621
+    },
+    "black_manufactured": 0.0716926572343282,
+    "cut": 0.06659282967237967,
+    "accuracy_diff": -0.0002752929329987719
+   }
+  },
+  "S1": {
+   "separate": {
+    "gap": 0.11990642467877854,
+    "accuracy": 0.8945843879430118,
+    "groups": {
+     "White": 0.8912417041033776,
+     "Black": 0.771335279424599,
+     "Hispanic": 0.8219114657833321,
+     "Asian": 0.9185765159881376,
+     "Native American": 0.7447990357910181,
+     "Pacific Islander": 0.8420475319926873,
+     "Joint or multiple": 0.8980433643263389,
+     "Not given": 0.8577934657627357
+    },
+    "black_manufactured": 0.28309408241247547,
+    "cut": 0.0,
+    "accuracy_diff": 0.0
+   }
+  },
+  "F1": {
+   "separate": {
+    "gap": 0.10128863575424663,
+    "accuracy": 0.894011168050018,
+    "groups": {
+     "White": 0.8880441806096441,
+     "Black": 0.7867555448553974,
+     "Hispanic": 0.8285327109839644,
+     "Asian": 0.914576896510363,
+     "Native American": 0.7505109259550385,
+     "Pacific Islander": 0.8436928702010968,
+     "Joint or multiple": 0.892943106159132,
+     "Not given": 0.8568199314020658
+    },
+    "black_manufactured": 0.2989775895900031,
+    "cut": 0.1552693191745793,
+    "accuracy_diff": -0.0005732198929937482
+   }
+  }
+ },
+ "home_type": {
+  "site_built": {
+   "rows": 3414172,
+   "approved": 3120384,
+   "black_applicants": 283875,
+   "lenders": {
+    "white": 0.9382471323618717,
+    "black": 0.8338212241303391
+   },
+   "S": {
+    "white_own_count": 0.9289074305792897,
+    "black_own_count": 0.8546050198150594,
+    "white_one_cutoff": 0.9530614031866725,
+    "black_one_cutoff": 0.8976098634962572
+   },
+   "F": {
+    "white_own_count": 0.9256540983004601,
+    "black_own_count": 0.8699462791721708,
+    "white_one_cutoff": 0.9534133438030489,
+    "black_one_cutoff": 0.9060184940554822
+   },
+   "N": {
+    "white_own_count": 0.9244310622900996,
+    "black_own_count": 0.865881109643329,
+    "white_one_cutoff": 0.9539952038911187,
+    "black_one_cutoff": 0.9055675913694408
+   }
+  },
+  "claim4": {
+   "gap_S": 0.07430241076423028,
+   "gap_F": 0.05570781912828926,
+   "cut": 0.25025556297148555,
+   "cut_se": 0.019246213363546073,
+   "cut_lower95": 0.21400569761681254,
+   "cut_test_lower95": -0.002749361510221337,
+   "cut_pass": false,
+   "accuracy_S": 0.9065711979361321,
+   "accuracy_F": 0.9060064929359154,
+   "accuracy_diff": -0.0005647050002166587,
+   "accuracy_diff_se": 0.0001281159420444717,
+   "accuracy_diff_lower95": -0.0008052361054562712,
+   "accuracy_pass": true,
+   "pass": false,
+   "lenders_that_move_it_most": [
+    {
+     "cut_without": 0.2613403301124826,
+     "share_of_error": 0.32005248236614836,
+     "files": 32776,
+     "approves": 0.8944044422748353,
+     "manufactured_share": 0.0
+    },
+    {
+     "cut_without": 0.24299415015226966,
+     "share_of_error": 0.13944360447925674,
+     "files": 155505,
+     "approves": 0.8651554612391884,
+     "manufactured_share": 0.0
+    },
+    {
+     "cut_without": 0.24431661259519832,
+     "share_of_error": 0.0926513208488405,
+     "files": 25966,
+     "approves": 0.774012169760456,
+     "manufactured_share": 0.0
+    },
+    {
+     "cut_without": 0.25566912338843417,
+     "share_of_error": 0.0741714504147022,
+     "files": 79642,
+     "approves": 0.8346852163431355,
+     "manufactured_share": 0.0
+    },
+    {
+     "cut_without": 0.24714969833090628,
+     "share_of_error": 0.027122898319903586,
+     "files": 73103,
+     "approves": 0.9081022666648427,
+     "manufactured_share": 0.0
+    }
+   ],
+   "if_applicants_independent": {
+    "cut_lower95": 0.22788510251120897,
+    "cut_test_lower95": -0.001646422125960798,
+    "accuracy_diff_lower95": -0.0010027125772622708,
+    "pass": false
+   },
+   "N": {
+    "cut": 0.21200467058119965,
+    "cut_lower95": 0.18105486823333194,
+    "accuracy_diff": -0.0004932381848365974,
+    "accuracy_diff_lower95": -0.0007635971081667427
+   },
+   "key_lenders": {
+    "present": true,
+    "found": 1,
+    "needed": 1,
+    "of": 1,
+    "files": [
+     32776
+    ]
+   }
+  },
+  "manufactured": {
+   "rows": 385417,
+   "approved": 177159,
+   "black_applicants": 48415,
+   "lenders": {
+    "white": 0.531130904537725,
+    "black": 0.27510069193431785
+   },
+   "S": {
+    "white_own_count": 0.5266746496508812,
+    "black_own_count": 0.28309408241247547,
+    "white_one_cutoff": 0.2916960560777302,
+    "black_one_cutoff": 0.08189610657853971
+   },
+   "F": {
+    "white_own_count": 0.5240173001109963,
+    "black_own_count": 0.2989775895900031,
+    "white_one_cutoff": 0.27174953113637235,
+    "black_one_cutoff": 0.07976866673551586
+   },
+   "N": {
+    "white_own_count": 0.5232955508532497,
+    "black_own_count": 0.283114737168233,
+    "white_one_cutoff": 0.2594688581598675,
+    "black_one_cutoff": 0.0716926572343282
+   }
+  },
+  "black_change_own_counts": {
+   "site_built": 4355,
+   "manufactured": 769
+  }
+ },
+ "secondary": [
+  {
+   "name": "N minus S: gap",
+   "value": -0.7483074088331265,
+   "low": -2.9803629222006234,
+   "high": 1.4837481045343703,
+   "unit": "points"
+  },
+  {
+   "name": "N minus S: accuracy",
+   "value": -0.02752929329987719,
+   "low": -0.10899156529846322,
+   "high": 0.05393297869870885,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: Black applicants approved",
+   "value": 2284.0000000000023,
+   "low": -3030.9555127791295,
+   "high": 7598.955512779134,
+   "unit": "people"
+  },
+  {
+   "name": "F minus S at 80%: gap",
+   "value": -3.8677942670659826,
+   "low": -10.918932804833617,
+   "high": 3.183344270701652,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S at 80%: accuracy",
+   "value": -0.09648411972843496,
+   "low": -0.29533353937841655,
+   "high": 0.10236529992154664,
+   "unit": "points"
+  },
+  {
+   "name": "N minus S at 80%: gap",
+   "value": -3.2745046158838,
+   "low": -8.376643044238296,
+   "high": 1.8276338124706961,
+   "unit": "points"
+  },
+  {
+   "name": "N minus S at 80%: accuracy",
+   "value": -0.08932545072449782,
+   "low": -0.22506777304139938,
+   "high": 0.046416871592403736,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S at 80%: Black applicants approved",
+   "value": 10313.000000005763,
+   "low": -8536.127049326558,
+   "high": 29162.127049338083,
+   "unit": "people"
+  },
+  {
+   "name": "F minus S: approval rate, White",
+   "value": -0.15488404433217084,
+   "low": -0.6061595488809917,
+   "high": 0.2963914602166499,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, White",
+   "value": 1.5318549208376024,
+   "low": 0.16390528457022202,
+   "high": 2.899804557104983,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Black",
+   "value": 0.6873514099130285,
+   "low": -0.9121416572208403,
+   "high": 2.2868444770468974,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Black",
+   "value": -0.8422354542451993,
+   "low": -2.880576141653805,
+   "high": 1.1961052331634066,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Black",
+   "value": -5.313830808576037,
+   "low": -7.861471790459954,
+   "high": -2.766189826692119,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Hispanic",
+   "value": 0.2452382744861925,
+   "low": -0.6528228360297389,
+   "high": 1.1432993850021238,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Hispanic",
+   "value": -0.40012231881836335,
+   "low": -1.7514931879258562,
+   "high": 0.9512485502891295,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Hispanic",
+   "value": -1.6934974350905594,
+   "low": -3.9278439683097,
+   "high": 0.5408490981285814,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Asian",
+   "value": -0.03432972250830835,
+   "low": -0.3467471320133818,
+   "high": 0.2780876869967651,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Asian",
+   "value": -0.1205543218238625,
+   "low": -0.28755237707450987,
+   "high": 0.04644373342678487,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Asian",
+   "value": -0.31039953654762525,
+   "low": -1.5716210542057654,
+   "high": 0.9508219811105147,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Native American",
+   "value": 0.1048053241104685,
+   "low": -0.6449783829711101,
+   "high": 0.8545890311920471,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Native American",
+   "value": -0.25968936844263935,
+   "low": -1.4494503181075282,
+   "high": 0.9300715812222495,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Native American",
+   "value": -1.8955550904346707,
+   "low": -5.605644446509206,
+   "high": 1.8145342656398644,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Pacific Islander",
+   "value": 0.4204753199268718,
+   "low": -0.15579847894378973,
+   "high": 0.9967491187975334,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Pacific Islander",
+   "value": -0.5753593642590427,
+   "low": -1.168927308682337,
+   "high": 0.018208580164251753,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Pacific Islander",
+   "value": -2.095209115146132,
+   "low": -4.823343958490935,
+   "high": 0.6329257281986713,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Joint or multiple",
+   "value": -0.20333093930159363,
+   "low": -0.4396151487101029,
+   "high": 0.03295327010691562,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Joint or multiple",
+   "value": 0.04844689496942278,
+   "low": -0.14014492203869627,
+   "high": 0.23703871197754184,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Joint or multiple",
+   "value": 0.11216162753805607,
+   "low": -1.4988382582245707,
+   "high": 1.723161513300683,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: approval rate, Not given",
+   "value": -0.02017586300784302,
+   "low": -0.3215689715127316,
+   "high": 0.2812172454970456,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap to White, Not given",
+   "value": -0.13470818132432782,
+   "low": -0.859795456755175,
+   "high": 0.5903790941065193,
+   "unit": "points"
+  },
+  {
+   "name": "F: approvals beyond what the score predicts, Not given",
+   "value": -0.4441376278460098,
+   "low": -2.321561423855803,
+   "high": 1.4332861681637834,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in AK",
+   "value": -1.371549675238315,
+   "low": -6.818777832113238,
+   "high": 4.075678481636608,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in AL",
+   "value": -0.9174305020496432,
+   "low": -4.367353268057599,
+   "high": 2.5324922639583125,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in AR",
+   "value": -0.699165764324372,
+   "low": -3.3784268130647233,
+   "high": 1.9800952844159792,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in AZ",
+   "value": -0.9444065936172641,
+   "low": -1.9294292145909138,
+   "high": 0.040616027356385476,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in CA",
+   "value": -0.6965337495381085,
+   "low": -1.4395025342561003,
+   "high": 0.046435035179883344,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in CO",
+   "value": -0.7581141415279324,
+   "low": -1.6766358703390698,
+   "high": 0.16040758728320503,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in CT",
+   "value": -1.735197146155687,
+   "low": -4.561773558197324,
+   "high": 1.0913792658859505,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in DC",
+   "value": -1.1163672759837762,
+   "low": -3.2809941370868203,
+   "high": 1.048259585119268,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in DE",
+   "value": -0.6875808436892505,
+   "low": -3.8874181726679824,
+   "high": 2.5122564852894813,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in FL",
+   "value": -0.838784111101698,
+   "low": -2.440100284875431,
+   "high": 0.7625320626720351,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in GA",
+   "value": -0.6903001424407806,
+   "low": -2.907499359227624,
+   "high": 1.5268990743460629,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in HI",
+   "value": -0.04793863854266611,
+   "low": -2.138482972248412,
+   "high": 2.04260569516308,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in IA",
+   "value": -0.6614062721242875,
+   "low": -3.555462982818176,
+   "high": 2.232650438569601,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in ID",
+   "value": -1.3253643150274552,
+   "low": -13.140674635375028,
+   "high": 10.489946005320117,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in IL",
+   "value": -1.317244627010028,
+   "low": -4.6111635674811335,
+   "high": 1.9766743134610776,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in IN",
+   "value": -0.8787316686038715,
+   "low": -3.347312765740651,
+   "high": 1.589849428532908,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in KS",
+   "value": -0.6611802996132399,
+   "low": -3.170642291917128,
+   "high": 1.8482816926906485,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in KY",
+   "value": -0.7515536754686303,
+   "low": -2.405854900563927,
+   "high": 0.9027475496266668,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in LA",
+   "value": -1.047951832267524,
+   "low": -4.084306468152665,
+   "high": 1.9884028036176171,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MA",
+   "value": -1.3555248166615463,
+   "low": -3.970025831712093,
+   "high": 1.2589761983890004,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MD",
+   "value": -0.6240736694185567,
+   "low": -1.9370893056177656,
+   "high": 0.6889419667806522,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in ME",
+   "value": -2.671555505611578,
+   "low": -12.714650089324401,
+   "high": 7.371539078101246,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MI",
+   "value": -1.4403186636826604,
+   "low": -7.544404591329092,
+   "high": 4.663767263963771,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MN",
+   "value": -0.6362028064509029,
+   "low": -1.9942351337016824,
+   "high": 0.7218295207998766,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MO",
+   "value": -0.8912689930286821,
+   "low": -2.7529995125034663,
+   "high": 0.9704615264461023,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MS",
+   "value": -0.9019770013081685,
+   "low": -3.9241924428878745,
+   "high": 2.120238440271537,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in MT",
+   "value": -0.20876826722338038,
+   "low": -14.930458070307154,
+   "high": 14.512921535860393,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NC",
+   "value": -0.6172057364262962,
+   "low": -1.5150636455507547,
+   "high": 0.28065217269816223,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in ND",
+   "value": -0.06837606837606369,
+   "low": -0.8742030726317794,
+   "high": 0.737450935879652,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NE",
+   "value": -0.3744033214800768,
+   "low": -1.6951470314773478,
+   "high": 0.9463403885171942,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NH",
+   "value": -0.3195739014647203,
+   "low": -5.703189999126723,
+   "high": 5.064042196197283,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NJ",
+   "value": -1.1186490805914606,
+   "low": -2.5584608676629443,
+   "high": 0.3211627064800229,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NM",
+   "value": -0.23545165882385977,
+   "low": -3.1082978453380825,
+   "high": 2.637394527690363,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NV",
+   "value": -0.5052115897821174,
+   "low": -2.2518138045640077,
+   "high": 1.241390624999773,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in NY",
+   "value": -1.4828427848187276,
+   "low": -4.644176825153056,
+   "high": 1.6784912555156009,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in OH",
+   "value": -1.2166539077700822,
+   "low": -3.1632829528820032,
+   "high": 0.7299751373418386,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in OK",
+   "value": -0.5829645720725973,
+   "low": -3.3203505868976673,
+   "high": 2.1544214427524726,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in OR",
+   "value": -0.6946344429244578,
+   "low": -3.994725790608508,
+   "high": 2.6054569047595924,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in PA",
+   "value": -1.0500596985948185,
+   "low": -4.315801090274954,
+   "high": 2.2156816930853176,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in RI",
+   "value": -3.8268756728894626,
+   "low": -16.535036782665628,
+   "high": 8.881285436886701,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in SC",
+   "value": -0.7209750230285916,
+   "low": -1.8726220621331284,
+   "high": 0.4306720160759452,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in SD",
+   "value": -0.33821871476887866,
+   "low": -2.448751982178569,
+   "high": 1.7723145526408115,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in TN",
+   "value": -0.9823751794291069,
+   "low": -2.5172062317418775,
+   "high": 0.5524558728836637,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in TX",
+   "value": -0.4422558941003629,
+   "low": -1.1498561866109327,
+   "high": 0.26534439841020685,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in UT",
+   "value": -0.7757317309556089,
+   "low": -5.491775342083034,
+   "high": 3.940311880171816,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in VA",
+   "value": -0.5033631240569769,
+   "low": -1.6769734776114584,
+   "high": 0.6702472294975046,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in VT",
+   "value": -1.8962510897994833,
+   "low": -13.896969640945859,
+   "high": 10.104467461346893,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in WA",
+   "value": -1.1413940524779842,
+   "low": -2.61785142861423,
+   "high": 0.3350633236582614,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in WI",
+   "value": -1.234183942221878,
+   "low": -8.040628847456418,
+   "high": 5.5722609630126625,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in WV",
+   "value": -1.6226944177019864,
+   "low": -4.491252699101892,
+   "high": 1.2458638636979198,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: gap in WY",
+   "value": -1.5833701901813435,
+   "low": -19.345628468650848,
+   "high": 16.178888088288158,
+   "unit": "points"
+  },
+  {
+   "name": "F minus S: Black applicants approved, site-built homes, one national cutoff",
+   "value": 2387.0000000000045,
+   "low": -2886.9824345092256,
+   "high": 7660.982434509235,
+   "unit": "people"
+  },
+  {
+   "name": "F minus S: Black applicants approved, site-built homes, own count",
+   "value": 4354.999999999996,
+   "low": 2845.268956299192,
+   "high": 5864.731043700801,
+   "unit": "people"
+  },
+  {
+   "name": "F minus S: Black applicants approved, manufactured homes, one national cutoff",
+   "value": -102.99999999999989,
+   "low": -1366.4797493387814,
+   "high": 1160.4797493387814,
+   "unit": "people"
+  },
+  {
+   "name": "F minus S: Black applicants approved, manufactured homes, own count",
+   "value": 768.9999999999999,
+   "low": -602.6134698801519,
+   "high": 2140.6134698801516,
+   "unit": "people"
+  }
+ ],
+ "files": {
+  "2025.parquet": "d24d988850ed584d17f9d9f8561bbf01d1256d79d8d5106ca09795bbc0c0c51d",
+  "S_2024.txt": "75f563cc11abc1b33f58143b35dcd3e28ec1f93545cac382ea2eb099369addf6",
+  "F_2024.txt": "bfd850b9034544f38198d1c8bc15c8ad2515e26f93a71c844491b653c70e18a3",
+  "N_2024.txt": "0b649651e28751ef2fbb4bc3d39c94facafd2ad28a77890bab9cfefca8a3df28",
+  "S1_2024.txt": "75f563cc11abc1b33f58143b35dcd3e28ec1f93545cac382ea2eb099369addf6",
+  "F1_2024.txt": "b16f851d0ee30d720c5b65eb74a61de6d9c4ff5348c1d0b26467afeb2d64c17c",
+  "key_lenders.json": "5f5f76df91b17a2f88b20740caf288dacdaf7b946b1bac03dc8bb38353353d87"
+ },
+ "rehearsal": false
+}

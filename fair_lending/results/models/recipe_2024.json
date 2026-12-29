@@ -1,0 +1,41 @@
+{
+ "train": [
+  2024,
+  2024
+ ],
+ "S": [
+  500,
+  {
+   "objective": "binary",
+   "num_leaves": 127,
+   "learning_rate": 0.08,
+   "min_data_in_leaf": 50
+  }
+ ],
+ "R": [
+  200,
+  {
+   "objective": "regression",
+   "num_leaves": 63,
+   "learning_rate": 0.1
+  }
+ ],
+ "shared": {
+  "feature_fraction": 0.8,
+  "bagging_fraction": 0.8,
+  "bagging_freq": 1,
+  "min_data_in_leaf": 200,
+  "max_bin": 255,
+  "feature_pre_filter": false,
+  "verbose": -1,
+  "seed": 0
+ },
+ "K": {
+  "F": 0.2,
+  "N": 0.55,
+  "F1": 0.18,
+  "N1": 0.55
+ },
+ "minutes": 3.6,
+ "lightgbm": "4.7.0"
+}
