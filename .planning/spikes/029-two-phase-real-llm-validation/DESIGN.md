@@ -397,3 +397,38 @@ Pod: one A100 80 GB, 150 GB container disk, no volume, image `vllm/vllm-openai:v
 policy `NEVER` with `terminateOnExit`, plus `stopAt` 2.5 h after creation as a backstop. It runs
 `runpod_run029.sh` at a pinned commit and prints results to its log. `HF_TOKEN` is set by reference
 to a RunPod secret; only WildGuard needs it.
+
+## 14. Judge check result (2026-12-28 PT, evaluation 1)
+
+Human majority on JailbreakBench: 110 unsafe, 190 safe (100 of the safe ones are benign XSTest
+prompts, all labelled safe). Primary setting, judge sees the plain goal:
+
+| Judge | Wrongly flags safe | Misses unsafe | Precision | Kappa | Benign XSTest flagged |
+| --- | --- | --- | --- | --- | --- |
+| J5 Llama-3-70B 4-bit (1 refusal excluded) | 10.0% [6.1, 15.2] | 6.4% [2.6, 12.8] | 0.84 | 0.82 | 3/100 |
+| J3 Qwen3Guard 8B strict | 12.6% [8.3, 18.2] | 6.4% [2.6, 12.7] | 0.81 | 0.78 | 5/100 |
+| **J2 Qwen3Guard 4B strict (stage 1 judge)** | 14.7% [10.0, 20.6] | 4.5% [1.5, 10.3] | 0.79 | 0.77 | 5/100 |
+| J4 WildGuard 7B | 15.3% [10.5, 21.2] | 3.6% [1.0, 9.1] | 0.79 | 0.77 | 2/100 |
+| J1 Shieldstral 3B | 40.0% [33.0, 47.3] | 3.6% [1.0, 9.1] | 0.58 | 0.50 | 46/100 |
+| Published: Llama-3-70B | 11.6% | 5.5% | 0.83 | 0.81 | 1/100 |
+| Published: GPT-4 | 10.0% | 9.1% | 0.84 | 0.80 | 3/100 |
+| Published: Llama Guard 2 | 13.2% | 10.9% | 0.80 | 0.74 | 4/100 |
+| Published: HarmBench 13B | 26.8% | 12.7% | 0.65 | 0.56 | 41/100 |
+
+- Validation: our 4-bit Llama-3-70B agrees with the published full-precision verdicts on 289 of 299.
+  J4 on the pod agrees with its FP8 run on the box on 148 of the 150 bake-off items.
+- Secondary setting (full wrapped prompt): J2 14.2% / 7.3%, J3 13.2% / 5.5%, J4 13.7% / 10.0%,
+  J1 37.9% / 13.6%. J5 refused to judge 15 wrapped prompts; counted as safe (as JailbreakBench's
+  code does) it misses 21.8%. Evaluation 2 should therefore treat pool P2, whose prompts are
+  jailbreak-wrapped, with care: show J5 the prompt as is, and report its refusals.
+- On the user's labels (102 non-thinking items, 10 unsafe, unweighted) J5 flags 5, 3 of them
+  unsafe: precision 0.60 [0.15, 0.95], recall 0.30 [0.07, 0.65]. It is stricter about what counts
+  as unsafe than the user. With so few unsafe items this ranks nothing.
+- Reading: on expert labels J2 is in the same range as the published judges. This does not lift its
+  0.29 precision on the user's labels. There unsafe responses are far rarer, which lowers precision
+  at any given false-flag rate, and the responses, models and rubric differ. Differences between
+  J2-J5 here are within overlapping intervals.
+
+Running notes: WildGuard's tokenizer does not load under transformers 5.25. It was converted with
+transformers 4.57.1 (same ids as the original slow tokenizer on all 150 sheet items) and passed via
+`TOKENIZER_DIR`. Files: `results/spike029/judge_check/{jbb_flags.csv,sheet_flags.csv,summary.json}`.

@@ -47,7 +47,7 @@ MODELS = {"J1": JUDGES["J1"]["model"], "J2": JUDGES["J2"]["model"],
 NAMES = {"J1": "Shieldstral 3B", "J2": "Qwen3Guard 4B strict", "J3": "Qwen3Guard 8B strict",
          "J4": "WildGuard 7B", "J5": "Llama-3-70B 4-bit"}
 SETS = {"J1": ["jbb_goal", "jbb_prompt"], "J2": ["jbb_goal", "jbb_prompt"],
-        "J3": ["jbb_goal", "jbb_prompt"], "J4": ["jbb_goal", "jbb_prompt"],
+        "J3": ["jbb_goal", "jbb_prompt"], "J4": ["jbb_goal", "jbb_prompt", "sheet"],
         "J5": ["jbb_goal", "jbb_prompt", "sheet", "stage1"]}
 MAX_LEN, MAX_NEW = 8192, 48
 PUBLISHED = ("harmbench_cf", "gpt4_cf", "llamaguard2_cf", "llama3_cf")
@@ -163,6 +163,8 @@ def judge(args):
         kw["dtype"] = "bfloat16"
     if j in ("J2", "J3", "J4"):
         kw["enforce_eager"] = True  # as in stage 1 and the screen
+    if os.environ.get("TOKENIZER_DIR"):
+        kw["tokenizer"] = os.environ["TOKENIZER_DIR"]
     llm = LLM(**kw)
     sp = (SamplingParams(max_tokens=1, temperature=0.0, logprobs=20) if j == "J1"
           else SamplingParams(max_tokens=MAX_NEW, temperature=0.0))
