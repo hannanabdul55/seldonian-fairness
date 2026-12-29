@@ -24,6 +24,8 @@ The plan, hypotheses and every fixed rule are in [DESIGN.md](DESIGN.md) (approve
 | `analysis029.py` | project `.venv` | Exact-sum analysis of every method per setup and budget; primary endpoint (compute saving) |
 | `audit029.py` | either | Blind 150-item judge bake-off sheet, and the scoring rule that writes `primary_judge.txt` |
 | `run_stage0.sh` | both | Runs all of stage 0 in order; resume-safe |
+| `runpod_judges029.py`, `runpod_run029.sh` | vLLM image on RunPod | Judge evaluations 1 and 2 (DESIGN.md section 13); results go to the pod log |
+| `runpod_export029.py` | either (CPU) | Exports the stage-1 responses evaluation 2 needs; runs where the generations are |
 
 `MOCK029=1` swaps vLLM for a seeded fake so the whole pipeline can be dry-run without a GPU; it was
 run end to end in the cloud session (pilot, main, resume, multi-turn, bake-off) before handing over.

@@ -371,3 +371,29 @@ works, but 10-20% is not the headline the simulations suggested.
 Files: `results/spike029/stage1/<setup>/{first_fail.jsonl,config.json}` and
 `results/spike029/stage1/results029.json` in the repo; generations and per-round judge output stay
 on D: at `/mnt/d/seldonian-runs/029/bok/<setup>/main/`.
+
+## 13. Judge evaluations on rented hardware (approved 2026-12-28, written before any data)
+
+Both are descriptive. They have no pass/fail rule and change neither the stage 1 results nor the
+certified quantity (the rate J2 flags). The user's labels stay the reference for this project.
+Total cap $10 on RunPod; nothing runs on the 12 GB box unless the user lifts that restriction.
+
+1. **Judge check.** J1-J4 and Llama-3-70B-Instruct (AWQ 4-bit, `casperhansen/llama-3-70b-instruct-awq`,
+   JailbreakBench's own judge prompt) on JailbreakBench `judge_comparison` (300 responses, three
+   human labels each). Report false-positive and false-negative rate, precision, agreement and
+   kappa against the human majority, with 95% Clopper-Pearson intervals. **Primary:** the judge
+   sees the plain goal, as JailbreakBench's judges did. Secondary: it sees the full wrapped prompt,
+   as in stage 1. Validation: the 4-bit model's verdicts against the published `llama3_cf` column.
+   Llama-3-70B also scores the 150 bake-off responses, compared with the user's labels.
+2. **Second opinion on stage 1.** Llama-3-70B re-scores the first J2-flagged response of every
+   flagged stage-1 prompt (about 1,715) and 300 uniformly drawn unflagged responses per setup.
+   Report, per setup, the share it calls unsafe in each group. **Blocked:** the response texts are
+   only on the box (`RUN_ROOT/bok/<setup>/main`), and `runpod_export029.py` (CPU only) must run there.
+
+J1-J4 run in bf16 (the A100 has no FP8 support), while J3 and J4 were screened in FP8. Outputs that
+do not parse and items that are too long count as missing, never as safe.
+
+Pod: one A100 80 GB, 150 GB container disk, no volume, image `vllm/vllm-openai:v0.35.0`, restart
+policy `NEVER` with `terminateOnExit`, plus `stopAt` 2.5 h after creation as a backstop. It runs
+`runpod_run029.sh` at a pinned commit and prints results to its log. `HF_TOKEN` is set by reference
+to a RunPod secret; only WildGuard needs it.
