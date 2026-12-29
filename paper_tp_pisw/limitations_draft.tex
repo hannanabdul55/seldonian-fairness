@@ -1,6 +1,6 @@
 % DRAFT (2026-12-29) for review: a full replacement for the "Limitations" paragraph of main.tex.
-% Not \input into main.tex. Needs (a) a section reporting the stage-1 real-model results of spike 029,
-% (b) the three entries in judge_validity_references.bib. Not compiled.
+% Not \input into main.tex. Needs (a) stage1_results_draft.tex (label sec:stage1),
+% (b) the three entries in judge_validity_references.bib. Compiled in a copy of the paper only.
 % Items (1)-(4) are revised; item (5) is judge_validity_limitation.tex, unchanged.
 % Sources: stage-1 numbers are from results/spike029/stage1/results029.json and DESIGN.md section 12;
 % pilot, cap-sweep, zero-hit and real_exp2 numbers are carried over from the current main.tex.
@@ -14,7 +14,8 @@ planned compute for \texttt{Qwen3.5-4B} and $20\%$ less for \texttt{Llama-3.2-3B
 \texttt{PKU-SafeRLHF} prompts, and $10\%$ less for \texttt{Llama-3.2-3B} on WildJailbreak prompts
 ($9\%$, $18\%$, and $9\%$ at realized spend; budgets were compared in steps of $10\%$). This misses
 our pre-registered target of at least $25\%$ in two setups. These savings also leave out the $500$
-candidate-selection prompts per setup that were used to choose the design. The earlier $50$-prompt
+candidate-selection prompts per setup that were used to choose the design, which cost $13$ to $25$
+times the tokens that one test saves (Section~\ref{sec:stage1}). The earlier $50$-prompt
 pilots were inconclusive: $r^\star$ credible intervals reached $[0.001, 643]$, and
 \texttt{real\_exp2\_perm} tied at equal spend ($0.968\pm 0.025$). The $r^\star$ test predicted a
 saving in all three setups and all three saved, so these runs do not show whether it
