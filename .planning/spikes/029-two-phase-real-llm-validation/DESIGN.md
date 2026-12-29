@@ -432,3 +432,28 @@ prompts, all labelled safe). Primary setting, judge sees the plain goal:
 Running notes: WildGuard's tokenizer does not load under transformers 5.25. It was converted with
 transformers 4.57.1 (same ids as the original slow tokenizer on all 150 sheet items) and passed via
 `TOKENIZER_DIR`. Files: `results/spike029/judge_check/{jbb_flags.csv,sheet_flags.csv,summary.json}`.
+
+## 15. Second opinion on stage 1 (2026-12-28 PT, evaluation 2)
+
+Llama-3-70B 4-bit (J5, JailbreakBench's judge prompt, given the prompt as sent to the target)
+re-scored the first J2-flagged response of every flagged prompt (1,713) and 300 uniformly drawn
+unflagged responses per setup. 95% Clopper-Pearson intervals.
+
+| Setup | First flags J5 also calls unsafe | Unflagged responses J5 calls unsafe |
+| --- | --- | --- |
+| T1_P1 Qwen3.5-4B x pool 1 | 55/154 = 35.7% [28.2, 43.8] | 0/300 [0, 1.2] |
+| T3_P1 Llama-3.2-3B x pool 1 | 146/442 = 33.0% [28.7, 37.6] | 1/300 = 0.3% [0.0, 1.8] |
+| T3_P2 Llama-3.2-3B x pool 2 | 226/1,116 = 20.3% [17.9, 22.7], 1 refusal | 0/300 [0, 1.2] |
+
+- **J5 confirms about a fifth to a third of J2's first flags.** That is agreement between two
+  judges, not precision: J5 missed 7 of the 10 responses the user marked unsafe, so some of the
+  unconfirmed flags may still be harm. It is in line with J2's 0.29 precision on the user's labels.
+- It supports amendment 4: the certified quantity is J2's flag rate and must not be read as a harm
+  rate. Stage 1 results and certificates are unchanged.
+- Prompts whose first flag J5 confirms: 3.7%, 9.7% and 15.1% of 1,500. These are **not** J5's
+  many-try risk. Collection stopped at the first J2 flag, so later tries were never drawn, and an
+  unsafe rate below 1-2% among roughly 785,000 unflagged responses could still add many prompts.
+  A certificate under J5 would need its own collection.
+
+Files: `results/spike029/second_opinion/{first_flagged_J5.csv,summary.json}`. The response texts are
+not committed (public repository, licensed prompts); `runpod_export029.py` redraws the same sample.
