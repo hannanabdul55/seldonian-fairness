@@ -92,3 +92,8 @@ Any change after this commit is added here with its date and reason.
   2019-2024 as first planned would weaken the baseline. New rule, fixed before the two-year comparison is known: the window
   is the latest one year or the latest two, whichever gives S the lower log-loss on 2023; every model uses the same
   window, ending in 2024. Tree shape and blend weights are those chosen on 2023 and are not re-chosen afterwards.
+- 2026-12-28, correction to the entry on separate counts: "the recommended way" was too strong. On a 1M-row 2023 sample,
+  separate counts for the two kinds of home, against one national cutoff:
+  S accuracy 89.54% -> 88.68%, gap 10.48 -> 11.40 points; F 89.50% -> 88.64%, 9.68 -> 9.94. Black applicants approved for manufactured homes
+  S 7.7% -> 24.4%, F 7.0% -> 25.4% (lenders 23.9%); for site-built homes S 89.3% -> 85.5%, F 90.2% -> 86.7% (lenders 83.2%).
+  Both ways are reported with this trade-off, and neither is called better. Claims 1 to 4 are unaffected.
