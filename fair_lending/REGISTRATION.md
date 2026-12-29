@@ -117,3 +117,7 @@ Any change after this commit is added here with its date and reason.
   - `RF_2024.txt` b26c953c37f961739f8bbe560c1b1334
   - `RN_2024.txt` f43acbaaff285431e09675ca239be96d
   S1 is S and N1 is N. The next step is `run_sealed.sh`, once.
+
+## Outcome (2026-12-29, after the seal was opened)
+Claims 1 and 4 failed on both sealed sets: accuracy passed each time, the 25% cut did not. Claim 3's target was missed.
+Nothing above was changed after opening. Figures are in `RESULTS.md`.
