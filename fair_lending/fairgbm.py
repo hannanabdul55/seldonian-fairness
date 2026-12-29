@@ -21,7 +21,11 @@ def race_weights(g):
 
 def fit(X, y, s=None, lam=0.0, share=None, tau=0.3, rounds=300, leaves=63, lr=0.1, seed=0,
         min_leaf=200, ff=0.8, threads=4, max_bin=255, init=None, **extra):
-    """`lam` prices the gap; `share` is the share of applicants to approve."""
+    """`lam` prices the gap; `share` is the share of applicants to approve.
+
+    Scores leave out the base rate, and with lam=0 `predict` has already applied the sigmoid. For
+    probabilities use `probability`.
+    """
     y = y.astype(np.float64)
     q = 1 - (y.mean() if share is None else share)
 
@@ -41,6 +45,11 @@ def fit(X, y, s=None, lam=0.0, share=None, tau=0.3, rounds=300, leaves=63, lr=0.
     ds = lgb.Dataset(X[FEATURES], y, init_score=np.full(len(y), base) if init is None else init,
                      free_raw_data=False)
     return lgb.train(par, ds, rounds)
+
+
+def probability(model, X, rate):
+    """P(y = 1) from a model made by `fit`, given the training share `rate` of y = 1."""
+    return sigmoid(model.predict(X[FEATURES], raw_score=True) + np.log(rate / (1 - rate)))
 
 
 def approve(score, n_approve, seed=0):

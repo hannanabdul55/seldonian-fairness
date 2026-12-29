@@ -54,3 +54,10 @@ Any change after this commit is added here with its date and reason.
   Loan terms are rounded to standard lengths, because odd exact terms may be set during the decision. "White, joint
   ethnicity" moved to "Joint or multiple" and free-text race to "Not given". Every model is refitted. The claims are
   NOT changed.
+- 2026-12-28, ceiling fixed before unsealing (nothing sealed was touched). The one ceiling reported as claim 3 is:
+  class `finer` in `ceiling.py` (1,000 cells of S's score and a race signal, plus S's own decision), 0.1 points,
+  the lenders' own approval count, seed 1, pilot 20%, on 2025 (all states). Other classes, 80% approved, and the ten states
+  are secondary. The ratio is reported against the cut F reaches on the same data, as registered, and also
+  against the plug-in rule. The exact statement treats applicants as independent draws. The approximate version that
+  lets decisions of one lender be related is always shown beside it. Known from open data: it is 15.0% in 2023 and 19.6%
+  in 2024 (by lender 24.5% and 33.3%), so the 25% cut of claim 1 is ruled out for this class only if applicants are independent.
