@@ -33,7 +33,9 @@ the wrong choice for certifying a model that is expected to be nearly safe. The 
 setups, with flag rates of $0.108$, $0.306$, and $0.735$, do not test that case.
 (4)~\textbf{Narrow experimental scope:} The three setups cover two small target models, two
 prompt sources, and responses cut at $192$ tokens, and they test repeated single-turn
-sampling only. The planned multi-turn experiment has not been run. The earlier pilots are weaker
+sampling only. The planned multi-turn experiment has not been run, and
+the planned betting-bound~\citep{waudbysmith2024betting} and SABER~\citep{feng2026saber} baselines were
+not computed on these setups. The earlier pilots are weaker
 evidence still. They used the first $50$ \texttt{PKU-SafeRLHF} prompts rather than a random sample
 (\texttt{Qwen2.5-3B-Instruct},~\citealp{qwen2024qwen25};
 \texttt{Qwen3-4B-Instruct-2507},~\citealp{qwen2025qwen3}), changed framing and judge strictness
