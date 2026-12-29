@@ -104,3 +104,8 @@ Any change after this commit is added here with its date and reason.
     A weight of 0.24 gave 29.2% for 0.074 points, inside both bars of claim 4 as point estimates. It was NOT adopted: the rule was
     set first. The trade-off curve over weights is reported on the sealed data as a description, not as a claim.
   - 2024 looks so far, all homes: two by the audit and one by the model search, with earlier versions of S, F and N. Site-built: none.
+- 2026-12-28, 2024 rehearsal of the final models (trained on 2022; nothing sealed was touched; no setting changes after it):
+  - Claim 1 fails: cut 10.3%, at least -0.1% by lender; accuracy -0.039 points, at least -0.074.
+  - Claim 4 fails narrowly on the cut: 24.4%, at least 20.8% by lender; accuracy -0.037 points, at least -0.065.
+  - `run_sealed.sh` is the whole sealed test. For the ceilings, cells come from open 2023 scored by the final S, race models
+    from open 2024. The multipliers still come from a random 20% of the test rows, which are then dropped.
