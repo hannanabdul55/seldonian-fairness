@@ -147,7 +147,7 @@ def parse(judge, out):
 def judge(args):
     j = args.judge
     todo = []
-    for s in SETS[j]:
+    for s in (args.sets or SETS[j]):
         out = WORK / "out" / f"{s}_{j}.jsonl"
         done = {r["key"] for r in read_jsonl(out)}
         todo += [(s, r) for r in read_jsonl(WORK / "items" / f"{s}.jsonl") if r["key"] not in done]
@@ -293,6 +293,7 @@ def main():
     p.add_argument("--csv", help="local copy of judge-comparison.csv (default: download)")
     j = sub.add_parser("judge")
     j.add_argument("--judge", required=True, choices=list(MODELS))
+    j.add_argument("--sets", nargs="+", help="score only these item sets")
     sub.add_parser("report")
     a = ap.parse_args()
     {"prep": prep, "judge": judge, "report": report}[a.cmd](a)
