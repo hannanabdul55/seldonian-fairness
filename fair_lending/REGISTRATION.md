@@ -109,3 +109,11 @@ Any change after this commit is added here with its date and reason.
   - Claim 4 fails narrowly on the cut: 24.4%, at least 20.8% by lender; accuracy -0.037 points, at least -0.065.
   - `run_sealed.sh` is the whole sealed test. For the ceilings, cells come from open 2023 scored by the final S, race models
     from open 2024. The multipliers still come from a random 20% of the test rows, which are then dropped.
+- 2026-12-28, final models frozen (trained on open 2024 only; nothing sealed was downloaded). md5:
+  - `S_2024.txt` a8b86ec8b7581b82b977033daca11f9a
+  - `F_2024.txt` 76c17bba39c46fdb0f481215764be5cb
+  - `N_2024.txt` 58c387e515a89790b7dec1b0056290b8
+  - `F1_2024.txt` 5a3a303339845b09d85b262b8225cee0
+  - `RF_2024.txt` b26c953c37f961739f8bbe560c1b1334
+  - `RN_2024.txt` f43acbaaff285431e09675ca239be96d
+  S1 is S and N1 is N. The next step is `run_sealed.sh`, once.
