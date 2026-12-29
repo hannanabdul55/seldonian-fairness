@@ -97,3 +97,10 @@ Any change after this commit is added here with its date and reason.
   S accuracy 89.54% -> 88.68%, gap 10.48 -> 11.40 points; F 89.50% -> 88.64%, 9.68 -> 9.94. Black applicants approved for manufactured homes
   S 7.7% -> 24.4%, F 7.0% -> 25.4% (lenders 23.9%); for site-built homes S 89.3% -> 85.5%, F 90.2% -> 86.7% (lenders 83.2%).
   Both ways are reported with this trade-off, and neither is called better. Claims 1 to 4 are unaffected.
+- 2026-12-28, models chosen (all on 2023; written before the final models were scored on 2024, nothing sealed was touched):
+  - Shape: the best of 10 listed settings by 2023 log-loss (127 leaves, at least 50 rows a leaf). Window: one year (.25876
+    against .25929 for two), so the final fit is `recipe.py --train 2024`. S1 = S and N1 = N: training on site-built homes only was a tie.
+  - Weights: F 0.20, F1 0.18, N 0.55, the largest cut with at most 0.05 points lost on 2023. F1 gave 22.4% there.
+    A weight of 0.24 gave 29.2% for 0.074 points, inside both bars of claim 4 as point estimates. It was NOT adopted: the rule was
+    set first. The trade-off curve over weights is reported on the sealed data as a description, not as a claim.
+  - 2024 looks so far, all homes: two by the audit and one by the model search, with earlier versions of S, F and N. Site-built: none.
