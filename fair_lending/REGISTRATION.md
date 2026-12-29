@@ -87,3 +87,8 @@ Any change after this commit is added here with its date and reason.
      (2023 sample), S with one cutoff 7.2%, F 6.8%. With a separate approval count for each kind of home S approves 24.1% and
      F 25.1%. Results with separate counts are therefore reported next to the national ones for every model, and are the recommended way to
      use any of them.
+- 2026-12-28, training years for the final fit (nothing sealed was touched). On open data, S trained on 2018-2022 did worse
+  on 2023 than S trained on 2022 alone (log-loss .2615 against .2593, accuracy 0.030 points lower), so refitting on
+  2019-2024 as first planned would weaken the baseline. New rule, fixed before the two-year comparison is known: the window
+  is the latest one year or the latest two, whichever gives S the lower log-loss on 2023; every model uses the same
+  window, ending in 2024. Tree shape and blend weights are those chosen on 2023 and are not re-chosen afterwards.
