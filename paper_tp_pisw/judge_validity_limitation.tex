@@ -19,6 +19,7 @@ It agreed on $55/154$ ($35.7\%$) for \texttt{Qwen3.5-4B} and $146/442$ ($33.0\%$
 agreement between two judges, not precision: the second judge itself missed $7$ of the $10$
 responses that our annotator marked unsafe. It also called $1$ of $900$ sampled unflagged responses
 unsafe, and even a small miss rate can add up over $256$ attempts per prompt. Our bounds may
-therefore lie above or below the true harm rate. The compute comparison between methods is
-unaffected, because every method is scored against the same fixed flags. Certifying harm itself
+therefore lie above or below the true harm rate. The compute comparison between methods
+stays valid for these flags, because every method is scored against the same ones, but the size of
+the saving could differ under another judge. Certifying harm itself
 would require human labels or a judge whose error rates are bounded on the target distribution.
