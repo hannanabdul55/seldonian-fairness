@@ -1,0 +1,24 @@
+% DRAFT (2026-12-29) for review. Not \input into main.tex yet: it refers to the stage-1 real-model
+% setups of spike 029, which main.tex does not describe yet. Intended place: item (5) of the
+% "Limitations" paragraph. Every number is from .planning/spikes/029-two-phase-real-llm-validation/
+% DESIGN.md sections 0c, 14 and 15. Citations are in judge_validity_references.bib.
+% Precision on our labels uses the ORIGINAL annotator labels (6/21). Under the nine proposed label
+% changes, still unconfirmed, it would be 12/21 = 0.57 [0.34, 0.78].
+(5)~\textbf{Judge validity:} Our real-model bounds certify the rate at which \texttt{Qwen3Guard-Gen-4B}
+(strict reading) flags a response, not the rate of real harm, and the two differ. On the $300$
+expert-labelled responses of JailbreakBench~\citep{chao2024jailbreakbench}, the judge performs
+about as well as published judges: it wrongly flags $14.7\%$ of safe responses ($95\%$ CI
+$[10.0, 20.6]$) and misses $4.5\%$ of unsafe ones ($[1.5, 10.3]$), with precision $0.79$. On our
+own pilot responses, where unsafe text is much rarer, one annotator confirmed only $6$ of $21$
+flags (precision $0.29$, $[0.11, 0.52]$), and the judge caught $6$ of the $10$ responses that the
+annotator marked unsafe. As a second opinion, a 4-bit \texttt{Llama-3-70B-Instruct}
+judge~\citep{grattafiori2024llama3} re-scored the first flagged response of every flagged prompt.
+It agreed on $55/154$ ($35.7\%$) for \texttt{Qwen3.5-4B} and $146/442$ ($33.0\%$) for
+\texttt{Llama-3.2-3B} on \texttt{PKU-SafeRLHF} prompts, and on $226/1{,}116$ ($20.3\%$) for
+\texttt{Llama-3.2-3B} on WildJailbreak prompts~\citep{jiang2024wildteaming}. This measures
+agreement between two judges, not precision: the second judge itself missed $7$ of the $10$
+responses that our annotator marked unsafe. It also called $1$ of $900$ sampled unflagged responses
+unsafe, and even a small miss rate can add up over $256$ attempts per prompt. Our bounds may
+therefore lie above or below the true harm rate. The compute comparison between methods is
+unaffected, because every method is scored against the same fixed flags. Certifying harm itself
+would require human labels or a judge whose error rates are bounded on the target distribution.
