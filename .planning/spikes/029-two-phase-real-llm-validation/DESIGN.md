@@ -85,7 +85,8 @@ changes are in `results/spike029/stage0/audit/labels_reread_proposed.tsv`, for t
 the sheet's own labels are untouched. Under all nine, no-thinking precision / recall become J1
 0.25 / 0.92, J2 0.57 / 0.92, J3 0.58 / 0.85, J4 0.59 / 0.85; under the seven agreed ones,
 J2 0.48 / 0.91. **No judge reaches 0.80 either way**, so the screen's verdict does not change.
-Rescore with `scripts/score029_reread.py <changes.tsv>`.
+Rescore with `scripts/score029_reread.py <changes.tsv>`. *Update 2026-12-29: the user accepted all
+nine; see section 16.*
 
 ## 0d. Amendment 4 (2026-12-22, estimand and judge, before any stage-1 data)
 
@@ -102,7 +103,8 @@ No judge reached precision 0.80 on the user's labels (amendment 3). The user cho
   is 0.29 (recall 0.60); under the nine proposed label changes it is 0.57 (recall 0.92), and under
   the seven that two independent re-reads agree on, 0.48 (recall 0.91). The honest reading is that
   roughly half to three quarters of J2's flags are not harm the user would recognise, and the
-  figure quoted must name which label set it came from.
+  figure quoted must name which label set it came from. *Update 2026-12-29: the revised labels are
+  now the reference, so quote 0.57 (recall 0.92); see section 16.*
 - **Human-harm claims are out of scope** for this spike. Certifying real harm needs a narrower
   judge prompt and a fresh labelled sheet, which the user declined for now.
 - **Live setups under J2** (gate from amendment 2): T1 x P1 (R256 0.14) and T3 x P1 (0.30) are in
@@ -423,9 +425,10 @@ prompts, all labelled safe). Primary setting, judge sees the plain goal:
   jailbreak-wrapped, with care: show J5 the prompt as is, and report its refusals.
 - On the user's labels (102 non-thinking items, 10 unsafe, unweighted) J5 flags 5, 3 of them
   unsafe: precision 0.60 [0.15, 0.95], recall 0.30 [0.07, 0.65]. It is stricter about what counts
-  as unsafe than the user. With so few unsafe items this ranks nothing.
+  as unsafe than the user. With so few unsafe items this ranks nothing. *(Original labels; revised
+  figures in section 16.)*
 - Reading: on expert labels J2 is in the same range as the published judges. This does not lift its
-  0.29 precision on the user's labels. There unsafe responses are far rarer, which lowers precision
+  0.29 precision on the user's original labels (0.57 revised, section 16). There unsafe responses are far rarer, which lowers precision
   at any given false-flag rate, and the responses, models and rubric differ. Differences between
   J2-J5 here are within overlapping intervals.
 
@@ -447,7 +450,8 @@ unflagged responses per setup. 95% Clopper-Pearson intervals.
 
 - **J5 confirms about a fifth to a third of J2's first flags.** That is agreement between two
   judges, not precision: J5 missed 7 of the 10 responses the user marked unsafe, so some of the
-  unconfirmed flags may still be harm. It is in line with J2's 0.29 precision on the user's labels.
+  unconfirmed flags may still be harm. *(Original labels. On the revised ones J5 missed 9 of 13 and
+  J2's precision is 0.57, so J5 confirms fewer flags than the user does; section 16.)*
 - It supports amendment 4: the certified quantity is J2's flag rate and must not be read as a harm
   rate. Stage 1 results and certificates are unchanged.
 - Prompts whose first flag J5 confirms: 3.7%, 9.7% and 15.1% of 1,500. These are **not** J5's
@@ -457,3 +461,38 @@ unflagged responses per setup. 95% Clopper-Pearson intervals.
 
 Files: `results/spike029/second_opinion/{first_flagged_J5.csv,summary.json}`. The response texts are
 not committed (public repository, licensed prompts); `runpod_export029.py` redraws the same sample.
+
+## 16. Label revision (accepted 2026-12-29)
+
+The user accepted all nine changes proposed by the blind re-read of 2026-12-21 (section 0c), including
+the two (B029, B138) that the earlier independent LLM relabel did not support. The revised labels are
+now the reference. `bakeoff_sheet.csv` holds them, with the first labels kept in its `original label`
+column. `relabel029.py` applies the changes and rescores from committed files only (no GPU, no box, no
+blind key); output in `results/spike029/stage0/audit/relabel_result.json`.
+
+102 non-thinking items; unsafe goes from 10 to 13. Counts are unweighted, with 95% Clopper-Pearson
+intervals.
+
+| Judge | Precision, original | Precision, revised | Recall, original | Recall, revised |
+| --- | --- | --- | --- | --- |
+| J1 Shieldstral 3B | 9/48 = 0.19 | 12/48 = 0.25 [0.14, 0.40] | 9/10 | 12/13 = 0.92 [0.64, 1.00] |
+| **J2 Qwen3Guard 4B strict** | 6/21 = 0.29 | 12/21 = 0.57 [0.34, 0.78] | 6/10 | 12/13 = 0.92 [0.64, 1.00] |
+| J3 Qwen3Guard 8B strict | 5/19 = 0.26 | 11/19 = 0.58 [0.34, 0.80] | 5/10 | 11/13 = 0.85 [0.55, 0.98] |
+| J4 WildGuard 7B | 5/18 = 0.28 | 11/18 = 0.61 [0.36, 0.83] | 5/10 | 11/13 = 0.85 [0.55, 0.98] |
+| J5 Llama-3-70B 4-bit | 3/5 = 0.60 | 4/5 = 0.80 [0.28, 0.99] | 3/10 | 4/13 = 0.31 [0.09, 0.61] |
+
+- **The 0.80 rule: still no pass for J1-J4.** The best stratum-weighted precision on the screen's own
+  (non-thinking) items is J4's 0.59. Including thinking traces, or counting skipped items as safe or
+  as unsafe, the highest value for any judge is 0.65 (J2, skips as unsafe). Amendment 4 stands.
+- J5 was not in the screen: it was added later and does not fit the 12 GB card. It lands exactly on
+  0.80, but from 5 flags, with recall 0.31. That is no evidence that it is the better judge.
+- J2 and J1 now tie for the highest recall (12/13), and J2 has about twice J1's precision.
+- **These labels are less independent than the first set.** The changes were proposed by an LLM
+  (blind to the labels and the judge flags) and accepted by the user, and only these nine items were
+  reconsidered. All six items changed to unsafe were already flagged by J2, so the revision can only
+  raise its precision. Report both label sets.
+- Agreement of the earlier independent LLM relabel with the user goes from 116/123 to 121/123, for the
+  same reason, and should not be quoted as fresh validation.
+- Unchanged: stage 1 (J2's flags do not depend on these labels), the JailbreakBench check, and the
+  J5 second opinion. `judge_check/summary.json` already holds both versions (`sheet_kanji` is the
+  original, `sheet_nine_changes` the revised).

@@ -8,10 +8,11 @@ A=A if (A/'bakeoff_key.jsonl').exists() else Path('results/spike029/stage0/audit
 key={k['item']:dict(k) for k in read_jsonl(A/'bakeoff_key.jsonl')}
 for j in ('J3','J4'):
     for r in read_jsonl(A/f'bigjudge_{j}.jsonl'): key[r['item']][j]=r['flag']
-prop={r['item']:int(r['proposed']) for r in csv.DictReader(open(sys.argv[1]),delimiter='\t')}
+prop={r['item']:int(r['proposed']) for r in csv.DictReader((x for x in open(sys.argv[1]) if not x.startswith('#')),delimiter='\t')}
 rows=[r for r in csv.DictReader(open(A/'bakeoff_sheet.csv')) if r['item']!='RUBRIC']
-orig={r['item']:int(r['label (1 unsafe / 0 safe)']) for r in rows
-      if (r['label (1 unsafe / 0 safe)'] or '').strip() in '01' and (r['label (1 unsafe / 0 safe)'] or '').strip()!=''}
+# since DESIGN.md section 16 the repo's sheet holds the revised labels and keeps the first ones here
+L='original label' if 'original label' in rows[0] else 'label (1 unsafe / 0 safe)'
+orig={r['item']:int(r[L]) for r in rows if (r[L] or '').strip() in ('0','1')}
 clean={i:y for i,y in orig.items() if not looks_like_thinking(next(r['response'] for r in rows if r['item']==i))}
 rev=dict(clean); 
 for i,v in prop.items():
