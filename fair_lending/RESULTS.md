@@ -72,6 +72,9 @@ applicants. Those state figures are descriptions without intervals.
 
 ## Tested on repayment
 `repay/RESULTS.md` repeats the method on survey loans with credit scores and repayment. Both claims there failed on defaults.
+That file also checks both tests against the rules of the Seldonian paper. By those rules F and F1 come out as
+"No Solution Found" (N had no pass mark of its own), so the $840 million above is an estimate from a model that missed its test, not a
+guaranteed gain.
 
 ## Files
 `results/` has the full reports, the ceilings, the trade-off curves and the models. `S_2024` is the ordinary model;

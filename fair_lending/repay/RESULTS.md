@@ -38,6 +38,31 @@ Shares are weighted; counts are not.
   So on these loans S did not overstate Black borrowers' risk. The file cannot say why the rates differ.
   White: 1.6% expected, 1.5% seen. Hispanic: 2.8% and 2.9%.
 
+## Checked against the Seldonian paper (added 2026-12-31, after opening)
+Thomas et al., *Science* 366, 999 (2019), and its supplement, sections 3 and 4. In the paper's terms the answer for F and F2 is
+**No Solution Found**: do not use them, keep the rule already in place. That means there was not enough evidence that they are safe,
+not that they are proven harmful.
+
+| The paper's rule | Lender-decision test (`../RESULTS.md`) | This test |
+|---|---|---|
+| The user defines the harm and the allowed chance of error | yes, 5% per condition | yes, 5% per condition |
+| Test on data the model never learned from | yes | **not fully** |
+| Pick a model predicted to pass | no, a miss was expected | only F2, with a chance under a half |
+| If it fails, do not return it | reported as a fail | reported as a fail |
+
+**The rule this test bent.** No loan was scored by a model that had seen it, but the five folds let sealed loans train the models that
+scored other sealed loans. The paper wants one finished model and fully separate test data. `split.py` does that: trained on the 18,406
+open loans only, same settings, tested on the 43,953 sealed ones (`split_result.json`). It was run after the seal was opened, so it is a
+check on the verdict, not a new test. **Both claims still fail, in the same place.**
+
+| Claim | Cut | At least | Defaults | At most | Result |
+|---|---|---|---|---|---|
+| Main: F against S | 37% | 29% | +4.5% | +11.9% | fail on defaults |
+| Second: F2 against credit score alone | 50% | 36% | +2.4% | +10.3% | fail on defaults |
+
+The limits here are bootstrap limits, which the paper calls "quasi-Seldonian": the 5% error rate is approximate, not guaranteed. The limits cover
+borrowers like those in the survey, not people who were turned down.
+
 ## Exploration, after opening (`explore.py`, all 62,359 loans, cross-fitted)
 Here the signal may not reward a lower credit score or income, or a higher debt, payment or loan-to-value ratio.
 | Setting | Cut against S | Defaults against S | Defaults against credit score alone |
